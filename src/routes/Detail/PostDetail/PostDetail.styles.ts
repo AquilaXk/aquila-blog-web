@@ -105,9 +105,9 @@ export const StyledWrapper = styled.div`
   @media (min-width: ${breakpoint.xl}px) {
     .detailLayout {
       grid-template-columns:
-        minmax(176px, 196px)
+        minmax(184px, 208px)
         minmax(0, var(--article-readable-width, 46.5rem))
-        minmax(188px, 212px);
+        minmax(184px, 208px);
       grid-template-rows: auto;
       justify-content: center;
       column-gap: 2.25rem;
@@ -245,7 +245,9 @@ export const StyledWrapper = styled.div`
   .sidebarTagLink {
     display: inline-flex;
     align-items: center;
-    padding: 0.15rem 0.45rem;
+    justify-content: center;
+    min-height: 24px;
+    padding: 0.1875rem 0.5rem;
     border-radius: 0.25rem;
     background: var(--aq-surface-subtle);
     color: var(--aq-text-secondary);

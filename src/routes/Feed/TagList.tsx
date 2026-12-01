@@ -143,7 +143,7 @@ const TagList: React.FC = () => {
             onClick={handleClickAll}
           >
             <span>{t("tagAll")}</span>
-            {typeof allCount === "number" ? <span className="allCount">({allCount})</span> : null}
+            {typeof allCount === "number" ? <span className="allCount">{allCount}</span> : null}
           </button>
           <ul className="desktopList">
             {desktopTagEntries.map(([key, count]) => (
@@ -156,7 +156,7 @@ const TagList: React.FC = () => {
                   onClick={handleClickTagButton}
                 >
                   <span className="name">{key}</span>
-                  <span className="count">({count})</span>
+                  <span className="count">{count}</span>
                 </button>
               </li>
             ))}
@@ -188,8 +188,10 @@ const TagList: React.FC = () => {
           aria-label={t("tagViewAllAria")}
           onClick={handleClickAll}
         >
-          <span className="name">{t("tagAll")}</span>
-          {typeof allCount === "number" && <span className="count">({allCount})</span>}
+          <span className="chipVisual">
+            <span className="name">{t("tagAll")}</span>
+            {typeof allCount === "number" && <span className="count">{allCount}</span>}
+          </span>
         </button>
         {chipTagEntries.map(([key, count]) => (
           <button
@@ -200,8 +202,10 @@ const TagList: React.FC = () => {
             aria-pressed={key === currentTag}
             onClick={handleClickTagButton}
           >
-            <span className="name">{key}</span>
-            <span className="count">({count})</span>
+            <span className="chipVisual">
+              <span className="name">{key}</span>
+              <span className="count">{count}</span>
+            </span>
           </button>
         ))}
         {hasExcessChipTags && (
@@ -211,8 +215,10 @@ const TagList: React.FC = () => {
             aria-expanded={chipExpanded}
             onClick={() => setExpandMask((prev) => prev ^ TAG_EXPAND_CHIP)}
           >
-            <span className="name">{chipExpanded ? t("foldTags") : t("moreTags")}</span>
-            {!chipExpanded && <span className="count">(+{hiddenChipTagCount})</span>}
+            <span className="chipVisual">
+              <span className="name">{chipExpanded ? t("foldTags") : t("moreTags")}</span>
+              {!chipExpanded && <span className="count">(+{hiddenChipTagCount})</span>}
+            </span>
           </button>
         )}
       </div>
@@ -272,7 +278,7 @@ const StyledWrapper = styled.div`
     background: transparent;
     color: var(--aq-text);
     font-size: 0.875rem;
-    line-height: 1.25rem;
+    line-height: 1.4;
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -347,7 +353,7 @@ const StyledWrapper = styled.div`
     background: transparent;
     color: var(--aq-text-secondary);
     font-size: 0.875rem;
-    line-height: 1.25rem;
+    line-height: 1.4;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
@@ -437,59 +443,76 @@ const StyledWrapper = styled.div`
     flex-wrap: balance;
     justify-content: flex-start;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0 0.375rem;
   }
 
   .chipRail button {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    justify-content: center;
+    min-width: ${MOBILE_TOUCH_TARGET_MIN_PX}px;
     min-height: ${MOBILE_TOUCH_TARGET_MIN_PX}px;
-    padding: 0.25rem 0.625rem;
+    padding: 0;
+    border: 0;
     border-radius: 0.375rem;
-    border: 1px solid transparent;
-    background: var(--aq-surface-subtle);
+    background: transparent;
     color: var(--aq-text-secondary);
     font-size: 0.8125rem;
+    line-height: 1.3;
     font-weight: 500;
     cursor: pointer;
-    transition:
-      border-color 120ms ease,
-      background-color 120ms ease,
-      color 120ms ease;
-
-    @media (hover: hover) {
-      &:hover {
-        border-color: var(--aq-border);
-        background: var(--aq-surface);
-        color: var(--aq-text);
-      }
-    }
-
-    &[data-active="true"] {
-      border-color: var(--aq-accent);
-      background: var(--aq-surface);
-      color: var(--aq-accent-link, var(--aq-accent));
-      font-weight: 700;
-    }
 
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
     }
+  }
+
+  .chipRail .chipVisual {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    width: 100%;
+    min-height: 30px;
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+    background: var(--aq-surface-subtle);
+    color: inherit;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease,
+      color 120ms ease;
 
     .count {
+      font-size: 0.75rem;
       font-variant-numeric: tabular-nums;
       color: var(--aq-subtle);
     }
+  }
 
-    &[data-active="true"] .count {
+  @media (hover: hover) {
+    .chipRail button:hover .chipVisual {
+      border-color: var(--aq-border);
+      background: var(--aq-surface);
+      color: var(--aq-text);
+    }
+  }
+
+  .chipRail button[data-active="true"] .chipVisual {
+    border-color: var(--aq-accent);
+    background: var(--aq-surface);
+    color: var(--aq-accent-link, var(--aq-accent));
+    font-weight: 700;
+
+    .count {
       color: inherit;
       opacity: 0.82;
     }
   }
 
-  .chipRail .chipToggle {
+  .chipRail .chipToggle .chipVisual {
     background: transparent;
     border: 1px dashed var(--aq-border-strong);
     color: var(--aq-muted);

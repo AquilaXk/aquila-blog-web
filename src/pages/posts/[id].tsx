@@ -72,7 +72,7 @@ CanonicalPostPage.getLayout = (page) => <>{page}</>
 export default CanonicalPostPage
 
 const DetailShell = styled.div`
-  padding: 2rem 0;
+  padding: 0.5rem 0 2rem;
 
   &[data-type="Paper"] {
     padding: 40px 0;

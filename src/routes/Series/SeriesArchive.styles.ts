@@ -81,6 +81,8 @@ export const SeriesArchiveShell = styled.div`
     background: var(--aq-surface);
     scroll-margin-top: calc(var(--app-header-height, 65px) + 1.25rem);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: 1.15rem;
 
     &:target {
@@ -135,7 +137,7 @@ export const SeriesArchiveShell = styled.div`
   .seriesCardTitle {
     margin: 0;
     font-size: 1.375rem;
-    line-height: 1.85rem;
+    line-height: 1.35;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--aq-text);
@@ -184,6 +186,12 @@ export const SeriesArchiveShell = styled.div`
     padding: 0;
     list-style: none;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .seriesEpisodeItem {
+    min-width: 0;
   }
 
   .seriesEpisodeItem + .seriesEpisodeItem {
@@ -262,32 +270,52 @@ export const SeriesArchiveShell = styled.div`
     flex-wrap: wrap;
     gap: 0.35rem;
     padding-top: 0.125rem;
+
+    @media (pointer: coarse) {
+      row-gap: 0;
+    }
   }
 
   .seriesTagChip {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    color: var(--aq-text-secondary);
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--aq-focus-ring);
+      outline-offset: 2px;
+      border-radius: 0.25rem;
+    }
+
+    @media (pointer: coarse) {
+      min-width: ${control.lg}px;
+      min-height: ${control.lg}px;
+    }
+  }
+
+  .seriesTagVisual {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
     padding: 0.15rem 0.5rem;
     border: 1px solid transparent;
     border-radius: 0.25rem;
     background: var(--aq-surface-subtle);
     color: var(--aq-text-secondary);
     font-size: 0.78rem;
+    line-height: 1.4;
     font-weight: 500;
-    text-decoration: none;
     transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+  }
 
-    @media (hover: hover) {
-      &:hover {
-        border-color: var(--aq-border);
-        background: var(--aq-page-bg);
-        color: var(--aq-accent-link, var(--aq-accent));
-      }
-    }
-
-    @media (pointer: coarse) {
-      min-height: ${control.lg}px;
-      padding: 0 0.65rem;
+  @media (hover: hover) {
+    .seriesTagChip:hover .seriesTagVisual {
+      border-color: var(--aq-border);
+      background: var(--aq-page-bg);
+      color: var(--aq-accent-link, var(--aq-accent));
     }
   }
 

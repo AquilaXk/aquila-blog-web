@@ -88,7 +88,7 @@ export const ExplorerCard = styled.section`
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
-    margin-left: -0.5rem;
+    margin-left: -0.625rem;
   }
 
   .entryLink {
@@ -212,7 +212,7 @@ export const ExplorerCard = styled.section`
 
   .sortOption {
     width: 100%;
-    height: 32px;
+    min-height: 32px;
     border: 0;
     border-radius: 6px;
     background: transparent;
@@ -222,8 +222,9 @@ export const ExplorerCard = styled.section`
     justify-content: space-between;
     gap: 10px;
     text-align: left;
-    padding: 0 8px;
+    padding: 0.35rem 8px;
     font-size: 0.8125rem;
+    line-height: 1.3;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease;
@@ -255,13 +256,11 @@ export const ExplorerCard = styled.section`
 
   @media (max-width: 820px), (pointer: coarse) {
     .sortTrigger {
-      height: 44px;
       min-height: 44px;
       min-width: 86px;
     }
 
     .sortOption {
-      height: 44px;
       min-height: 44px;
     }
   }

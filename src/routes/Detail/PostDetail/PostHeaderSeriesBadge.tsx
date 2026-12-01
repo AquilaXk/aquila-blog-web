@@ -29,7 +29,6 @@ const PostHeaderSeriesBadge: React.FC<PostHeaderSeriesBadgeProps> = ({
           {seriesOrder ? <span className="headerSeriesOrder">#{seriesOrder}</span> : null}
         </span>
       </a>
-      <span className="headerSeriesSep" aria-hidden="true">·</span>
       <Link
         href={`/series#${encodeURIComponent(seriesName)}`}
         className="headerSeriesArchiveLink"
@@ -49,13 +48,18 @@ const SeriesRow = styled.div`
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem 0.5rem;
+  gap: 0.25rem 0.625rem;
   margin-bottom: 0.625rem;
   max-width: 100%;
+
+  @media (pointer: coarse) {
+    row-gap: 0;
+  }
 
   .headerSeriesJump {
     display: inline-flex;
     align-items: center;
+    min-width: 0;
     max-width: 100%;
     text-decoration: none;
     color: var(--aq-text);
@@ -75,6 +79,7 @@ const SeriesRow = styled.div`
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    min-width: 0;
     max-width: 100%;
     min-height: 28px;
     padding: 0.2rem 0.625rem;
@@ -88,10 +93,12 @@ const SeriesRow = styled.div`
     transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
 
-  .headerSeriesJump:hover .headerSeriesPill {
-    border-color: var(--aq-border-strong);
-    background: var(--aq-surface);
-    color: var(--aq-accent-link, var(--aq-accent));
+  @media (hover: hover) {
+    .headerSeriesJump:hover .headerSeriesPill {
+      border-color: var(--aq-border-strong);
+      background: var(--aq-surface);
+      color: var(--aq-accent-link, var(--aq-accent));
+    }
   }
 
   .headerSeriesDot {
@@ -115,12 +122,6 @@ const SeriesRow = styled.div`
     color: var(--aq-accent-link, var(--aq-accent));
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
-  }
-
-  .headerSeriesSep {
-    color: var(--aq-subtle);
-    font-size: 0.8125rem;
-    user-select: none;
   }
 
   .headerSeriesArchiveLink {

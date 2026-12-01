@@ -272,7 +272,7 @@ const StyledWrapper = styled.div`
   .publishedDate {
     margin: 0;
     font-size: 0.875rem;
-    line-height: 1.35rem;
+    line-height: 1.45;
     font-weight: 500;
     color: var(--aq-muted);
     font-variant-numeric: tabular-nums;
@@ -315,7 +315,7 @@ const StyledWrapper = styled.div`
     margin: 0;
     color: var(--aq-text);
     font-size: 1.5rem;
-    line-height: 1.95rem;
+    line-height: 1.3;
     font-weight: 700;
     letter-spacing: -0.025em;
     overflow-wrap: break-word;
@@ -358,7 +358,7 @@ const StyledWrapper = styled.div`
     display: inline-flex;
     align-items: center;
     font-size: 0.8125rem;
-    line-height: 1.25rem;
+    line-height: 1.45;
     font-weight: 500;
     color: var(--aq-muted);
     font-variant-numeric: tabular-nums;
@@ -399,7 +399,7 @@ const StyledWrapper = styled.div`
     background: var(--aq-surface-subtle);
     color: var(--aq-text);
     font-size: 0.78rem;
-    line-height: 1.25rem;
+    line-height: 1.45;
     font-weight: 600;
     transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
 
@@ -440,11 +440,16 @@ const StyledWrapper = styled.div`
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
+
+    @media (pointer: coarse) {
+      row-gap: 0;
+    }
   }
 
   .tagLink {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     text-decoration: none;
     color: var(--aq-text-secondary);
 
@@ -455,6 +460,7 @@ const StyledWrapper = styled.div`
     }
 
     @media (pointer: coarse) {
+      min-width: 44px;
       min-height: 44px;
     }
   }
@@ -462,12 +468,14 @@ const StyledWrapper = styled.div`
   .tagChipVisual {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-height: 24px;
     padding: 0.125rem 0.45rem;
     border-radius: 0.25rem;
     border: 1px solid transparent;
     background: var(--aq-surface-subtle);
     font-size: 0.78rem;
-    line-height: 1.25rem;
+    line-height: 1.4;
     font-weight: 500;
     color: var(--aq-text-secondary);
     transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;

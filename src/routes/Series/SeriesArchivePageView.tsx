@@ -203,7 +203,7 @@ export const SeriesArchivePageView: React.FC<Props> = ({
                         href={`/?tag=${encodeURIComponent(tag)}`}
                         className="seriesTagChip"
                       >
-                        {tag}
+                        <span className="seriesTagVisual">{tag}</span>
                       </Link>
                     ))}
                   </div>

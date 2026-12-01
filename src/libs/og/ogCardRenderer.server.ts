@@ -93,9 +93,12 @@ export const buildOgCardSvg = (
   const contentRight = 1096
   const maxTextWidth = contentRight - contentLeft
 
-  const kickerLabel = (params.category || "TECH POST").toUpperCase()
+  const rawKickerLabel = (params.category || "TECH POST").toUpperCase()
   const kickerFontSize = 18
   const kickerTextX = contentLeft + 18
+  const kickerLabel =
+    font.wrapTextLines(rawKickerLabel, kickerFontSize, maxTextWidth - 18, 1, 1.1)[0] ??
+    rawKickerLabel
   const kickerWidth = font.measureTextWidth(kickerLabel, kickerFontSize, 1.1)
   const kickerPath = font.renderTextToSvgPathD(
     kickerLabel,
@@ -109,26 +112,65 @@ export const buildOgCardSvg = (
   const editionWidth = font.measureTextWidth(editionLabel, 15, 1.3)
   const editionX = contentRight - editionWidth
   const editionPath =
-    editionX > kickerTextX + kickerWidth + 36
+    kickerLabel !== editionLabel && editionX > kickerTextX + kickerWidth + 36
       ? font.renderTextToSvgPathD(editionLabel, editionX, 117, 15, 1.3)
       : ""
 
-  const hasTags = params.tags.length > 0
-  const oneLineWidth62 = font.measureTextWidth(params.title, 62, -0.8)
-  const twoLineProbe54 = font.measureTextWidth(params.title, 54, -0.6)
-  const titleFontSize =
-    oneLineWidth62 <= maxTextWidth ? 62 : twoLineProbe54 <= maxTextWidth * 1.85 ? 54 : 46
-  const titleTracking = titleFontSize === 62 ? -0.8 : -0.6
-  const titleLineHeight = titleFontSize === 62 ? 76 : titleFontSize === 54 ? 70 : 60
-  const titleLines = font.wrapTextLines(params.title, titleFontSize, maxTextWidth, 3, titleTracking)
+  const linesAt62 = font.wrapTextLines(params.title, 62, maxTextWidth, 2, -0.8)
+  let titleFontSize: number
+  let titleTracking: number
+  let titleLineHeight: number
+  let titleLines: string[]
+  if (linesAt62.length <= 1) {
+    titleFontSize = 62
+    titleTracking = -0.8
+    titleLineHeight = 76
+    titleLines = linesAt62
+  } else {
+    const linesAt54 = font.wrapTextLines(params.title, 54, maxTextWidth, 3, -0.6)
+    if (linesAt54.length <= 2) {
+      titleFontSize = 54
+      titleTracking = -0.6
+      titleLineHeight = 70
+      titleLines = linesAt54
+    } else {
+      titleFontSize = 46
+      titleTracking = -0.6
+      titleLineHeight = 60
+      titleLines = font.wrapTextLines(params.title, 46, maxTextWidth, 3, -0.6)
+    }
+  }
 
-  const bandTop = 148
-  const bandBottom = hasTags ? 386 : 466
+  const chipHeight = 36
+  const chipPadX = 14
+  const chipGap = 10
+  const tagFontSize = 18
+  const fittedChips: Array<{ label: string; x: number; width: number }> = []
+  let cursorX = contentLeft
+  for (const rawTag of params.tags) {
+    const label = `#${rawTag}`
+    const textWidth = font.measureTextWidth(label, tagFontSize, 0)
+    const chipWidth = Math.ceil(textWidth + chipPadX * 2)
+    if (cursorX + chipWidth > contentRight) break
+    fittedChips.push({ label, x: cursorX, width: chipWidth })
+    cursorX += chipWidth + chipGap
+  }
+
+  const bandTop = 144
+  const bandBottom = 478
   const capHeight = titleFontSize * 0.72
-  const blockHeight = (titleLines.length - 1) * titleLineHeight + capHeight
-  const firstTitleBaselineY = Math.round(
-    bandTop + (bandBottom - bandTop - blockHeight) * 0.48 + capHeight
+  const titleBlockHeight = Math.max(0, titleLines.length - 1) * titleLineHeight + capHeight
+  const hasFittedTags = fittedChips.length > 0
+  const titleToChipsGap = titleLines.length <= 1 ? 40 : titleLines.length === 2 ? 34 : 28
+  const compositeHeight = hasFittedTags
+    ? titleBlockHeight + titleToChipsGap + chipHeight
+    : titleBlockHeight
+  const groupTop = Math.round(
+    bandTop + Math.max(20, (bandBottom - bandTop - compositeHeight) * 0.46)
   )
+  const firstTitleBaselineY = Math.round(groupTop + capHeight)
+  const lastTitleBaselineY =
+    firstTitleBaselineY + Math.max(0, titleLines.length - 1) * titleLineHeight
 
   const titlePaths: string[] = []
   for (let i = 0; i < titleLines.length; i += 1) {
@@ -145,32 +187,25 @@ export const buildOgCardSvg = (
   }
 
   let tagsMarkup = ""
-  if (hasTags) {
+  if (hasFittedTags) {
     const tagChips: string[] = []
-    const chipY = 398
-    const chipHeight = 36
-    const chipPadX = 14
-    const chipGap = 10
-    const tagFontSize = 18
-    let cursorX = contentLeft
-    for (const rawTag of params.tags) {
-      const label = `#${rawTag}`
-      const textWidth = font.measureTextWidth(label, tagFontSize, 0)
-      const chipWidth = Math.ceil(textWidth + chipPadX * 2)
-      if (cursorX + chipWidth > contentRight) break
+    const chipY = Math.min(
+      bandBottom - chipHeight - 24,
+      Math.round(lastTitleBaselineY + titleToChipsGap)
+    )
+    for (const chip of fittedChips) {
       const tagPathD = font.renderTextToSvgPathD(
-        label,
-        cursorX + chipPadX,
+        chip.label,
+        chip.x + chipPadX,
         chipY + 24,
         tagFontSize,
         0
       )
       if (tagPathD) {
         tagChips.push(
-          `<rect x="${cursorX}" y="${chipY}" width="${chipWidth}" height="${chipHeight}" rx="4" ry="4" fill="${editorial.surfaceElevated}" stroke="${editorial.border}" stroke-width="1"/>`,
+          `<rect x="${chip.x}" y="${chipY}" width="${chip.width}" height="${chipHeight}" rx="4" ry="4" fill="${editorial.surfaceElevated}" stroke="${editorial.border}" stroke-width="1"/>`,
           `<path d="${tagPathD}" fill="${palette.gray11}"/>`
         )
-        cursorX += chipWidth + chipGap
       }
     }
     tagsMarkup = tagChips.join("")

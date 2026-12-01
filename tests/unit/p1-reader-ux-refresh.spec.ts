@@ -720,37 +720,95 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(headerSrc).toContain('&[data-full-width="true"]')
     expect(headerSrc).toContain("max-width: 80rem;")
 
-    // OG SVG renders vector tag chip <rect>s, skips overflowing tags cleanly, handles 0-tag & long 3-line titles
+    // Symmetric 3-column desktop grid aligned to 80rem header, WCAG >=24px sidebar tags,
+    // mobile series card flex-wrap overflow guard, focus-visible series tags, and min-height sort controls
+    const detailStylesSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostDetail.styles.ts"),
+      "utf8"
+    )
+    expect(detailStylesSrc).toContain("minmax(184px, 208px)")
+    expect(detailStylesSrc).toContain("min-height: 24px;")
+
+    const seriesCardSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostDetailSeriesCard.tsx"),
+      "utf8"
+    )
+    expect(seriesCardSrc).toContain("flex-wrap: wrap;")
+    expect(seriesCardSrc).toContain("grid-template-columns: minmax(0, 1fr);")
+    expect(seriesCardSrc).toContain("className=\"seriesHeaderMain\"")
+    expect(seriesCardSrc).toContain("min-width: 0;")
+
+    const seriesBadgeSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostHeaderSeriesBadge.tsx"),
+      "utf8"
+    )
+    expect(seriesBadgeSrc).toContain("@media (hover: hover)")
+    expect(seriesBadgeSrc).not.toContain("headerSeriesSep")
+
+    const seriesArchiveStylesSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Series/SeriesArchive.styles.ts"),
+      "utf8"
+    )
+    expect(seriesArchiveStylesSrc).toContain(".seriesTagVisual")
+    expect(seriesArchiveStylesSrc).toMatch(/\.seriesTagChip\s*\{[\s\S]*&:focus-visible/)
+
+    const feedStylesSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Feed/FeedExplorer.styles.ts"),
+      "utf8"
+    )
+    expect(feedStylesSrc).not.toMatch(/(?<![-\w])height:\s*(?:32|44)px;/)
+    expect(feedStylesSrc).toContain("margin-left: -0.625rem;")
+
+    // OG SVG renders optically grouped vector tag chip <rect>s, suppresses duplicate edition label,
+    // skips overflowing tags cleanly, and handles 0-tag & long 3-line titles without overlap
+    const chipRectPattern = /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="36" rx="4" ry="4"/g
+
     const singleLineWithTags = buildOgCardSvg({
       title: "JVM 메모리 모델과 G1GC 튜닝 실전",
       category: "Performance",
       tags: ["JVM", "GC", "Performance"],
     })
-    const chipRects = singleLineWithTags.match(/<rect x="\d+" y="398" width="\d+" height="36" rx="4" ry="4"/g) ?? []
-    expect(chipRects).toHaveLength(3)
+    const singleLineChips = Array.from(singleLineWithTags.matchAll(chipRectPattern))
+    expect(singleLineChips).toHaveLength(3)
+    const singleLineChipY = Number(singleLineChips[0]?.[2])
+    expect(singleLineChipY).toBeGreaterThanOrEqual(290)
+    expect(singleLineChipY).toBeLessThanOrEqual(365)
 
     const zeroTagCard = buildOgCardSvg({
       title: "단편 기술 노트",
       category: "Backend",
       tags: [],
     })
-    expect(zeroTagCard).not.toContain('y="398"')
+    expect(Array.from(zeroTagCard.matchAll(chipRectPattern))).toHaveLength(0)
     expect(zeroTagCard).not.toContain("<text")
 
+    // Duplicate "ENGINEERING NOTE" category must suppress the right-hand edition label
+    const duplicateEditionCard = buildOgCardSvg({
+      title: "단편 기술 노트",
+      category: "Engineering Note",
+      tags: [],
+    })
+    const nonDuplicateEditionCard = buildOgCardSvg({
+      title: "단편 기술 노트",
+      category: "Backend",
+      tags: [],
+    })
+    const countPaths = (svg: string) => (svg.match(/<path d="/g) ?? []).length
+    expect(countPaths(duplicateEditionCard)).toBe(countPaths(nonDuplicateEditionCard) - 1)
+
     const longCategoryAndOverflowTags = buildOgCardSvg({
-      title: "매우 긴 세 줄 제목 테스트: 분산 시스템 장애 격리와 서킷 브레이커 백프레셔 설계 전략 심층 분석 기록",
+      title: "분산 시스템 장애 격리와 서킷 브레이커 백프레셔 설계 전략을 프로덕션 트래픽에서 실측하고 검증한 기록 정리",
       category: "VERY LONG CATEGORY NAME THAT REACHES NEAR THE RIGHT SIDE",
       tags: ["ExtremelyLongTagAlphaBetaGammaDelta", "ExtremelyLongTagEpsilonZetaEtaTheta", "ExtremelyLongTagIotaKappaLambdaMu"],
     })
     expect(longCategoryAndOverflowTags).toContain('<clipPath id="og-card-clip">')
     expect(longCategoryAndOverflowTags).not.toContain("<text")
-    // Ensure every rendered tag chip stays within contentRight (1096)
-    const rectMatches = Array.from(
-      longCategoryAndOverflowTags.matchAll(/<rect x="(\d+)" y="398" width="(\d+)" height="36"/g)
-    )
-    for (const match of rectMatches) {
-      const rightEdge = Number(match[1]) + Number(match[2])
+    const overflowChips = Array.from(longCategoryAndOverflowTags.matchAll(chipRectPattern))
+    for (const match of overflowChips) {
+      const rightEdge = Number(match[1]) + Number(match[3])
+      const chipBottom = Number(match[2]) + 36
       expect(rightEdge).toBeLessThanOrEqual(1096)
+      expect(chipBottom).toBeLessThanOrEqual(454)
     }
   })
 })

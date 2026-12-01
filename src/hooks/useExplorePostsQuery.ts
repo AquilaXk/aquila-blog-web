@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { toSafeInt } from "@shared/utils"
 import {
   getExplorePostsCursorPage,
@@ -11,7 +11,7 @@ import { FEED_EXPLORE_PAGE_SIZE } from "src/constants/feed"
 import { queryKey } from "src/constants/queryKey"
 import { normalizeKeywordQuery, normalizeOptionalTagQuery } from "src/libs/query/normalize"
 import { TPost } from "src/types"
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { resolveExplorePostsQueryFreshness } from "./explorePostsQueryFreshness"
 
 type Params = {
@@ -35,6 +35,7 @@ const useExplorePostsQuery = ({
   sortMode = "latest",
   enabled = true,
 }: Params) => {
+  const queryClient = useQueryClient()
   const normalizedKw = normalizeKeywordQuery(kw)
   const normalizedTag = normalizeOptionalTagQuery(tag)
   const searchMode = normalizedKw.length > 0 && !normalizedTag
@@ -176,18 +177,29 @@ const useExplorePostsQuery = ({
     }
   }, [query.data])
 
+  const hasNextPage = query.hasNextPage ?? false
+  const hasInitialLoadSucceeded = query.isSuccess && query.isFetchedAfterMount
+
+  useEffect(() => {
+    if (!feedMode || !hasInitialLoadSucceeded || hasNextPage) return
+    const key = queryKey.postsTotalCount()
+    if (queryClient.getQueryData<number>(key) !== totalCount) {
+      queryClient.setQueryData(key, totalCount)
+    }
+  }, [feedMode, hasInitialLoadSucceeded, hasNextPage, queryClient, totalCount])
+
   return {
     allPosts,
     pinnedPosts,
     regularPosts,
     totalCount,
     loadedPagesCount: query.data?.pages.length ?? 0,
-    hasNextPage: query.hasNextPage ?? false,
+    hasNextPage,
     // 첫 결과가 없으면 router 준비 전에도 로딩을 유지해 서버와 초기 화면을 맞춘다.
     isInitialLoading: query.isPending,
     isInitialLoadError: query.isError && !(query.data?.pages.length),
     isRetainedDataError: query.isRefetchError,
-    hasInitialLoadSucceeded: query.isSuccess && query.isFetchedAfterMount,
+    hasInitialLoadSucceeded,
     isFetchingNextPage: query.isFetchingNextPage,
     isFetchNextPageError: query.isFetchNextPageError,
     fetchNextPage: query.fetchNextPage,

@@ -25,16 +25,26 @@ const SeriesCard = styled.section`
   background: var(--aq-surface);
   scroll-margin-top: calc(var(--app-header-height, 65px) + 1.5rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  box-sizing: border-box;
   gap: 0.75rem;
 `
 
 const SeriesHeader = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--aq-border);
+
+  .seriesHeaderMain {
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
 
   .seriesKicker {
     display: block;
@@ -48,8 +58,12 @@ const SeriesHeader = styled.div`
   h2 {
     margin: 0.2rem 0 0;
     font-size: 1rem;
+    line-height: 1.4;
     font-weight: 700;
     color: var(--aq-text);
+    overflow-wrap: break-word;
+    word-break: keep-all;
+    text-wrap: balance;
   }
 
   .seriesHeaderRight {
@@ -99,7 +113,13 @@ const SeriesList = styled.ol`
   padding: 0;
   list-style: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.2rem;
+
+  li {
+    min-width: 0;
+  }
 `
 
 const SeriesItemLink = styled(Link, {
@@ -108,6 +128,9 @@ const SeriesItemLink = styled(Link, {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 36px;
   padding: 0.35rem 0.6rem;
   border-radius: 0.25rem;
@@ -168,7 +191,7 @@ export const PostDetailSeriesCard = ({
       data-testid="post-series-card"
     >
       <SeriesHeader>
-        <div>
+        <div className="seriesHeaderMain">
           <span className="seriesKicker">{t("seriesKicker")}</span>
           <h2>{seriesName}</h2>
         </div>
