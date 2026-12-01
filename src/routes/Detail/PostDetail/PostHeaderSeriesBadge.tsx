@@ -23,18 +23,20 @@ const PostHeaderSeriesBadge: React.FC<PostHeaderSeriesBadgeProps> = ({
         className="headerSeriesJump"
         aria-label={isEn ? "Jump to series table of contents" : "이 글이 속한 연재 목차로 이동"}
       >
-        <span className="headerSeriesDot" aria-hidden="true" />
-        <span className="headerSeriesKicker">{t("seriesKicker")}</span>
-        <span aria-hidden="true">·</span>
-        <span className="headerSeriesTitle">{seriesName}</span>
-        {seriesOrder ? <span className="headerSeriesOrder">#{seriesOrder}</span> : null}
+        <span className="headerSeriesPill">
+          <span className="headerSeriesDot" aria-hidden="true" />
+          <span className="headerSeriesTitle">{seriesName}</span>
+          {seriesOrder ? <span className="headerSeriesOrder">#{seriesOrder}</span> : null}
+        </span>
       </a>
+      <span className="headerSeriesSep" aria-hidden="true">·</span>
       <Link
         href={`/series#${encodeURIComponent(seriesName)}`}
         className="headerSeriesArchiveLink"
         aria-label={isEn ? "Open series archive" : "전체 연재 시리즈 아카이브로 이동"}
       >
-        {t("seriesViewAll")}
+        <span>{t("seriesViewAll")}</span>
+        <span aria-hidden="true">→</span>
       </Link>
     </SeriesRow>
   )
@@ -47,44 +49,49 @@ const SeriesRow = styled.div`
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.625rem;
   max-width: 100%;
 
   .headerSeriesJump {
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
     max-width: 100%;
-    min-height: 30px;
-    padding: 0.2rem 0.65rem;
-    border: 1px solid var(--aq-border-strong);
-    border-radius: 0.25rem;
-    background: var(--aq-surface);
-    color: var(--aq-text);
-    font-size: 0.8125rem;
-    line-height: 1.3;
-    font-weight: 600;
     text-decoration: none;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
-
-    @media (hover: hover) {
-      &:hover {
-        border-color: var(--aq-accent);
-        color: var(--aq-accent-link, var(--aq-accent));
-        background: var(--aq-surface-subtle);
-      }
-    }
+    color: var(--aq-text);
 
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
+      border-radius: 0.375rem;
     }
 
     @media (pointer: coarse) {
       min-height: ${control.lg}px;
-      padding: 0.25rem 0.75rem;
     }
+  }
+
+  .headerSeriesPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    min-height: 28px;
+    padding: 0.2rem 0.625rem;
+    border: 1px solid var(--aq-border);
+    border-radius: 0.375rem;
+    background: var(--aq-surface-subtle);
+    color: var(--aq-text);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    font-weight: 600;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .headerSeriesJump:hover .headerSeriesPill {
+    border-color: var(--aq-border-strong);
+    background: var(--aq-surface);
+    color: var(--aq-accent-link, var(--aq-accent));
   }
 
   .headerSeriesDot {
@@ -92,14 +99,6 @@ const SeriesRow = styled.div`
     height: 6px;
     border-radius: 50%;
     background: var(--aq-accent);
-    flex-shrink: 0;
-  }
-
-  .headerSeriesKicker {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--aq-muted);
     flex-shrink: 0;
   }
 
@@ -118,17 +117,26 @@ const SeriesRow = styled.div`
     flex-shrink: 0;
   }
 
+  .headerSeriesSep {
+    color: var(--aq-subtle);
+    font-size: 0.8125rem;
+    user-select: none;
+  }
+
   .headerSeriesArchiveLink {
     display: inline-flex;
     align-items: center;
+    gap: 0.2rem;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--aq-accent-link, var(--aq-accent));
+    color: var(--aq-muted);
     text-decoration: none;
+    transition: color 140ms ease;
 
-    &:hover {
-      text-decoration: underline;
-      text-underline-offset: 3px;
+    @media (hover: hover) {
+      &:hover {
+        color: var(--aq-accent-link, var(--aq-accent));
+      }
     }
 
     &:focus-visible {

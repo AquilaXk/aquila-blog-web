@@ -133,6 +133,11 @@ const StyledWrapper = styled.header`
 
     @media (min-width: 1280px) {
       padding: 0.75rem 0;
+
+      &[data-full-width="true"] {
+        max-width: 80rem;
+        padding: 0.75rem 1.5rem;
+      }
     }
   }
 `

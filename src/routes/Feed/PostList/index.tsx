@@ -570,8 +570,16 @@ const StyledWrapper = styled.div`
   .deferredPostCardWrap {
     width: 100%;
     min-width: 0;
-    padding: 1.25rem 0;
+    padding: 1.5rem 0;
     border-bottom: 1px solid var(--aq-border);
+
+    @media (max-width: 768px) {
+      padding: 1.15rem 0;
+    }
+  }
+
+  .deferredPostCardWrap:first-child {
+    padding-top: 0.25rem;
   }
 
   .deferredPostCardWrap:last-child {

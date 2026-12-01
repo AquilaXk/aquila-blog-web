@@ -32,6 +32,7 @@ import {
   collectPublicSeriesPosts,
   SERIES_ARCHIVE_MAX_PAGES,
 } from "src/routes/Series/SeriesArchiveModel"
+import { SERIES_ARCHIVE_COPY } from "src/routes/Series/SeriesArchivePageView"
 import type { TPost } from "src/types"
 
 const makePost = (overrides: Partial<TPost> & { content?: string } = {}): TPost => ({
@@ -692,5 +693,64 @@ test.describe("P1 reader UX refresh unit regressions", () => {
 
     resetOgCardCacheForTest()
     resetOgRateLimiterForTest()
+  })
+
+  test("9. Editorial benchmark refinements: non-duplicate series kicker, article-column cover placement, wide detail header alignment, and OG vector tag chips / multi-line wrapping", () => {
+    // Series archive kicker must never duplicate the H1 heading in either locale
+    expect(SERIES_ARCHIVE_COPY.ko.kicker).not.toBe(SERIES_ARCHIVE_COPY.ko.title)
+    expect(SERIES_ARCHIVE_COPY.en.kicker.toLowerCase()).not.toBe(SERIES_ARCHIVE_COPY.en.title.toLowerCase())
+
+    // Detail page places dedicated cover inside <article> (keeping 3-column sidebar & TOC above the fold)
+    // and aligns sticky Header outer width to the 80rem 3-column grid on /posts/[id]
+    const postDetailSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/index.tsx"),
+      "utf8"
+    )
+    expect(postDetailSrc).toContain('placement="article"')
+    expect(postDetailSrc).toContain("showThumbnail={false}")
+    const rootLayoutSrc = readFileSync(
+      path.resolve(__dirname, "../../src/layouts/RootLayout/index.tsx"),
+      "utf8"
+    )
+    expect(rootLayoutSrc).toContain("<Header fullWidth={isPostDetailRoute}")
+    const headerSrc = readFileSync(
+      path.resolve(__dirname, "../../src/layouts/RootLayout/Header/index.tsx"),
+      "utf8"
+    )
+    expect(headerSrc).toContain('&[data-full-width="true"]')
+    expect(headerSrc).toContain("max-width: 80rem;")
+
+    // OG SVG renders vector tag chip <rect>s, skips overflowing tags cleanly, handles 0-tag & long 3-line titles
+    const singleLineWithTags = buildOgCardSvg({
+      title: "JVM 메모리 모델과 G1GC 튜닝 실전",
+      category: "Performance",
+      tags: ["JVM", "GC", "Performance"],
+    })
+    const chipRects = singleLineWithTags.match(/<rect x="\d+" y="398" width="\d+" height="36" rx="4" ry="4"/g) ?? []
+    expect(chipRects).toHaveLength(3)
+
+    const zeroTagCard = buildOgCardSvg({
+      title: "단편 기술 노트",
+      category: "Backend",
+      tags: [],
+    })
+    expect(zeroTagCard).not.toContain('y="398"')
+    expect(zeroTagCard).not.toContain("<text")
+
+    const longCategoryAndOverflowTags = buildOgCardSvg({
+      title: "매우 긴 세 줄 제목 테스트: 분산 시스템 장애 격리와 서킷 브레이커 백프레셔 설계 전략 심층 분석 기록",
+      category: "VERY LONG CATEGORY NAME THAT REACHES NEAR THE RIGHT SIDE",
+      tags: ["ExtremelyLongTagAlphaBetaGammaDelta", "ExtremelyLongTagEpsilonZetaEtaTheta", "ExtremelyLongTagIotaKappaLambdaMu"],
+    })
+    expect(longCategoryAndOverflowTags).toContain('<clipPath id="og-card-clip">')
+    expect(longCategoryAndOverflowTags).not.toContain("<text")
+    // Ensure every rendered tag chip stays within contentRight (1096)
+    const rectMatches = Array.from(
+      longCategoryAndOverflowTags.matchAll(/<rect x="(\d+)" y="398" width="(\d+)" height="36"/g)
+    )
+    for (const match of rectMatches) {
+      const rightEdge = Number(match[1]) + Number(match[2])
+      expect(rightEdge).toBeLessThanOrEqual(1096)
+    }
   })
 })

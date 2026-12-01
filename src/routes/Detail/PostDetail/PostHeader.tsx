@@ -17,7 +17,7 @@ import type { PostHeaderSeriesBadgeProps } from "./PostHeaderSeriesBadge"
 import { StyledWrapper } from "./PostHeader.styles"
 
 const ProfileImage = dynamic(() => import("src/components/ProfileImage"))
-const PostHeaderThumbnail = dynamic<PostHeaderThumbnailProps>(
+export const PostHeaderThumbnail = dynamic<PostHeaderThumbnailProps>(
   () => import("./PostHeaderThumbnail")
 )
 const PostHeaderSeriesBadge = dynamic<PostHeaderSeriesBadgeProps>(

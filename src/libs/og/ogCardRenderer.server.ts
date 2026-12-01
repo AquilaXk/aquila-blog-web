@@ -96,19 +96,39 @@ export const buildOgCardSvg = (
   const kickerLabel = (params.category || "TECH POST").toUpperCase()
   const kickerFontSize = 18
   const kickerTextX = contentLeft + 18
+  const kickerWidth = font.measureTextWidth(kickerLabel, kickerFontSize, 1.1)
   const kickerPath = font.renderTextToSvgPathD(
     kickerLabel,
     kickerTextX,
-    120,
+    118,
     kickerFontSize,
     1.1
   )
 
-  const singlePassWidth = font.measureTextWidth(params.title, 54, -0.6)
-  const titleFontSize = singlePassWidth <= maxTextWidth * 1.85 ? 54 : 46
-  const titleLineHeight = titleFontSize === 54 ? 72 : 62
-  const titleLines = font.wrapTextLines(params.title, titleFontSize, maxTextWidth, 3, -0.6)
-  const firstTitleBaselineY = titleLines.length === 1 ? 256 : titleLines.length === 2 ? 236 : 216
+  const editionLabel = "ENGINEERING NOTE"
+  const editionWidth = font.measureTextWidth(editionLabel, 15, 1.3)
+  const editionX = contentRight - editionWidth
+  const editionPath =
+    editionX > kickerTextX + kickerWidth + 36
+      ? font.renderTextToSvgPathD(editionLabel, editionX, 117, 15, 1.3)
+      : ""
+
+  const hasTags = params.tags.length > 0
+  const oneLineWidth62 = font.measureTextWidth(params.title, 62, -0.8)
+  const twoLineProbe54 = font.measureTextWidth(params.title, 54, -0.6)
+  const titleFontSize =
+    oneLineWidth62 <= maxTextWidth ? 62 : twoLineProbe54 <= maxTextWidth * 1.85 ? 54 : 46
+  const titleTracking = titleFontSize === 62 ? -0.8 : -0.6
+  const titleLineHeight = titleFontSize === 62 ? 76 : titleFontSize === 54 ? 70 : 60
+  const titleLines = font.wrapTextLines(params.title, titleFontSize, maxTextWidth, 3, titleTracking)
+
+  const bandTop = 148
+  const bandBottom = hasTags ? 386 : 466
+  const capHeight = titleFontSize * 0.72
+  const blockHeight = (titleLines.length - 1) * titleLineHeight + capHeight
+  const firstTitleBaselineY = Math.round(
+    bandTop + (bandBottom - bandTop - blockHeight) * 0.48 + capHeight
+  )
 
   const titlePaths: string[] = []
   for (let i = 0; i < titleLines.length; i += 1) {
@@ -117,7 +137,7 @@ export const buildOgCardSvg = (
       contentLeft,
       firstTitleBaselineY + i * titleLineHeight,
       titleFontSize,
-      -0.6
+      titleTracking
     )
     if (lineD) {
       titlePaths.push(`<path d="${lineD}" fill="${palette.gray12}"/>`)
@@ -125,13 +145,35 @@ export const buildOgCardSvg = (
   }
 
   let tagsMarkup = ""
-  if (params.tags.length > 0) {
-    const tagText = params.tags.map((tag) => `#${tag}`).join("   ")
-    const clippedTagLine = font.wrapTextLines(tagText, 21, maxTextWidth, 1, 0)[0] ?? ""
-    const tagPathD = font.renderTextToSvgPathD(clippedTagLine, contentLeft, 444, 21, 0)
-    if (tagPathD) {
-      tagsMarkup = `<path d="${tagPathD}" fill="${palette.gray10}"/>`
+  if (hasTags) {
+    const tagChips: string[] = []
+    const chipY = 398
+    const chipHeight = 36
+    const chipPadX = 14
+    const chipGap = 10
+    const tagFontSize = 18
+    let cursorX = contentLeft
+    for (const rawTag of params.tags) {
+      const label = `#${rawTag}`
+      const textWidth = font.measureTextWidth(label, tagFontSize, 0)
+      const chipWidth = Math.ceil(textWidth + chipPadX * 2)
+      if (cursorX + chipWidth > contentRight) break
+      const tagPathD = font.renderTextToSvgPathD(
+        label,
+        cursorX + chipPadX,
+        chipY + 24,
+        tagFontSize,
+        0
+      )
+      if (tagPathD) {
+        tagChips.push(
+          `<rect x="${cursorX}" y="${chipY}" width="${chipWidth}" height="${chipHeight}" rx="4" ry="4" fill="${editorial.surfaceElevated}" stroke="${editorial.border}" stroke-width="1"/>`,
+          `<path d="${tagPathD}" fill="${palette.gray11}"/>`
+        )
+        cursorX += chipWidth + chipGap
+      }
     }
+    tagsMarkup = tagChips.join("")
   }
 
   const brandNameX = hasMascot ? contentLeft + MASCOT_SIZE + 14 : contentLeft
@@ -151,12 +193,13 @@ export const buildOgCardSvg = (
     `<rect width="${OG_IMAGE_WIDTH}" height="${OG_IMAGE_HEIGHT}" fill="${editorial.pageBackgroundColor}"/>`,
     `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="4" ry="4" fill="${editorial.readableSurface}" stroke="${editorial.border}" stroke-width="1"/>`,
     `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="3" fill="${editorial.accent}" clip-path="url(#og-card-clip)"/>`,
-    `<rect x="${contentLeft}" y="109" width="8" height="8" rx="2" fill="${editorial.accent}"/>`,
+    `<rect x="${contentLeft}" y="107" width="8" height="8" rx="2" fill="${editorial.accent}"/>`,
     kickerPath ? `<path d="${kickerPath}" fill="${palette.accentLink}"/>` : "",
-    `<line x1="${contentLeft}" y1="146" x2="${contentRight}" y2="146" stroke="${editorial.border}" stroke-width="1"/>`,
+    editionPath ? `<path d="${editionPath}" fill="${palette.gray9}"/>` : "",
+    `<line x1="${contentLeft}" y1="144" x2="${contentRight}" y2="144" stroke="${editorial.border}" stroke-width="1"/>`,
     titlePaths.join(""),
     tagsMarkup,
-    `<line x1="${contentLeft}" y1="480" x2="${contentRight}" y2="480" stroke="${editorial.border}" stroke-width="1"/>`,
+    `<line x1="${contentLeft}" y1="478" x2="${contentRight}" y2="478" stroke="${editorial.border}" stroke-width="1"/>`,
     brandNamePath ? `<path d="${brandNamePath}" fill="${palette.gray12}"/>` : "",
     domainPath ? `<path d="${domainPath}" fill="${palette.gray10}"/>` : "",
     `</svg>`,

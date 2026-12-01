@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import PostHeader, {
+  PostHeaderThumbnail,
   resolvePostHeaderViewModel,
   shouldRenderPostHeader,
 } from "./PostHeader"
@@ -67,31 +68,13 @@ const MarkdownRenderer = dynamic(() => import("src/libs/markdown/MarkdownRendere
   loading: () => <MarkdownLoadingSkeleton />,
 })
 
-const RelatedPostsSection = dynamic<RelatedPostsSectionProps>(
-  () => import("./PostDetailRelatedSection").then((mod) => mod.RelatedPostsSection)
-)
-
+const RelatedPostsSection = dynamic<RelatedPostsSectionProps>(() => import("./PostDetailRelatedSection").then((m) => m.RelatedPostsSection))
 const PostDetailMobileToc = dynamic(() => import("./PostDetailMobileToc"))
-
-const PostLayoutSidebar = dynamic<PostLayoutSidebarProps>(() =>
-  import("./PostDetailDesktopRails").then((mod) => mod.PostLayoutSidebar)
-)
-
-const RightTocRail = dynamic<RightTocRailProps>(() =>
-  import("./PostDetailDesktopRails").then((mod) => mod.RightTocRail)
-)
-
-const MobileSummaryActions = dynamic<MobileSummaryActionsProps>(() =>
-  import("./PostDetailActionSections").then((mod) => mod.MobileSummaryActions)
-)
-
-const PostDetailNavigationChrome = dynamic<PostDetailNavigationChromeProps>(
-  () => import("./PostDetailNavigationChrome").then((mod) => mod.PostDetailNavigationChrome)
-)
-
-const PostDetailSeriesLookupCard = dynamic<PostDetailSeriesLookupCardProps>(
-  () => import("./PostDetailSeriesCard").then((mod) => mod.PostDetailSeriesLookupCard)
-)
+const PostLayoutSidebar = dynamic<PostLayoutSidebarProps>(() => import("./PostDetailDesktopRails").then((m) => m.PostLayoutSidebar))
+const RightTocRail = dynamic<RightTocRailProps>(() => import("./PostDetailDesktopRails").then((m) => m.RightTocRail))
+const MobileSummaryActions = dynamic<MobileSummaryActionsProps>(() => import("./PostDetailActionSections").then((m) => m.MobileSummaryActions))
+const PostDetailNavigationChrome = dynamic<PostDetailNavigationChromeProps>(() => import("./PostDetailNavigationChrome").then((m) => m.PostDetailNavigationChrome))
+const PostDetailSeriesLookupCard = dynamic<PostDetailSeriesLookupCardProps>(() => import("./PostDetailSeriesCard").then((m) => m.PostDetailSeriesLookupCard))
 
 export const RAIL_UI_DETAILED_TOC = 1
 export const RAIL_UI_RIGHT_ACTIVE = 1 << 2
@@ -488,7 +471,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
             showEngagement={isPostType}
             showReadingTime
             readingMinutes={documentInsights.readingMinutes}
-            showThumbnail={shouldShowCoverThumbnail}
+            showThumbnail={false}
           />
         </section>
       )}
@@ -535,6 +518,9 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
               onToggleDetailed={handleToggleDetailedToc}
               onNavigate={handleTocNavigate}
             />
+          ) : null}
+          {shouldShowCoverThumbnail && headerVm.rawThumbnail ? (
+            <PostHeaderThumbnail rawThumbnail={headerVm.rawThumbnail} alt={data.title} placement="article" />
           ) : null}
           <BodySection ref={bodyRef}>
             <RecoverableSurfaceBoundary surface="markdown" resetKey={postId}>

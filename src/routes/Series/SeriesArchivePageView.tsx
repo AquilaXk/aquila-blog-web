@@ -19,6 +19,7 @@ export type SeriesArchiveStatus = "ready" | "degraded" | "shell"
 
 export const SERIES_ARCHIVE_COPY = {
   ko: {
+    kicker: "아카이브",
     title: "연재 시리즈",
     description: "주제별로 이어서 읽을 수 있도록 연재 글을 모았습니다.",
     emptyTitle: "아직 공개된 연재 시리즈가 없습니다.",
@@ -30,6 +31,7 @@ export const SERIES_ARCHIVE_COPY = {
     updatedLabel: "최근 업데이트",
   },
   en: {
+    kicker: "ARCHIVE",
     title: "Series",
     description: "Curated multi-part writing grouped by topic.",
     emptyTitle: "No series published yet.",
@@ -97,7 +99,7 @@ export const SeriesArchivePageView: React.FC<Props> = ({
     <SeriesArchiveShell data-ui="series-archive-shell">
       <header className="seriesPageHeader">
         <div className="seriesPageTitleGroup">
-          <span className="seriesPageKicker">{t("seriesKicker")}</span>
+          <span className="seriesPageKicker">{copy.kicker}</span>
           <h1 className="seriesPageHeading">{copy.title}</h1>
           <p className="seriesPageDesc">{copy.description}</p>
         </div>

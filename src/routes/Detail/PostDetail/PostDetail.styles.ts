@@ -155,7 +155,7 @@ export const StyledWrapper = styled.div`
 
   .sidebarAuthorList {
     margin: 0;
-    padding: 0 0 1.5rem;
+    padding: 0 0 1.125rem;
     border-bottom: 1px solid var(--aq-border);
   }
 
@@ -222,12 +222,12 @@ export const StyledWrapper = styled.div`
   }
 
   .sidebarSection {
-    padding: 1.25rem 0;
+    padding: 1rem 0;
     border-bottom: 1px solid var(--aq-border);
   }
 
   .sidebarHeading {
-    margin: 0 0 0.375rem;
+    margin: 0 0 0.45rem;
     color: var(--aq-muted);
     font-size: 0.75rem;
     line-height: 1rem;
@@ -239,19 +239,27 @@ export const StyledWrapper = styled.div`
   .sidebarTagList {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
+    gap: 0.35rem;
   }
 
   .sidebarTagLink {
-    color: var(--aq-accent-link, var(--aq-accent));
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.25rem;
+    background: var(--aq-surface-subtle);
+    color: var(--aq-text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.35;
     font-weight: 500;
     text-decoration: none;
-    transition: color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
 
-    &:hover {
-      color: var(--aq-text);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--aq-surface);
+        color: var(--aq-accent-link, var(--aq-accent));
+      }
     }
 
     &:focus-visible {
@@ -261,10 +269,9 @@ export const StyledWrapper = styled.div`
     }
 
     @media (pointer: coarse) {
-      display: inline-flex;
-      align-items: center;
       min-height: ${control.lg}px;
       min-width: ${control.lg}px;
+      padding: 0 0.5rem;
     }
   }
 
@@ -319,21 +326,24 @@ export const StyledWrapper = styled.div`
 
   .sidebarAdjacentGroup {
     display: grid;
-    gap: 1.25rem;
+    gap: 1rem;
   }
 
   .sidebarAdjacentLink {
     display: block;
-    color: var(--aq-accent-link, var(--aq-accent));
-    font-size: 0.875rem;
-    line-height: 1.375rem;
+    color: var(--aq-text);
+    font-size: 0.84rem;
+    line-height: 1.42;
     font-weight: 500;
     text-decoration: none;
     overflow-wrap: break-word;
     word-break: keep-all;
+    transition: color 120ms ease;
 
-    &:hover {
-      color: var(--aq-text);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--aq-accent-link, var(--aq-accent));
+      }
     }
 
     &:focus-visible {
@@ -344,7 +354,7 @@ export const StyledWrapper = styled.div`
   }
 
   .sidebarBackWrap {
-    padding: 1.25rem 0;
+    padding: 1rem 0;
     border-bottom: 1px solid var(--aq-border);
 
     &:last-child {
@@ -358,13 +368,16 @@ export const StyledWrapper = styled.div`
     align-items: center;
     gap: 0.375rem;
     min-height: 36px;
-    color: var(--aq-accent-link, var(--aq-accent));
-    font-size: 0.875rem;
+    color: var(--aq-muted);
+    font-size: 0.84rem;
     font-weight: 500;
     text-decoration: none;
+    transition: color 120ms ease;
 
-    &:hover {
-      color: var(--aq-text);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--aq-text);
+      }
     }
 
     &:focus-visible {

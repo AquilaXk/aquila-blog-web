@@ -17,7 +17,7 @@ import SearchInput from "./SearchInput"
 import PinnedPosts from "./PostList/PinnedPosts"
 import PostList from "./PostList"
 import TagList from "./TagList"
-import { FeedExplorerHero } from "./FeedExplorerHero"
+import { FeedExplorerEntryLinks, FeedExplorerHero } from "./FeedExplorerHero"
 import type { AdminProfile } from "src/hooks/useAdminProfile"
 import useExplorePostsQuery from "src/hooks/useExplorePostsQuery"
 import { useDebouncedValue } from "src/hooks/useDebouncedValue"
@@ -420,7 +420,9 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
           currentTag={currentTag}
           hasFilter={hasFilter}
         />
-        <div className="searchSlot">
+        <div className="feedToolbar">
+          <FeedExplorerEntryLinks />
+          <div className="searchSlot">
           <SearchInput
             inputRef={searchInputRef}
             value={q}
@@ -502,6 +504,7 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
               </div>
             )}
           </div>
+        </div>
         </div>
       </ExplorerCard>
       <FeedBody data-sticky-rail-safe="true">

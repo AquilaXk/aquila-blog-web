@@ -130,7 +130,7 @@ const StyledWrapper = styled.div`
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-    min-height: 38px;
+    min-height: 36px;
     padding: 0 0.75rem;
     border-radius: 0.375rem;
     border: 1px solid var(--aq-border);
@@ -143,23 +143,23 @@ const StyledWrapper = styled.div`
       justify-content: center;
       flex: 0 0 auto;
       color: var(--aq-subtle);
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       transition: color 0.125s ease-in;
 
       svg {
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
       }
     }
   }
 
   > .field > .mid {
-    width: clamp(180px, 24vw, 280px);
+    width: clamp(190px, 24vw, 276px);
     min-width: 0;
     min-height: ${FEED_SEARCH_FIELD_MIN_HEIGHT_PX}px;
     padding: 0;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.4;
     color: var(--aq-text);

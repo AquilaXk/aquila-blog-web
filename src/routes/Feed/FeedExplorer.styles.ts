@@ -11,11 +11,9 @@ const FEED_POST_COLUMN_MAX_WIDTH_REM = 100
 
 export const ExplorerCard = styled.section`
   --feed-post-column-max-width: ${FEED_POST_COLUMN_MAX_WIDTH_REM}rem;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 1.5rem 0;
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 0 1.25rem;
   min-width: 0;
   min-height: 0;
   height: auto;
@@ -26,40 +24,43 @@ export const ExplorerCard = styled.section`
   .feedTitle {
     min-width: 0;
     display: grid;
-    gap: 0.45rem;
-    max-width: 38rem;
+    gap: 0.375rem;
+    max-width: 44rem;
   }
 
   .feedAuthorLine {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.375rem;
-    font-family: var(--aq-font-mono);
-    font-size: 0.75rem;
-    line-height: 1.2;
-    font-weight: 600;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    font-weight: 500;
     color: var(--aq-muted);
-    letter-spacing: 0.02em;
   }
 
   .feedAuthorName {
-    color: var(--aq-text-secondary);
+    color: var(--aq-text);
+    font-weight: 600;
+  }
+
+  .feedAuthorSep {
+    color: var(--aq-subtle);
   }
 
   .feedHeading,
   .feedTitle h1 {
     margin: 0;
     color: var(--aq-text);
-    font-size: 1.875rem;
-    line-height: 2.25rem;
-    letter-spacing: -0.028em;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
     font-weight: 800;
     text-wrap: balance;
 
     @media (min-width: ${breakpoint.sm}px) {
-      font-size: 2.25rem;
-      line-height: 2.5rem;
+      font-size: 2.125rem;
+      line-height: 1.18;
     }
   }
 
@@ -67,40 +68,47 @@ export const ExplorerCard = styled.section`
     margin: 0.1rem 0 0;
     color: var(--aq-text-secondary);
     font-size: 0.9375rem;
-    line-height: 1.58;
+    line-height: 1.6;
     font-weight: 400;
     word-break: keep-all;
     overflow-wrap: break-word;
     text-wrap: pretty;
   }
 
+  .feedToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    min-width: 0;
+  }
+
   .feedEntryLinks {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.25rem;
+    gap: 0.25rem;
+    margin-left: -0.5rem;
   }
 
   .entryLink {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 30px;
+    gap: 0.375rem;
+    min-height: 36px;
     padding: 0 0.625rem;
-    border-radius: 0.25rem;
-    border: 1px solid var(--aq-border);
-    background: var(--aq-surface);
+    border-radius: 0.375rem;
+    border: 0;
+    background: transparent;
     color: var(--aq-text-secondary);
     font-size: 0.8125rem;
-    line-height: 1;
+    line-height: 1.2;
     font-weight: 600;
     text-decoration: none;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    transition: color 140ms ease, background-color 140ms ease;
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--aq-border-strong);
         color: var(--aq-accent-link, var(--aq-accent));
         background: var(--aq-surface-subtle);
       }
@@ -113,7 +121,7 @@ export const ExplorerCard = styled.section`
 
     @media (pointer: coarse) {
       min-height: 44px;
-      padding: 0 0.85rem;
+      padding: 0 0.625rem;
     }
   }
 
@@ -130,20 +138,20 @@ export const ExplorerCard = styled.section`
   }
 
   .sortTrigger {
-    height: 36px;
+    min-height: 36px;
     border: 1px solid var(--aq-border);
-    border-radius: 6px;
+    border-radius: 0.375rem;
     background: var(--aq-surface);
     display: inline-flex;
-    color: var(--aq-muted);
+    color: var(--aq-text-secondary);
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     min-width: 86px;
     padding: 0 10px;
     font-size: 0.8125rem;
-    line-height: 1;
-    font-weight: 700;
+    line-height: 1.2;
+    font-weight: 600;
     letter-spacing: 0;
     cursor: pointer;
     transition:
@@ -259,10 +267,14 @@ export const ExplorerCard = styled.section`
   }
 
   @media (max-width: 768px) {
-    flex-direction: column;
-    align-items: start;
-    gap: 20px;
-    padding-bottom: 18px;
+    gap: 0.75rem;
+    padding: 1.125rem 0 1rem;
+
+    .feedToolbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
 
     .searchSlot {
       width: 100%;
@@ -283,10 +295,10 @@ export const FeedBody = styled.section`
   --feed-post-column-max-width: ${FEED_POST_COLUMN_MAX_WIDTH_REM}rem;
   display: flex;
   align-items: flex-start;
-  gap: 4rem;
+  gap: 2.75rem;
   min-width: 0;
   overflow: visible;
-  padding: 2rem 0 4.5rem;
+  padding: 1.75rem 0 4.5rem;
 
   .tagColumn {
     flex: 0 0 auto;
@@ -301,17 +313,17 @@ export const FeedBody = styled.section`
   }
 
   @media (min-width: ${breakpoint.xl}px) {
-    gap: 6rem;
+    gap: 3.5rem;
   }
 
   @media (max-width: ${breakpoint.lg - 1}px) {
-    gap: 2.5rem;
+    gap: 2.25rem;
   }
 
   @media (max-width: ${FEED_TAG_RAIL_CHIP_MAX_PX}px) {
     flex-direction: column;
-    gap: 1.5rem;
-    padding: 1.5rem 0 3.5rem;
+    gap: 1.125rem;
+    padding: 1rem 0 3rem;
 
     .tagColumn {
       width: 100%;

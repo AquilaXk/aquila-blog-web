@@ -43,7 +43,7 @@
 | `breakpoint.lg` | `1024` | 포스트 상세 좌측 메타·목차 레일 표시, 본문 하단 `.mobileMetaTags`·`.mobileBackWrap` 숨김(`AdjacentNav`는 전 해상도 노출) |
 | `FEED_TAG_RAIL_CHIP_MAX_PX` | `1200` | 홈 태그 세로 레일 숨김, 1열 상단 가로 칩 레일(`.chipRail`) 표시 |
 | `FEED_TAG_RAIL_DESKTOP_MIN_PX` | `1201` | 홈 `220px` 좌측 헤어라인 스티키 태그 레일(`.desktopPanel`) 표시 |
-| `breakpoint.xl` | `1280` | 피드 본문-레일 간격 `6rem` 확장 |
+| `breakpoint.xl` | `1280` | 피드 본문-레일 간격 `3.5rem` 확장, 상세 3열(`80rem`) 헤더·본문 폭 정렬 |
 
 ## 4. 레이어(`zIndexes`) 및 오버레이 계약
 

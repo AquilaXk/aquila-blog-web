@@ -255,34 +255,40 @@ const StyledWrapper = styled.div`
   .panelInner {
     display: flex;
     flex-direction: column;
-    padding: 0.25rem 1.25rem 0.25rem 0;
+    padding: 0 1.25rem 0 0;
     max-height: inherit;
     min-height: 0;
   }
 
   .allPostsButton {
-    display: inline-flex;
+    width: 100%;
+    display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.625rem;
     border: 0;
+    border-radius: 0.375rem;
     background: transparent;
     color: var(--aq-text);
     font-size: 0.875rem;
     line-height: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
     text-align: left;
     cursor: pointer;
     flex-shrink: 0;
-    transition: color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
 
     &[data-active="true"] {
+      background: var(--aq-surface-subtle);
       color: var(--aq-accent-link, var(--aq-accent));
+      font-weight: 700;
       cursor: default;
     }
 
     @media (hover: hover) {
       &:hover:not([data-active="true"]) {
+        background: var(--aq-surface-subtle);
         color: var(--aq-accent-link, var(--aq-accent));
       }
     }
@@ -290,12 +296,17 @@ const StyledWrapper = styled.div`
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
-      border-radius: 0.25rem;
+      border-radius: 0.375rem;
     }
 
     .allCount {
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
+      color: var(--aq-subtle);
+    }
+
+    &[data-active="true"] .allCount {
       color: inherit;
       opacity: 0.82;
     }
@@ -303,7 +314,7 @@ const StyledWrapper = styled.div`
 
   .desktopList {
     list-style: none;
-    margin: 0.35rem 0 0;
+    margin: 0.25rem 0 0;
     padding: 0;
     flex: 1 1 auto;
     min-height: 0;
@@ -320,30 +331,31 @@ const StyledWrapper = styled.div`
   }
 
   .desktopList li {
-    margin: 0.25rem 0;
+    margin: 0.125rem 0;
     min-width: 0;
   }
 
   .desktopList button {
     width: 100%;
     display: flex;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 0.35rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     padding: 0.375rem 0.625rem;
     border: 0;
-    border-radius: 0.25rem;
+    border-radius: 0.375rem;
     background: transparent;
-    color: var(--aq-muted);
+    color: var(--aq-text-secondary);
     font-size: 0.875rem;
     line-height: 1.25rem;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
 
     @media (hover: hover) {
       &:hover {
+        background: var(--aq-surface-subtle);
         color: var(--aq-accent-link, var(--aq-accent));
       }
     }
@@ -354,6 +366,7 @@ const StyledWrapper = styled.div`
     }
 
     &[data-active="true"] {
+      background: var(--aq-surface-subtle);
       color: var(--aq-accent-link, var(--aq-accent));
       font-weight: 700;
     }
@@ -367,26 +380,36 @@ const StyledWrapper = styled.div`
 
     .count {
       flex-shrink: 0;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--aq-subtle);
       font-variant-numeric: tabular-nums;
+    }
+
+    &[data-active="true"] .count {
+      color: inherit;
+      opacity: 0.82;
     }
   }
 
   .toggleButton {
-    margin-top: 0.5rem;
+    margin-top: 0.375rem;
     min-height: 32px;
     border: 0;
+    border-radius: 0.375rem;
     background: transparent;
     color: var(--aq-muted);
     font-size: 0.8125rem;
     font-weight: 600;
     text-align: left;
-    padding: 0.25rem 0.75rem;
+    padding: 0.375rem 0.625rem;
     cursor: pointer;
     flex-shrink: 0;
-    transition: color 120ms ease;
+    transition: color 120ms ease, background-color 120ms ease;
 
     @media (hover: hover) {
       &:hover {
+        background: var(--aq-surface-subtle);
         color: var(--aq-accent-link, var(--aq-accent));
       }
     }
@@ -394,7 +417,7 @@ const StyledWrapper = styled.div`
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
-      border-radius: 0.25rem;
+      border-radius: 0.375rem;
     }
   }
 
@@ -411,9 +434,10 @@ const StyledWrapper = styled.div`
     width: 100%;
     max-width: 100%;
     flex-wrap: wrap;
+    flex-wrap: balance;
     justify-content: flex-start;
     align-items: center;
-    gap: 0.375rem 0.5rem;
+    gap: 0.375rem;
   }
 
   .chipRail button {
@@ -421,28 +445,30 @@ const StyledWrapper = styled.div`
     align-items: center;
     gap: 0.25rem;
     min-height: ${MOBILE_TOUCH_TARGET_MIN_PX}px;
-    padding: 0.25rem 0.75rem;
-    border-radius: 0.25rem;
-    border: 1px solid var(--aq-border);
-    background: var(--aq-surface);
-    color: var(--aq-muted);
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+    background: var(--aq-surface-subtle);
+    color: var(--aq-text-secondary);
     font-size: 0.8125rem;
     font-weight: 500;
     cursor: pointer;
     transition:
       border-color 120ms ease,
+      background-color 120ms ease,
       color 120ms ease;
 
     @media (hover: hover) {
       &:hover {
-        border-color: var(--aq-border-strong);
+        border-color: var(--aq-border);
+        background: var(--aq-surface);
         color: var(--aq-text);
       }
     }
 
     &[data-active="true"] {
       border-color: var(--aq-accent);
-      background: var(--aq-surface-subtle);
+      background: var(--aq-surface);
       color: var(--aq-accent-link, var(--aq-accent));
       font-weight: 700;
     }
@@ -454,11 +480,19 @@ const StyledWrapper = styled.div`
 
     .count {
       font-variant-numeric: tabular-nums;
+      color: var(--aq-subtle);
+    }
+
+    &[data-active="true"] .count {
+      color: inherit;
+      opacity: 0.82;
     }
   }
 
   .chipRail .chipToggle {
-    background: var(--aq-surface-subtle);
+    background: transparent;
+    border: 1px dashed var(--aq-border-strong);
+    color: var(--aq-muted);
   }
 
   @media (min-width: ${FEED_TAG_RAIL_DESKTOP_MIN_PX}px) {

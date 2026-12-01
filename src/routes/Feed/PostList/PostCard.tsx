@@ -189,15 +189,20 @@ const PostCard: React.FC<Props> = ({
                     : `약 ${readingMinutes}${t("postReadingMinutes")}`}
                 </span>
               ) : null}
+              {readingMinutes && (seriesName || tags.length > 0) ? (
+                <span className="metaDivider" aria-hidden="true">·</span>
+              ) : null}
               {seriesName ? (
                 <Link
                   href={`/series#${encodeURIComponent(seriesName)}`}
                   className="seriesBadge"
                   data-ui="feed-card-series-badge"
                 >
-                  <span className="seriesDot" aria-hidden="true" />
-                  <span className="seriesName">{seriesName}</span>
-                  {seriesOrder ? <span className="seriesOrder">#{seriesOrder}</span> : null}
+                  <span className="seriesBadgeVisual">
+                    <span className="seriesDot" aria-hidden="true" />
+                    <span className="seriesName">{seriesName}</span>
+                    {seriesOrder ? <span className="seriesOrder">#{seriesOrder}</span> : null}
+                  </span>
                 </Link>
               ) : null}
               {tags.length > 0 ? (
@@ -208,7 +213,7 @@ const PostCard: React.FC<Props> = ({
                       href={`/?tag=${encodeURIComponent(tag)}`}
                       className="tagLink"
                     >
-                      {tag}
+                      <span className="tagChipVisual">{tag}</span>
                     </Link>
                   ))}
                 </div>
@@ -332,6 +337,7 @@ const StyledWrapper = styled.div`
     display: -webkit-box;
     -webkit-line-clamp: ${uiTokens.feed.card.summaryLines};
     -webkit-box-orient: vertical;
+    line-clamp: ${uiTokens.feed.card.summaryLines};
     overflow: hidden;
   }
 
@@ -339,35 +345,62 @@ const StyledWrapper = styled.div`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem 0.625rem;
-    margin-top: 0.125rem;
+    gap: 0.35rem 0.5rem;
+    margin-top: 0.15rem;
     min-width: 0;
+
+    @media (pointer: coarse) {
+      row-gap: 0;
+    }
   }
 
   .readingTimeChip {
     display: inline-flex;
     align-items: center;
-    font-size: 0.78rem;
+    font-size: 0.8125rem;
     line-height: 1.25rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--aq-muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  .metaDivider {
+    color: var(--aq-subtle);
+    font-size: 0.8125rem;
+    user-select: none;
   }
 
   .seriesBadge {
     display: inline-flex;
     align-items: center;
+    max-width: 100%;
+    text-decoration: none;
+    color: var(--aq-text);
+
+    &:focus-visible {
+      outline: 2px solid var(--aq-focus-ring);
+      outline-offset: 2px;
+      border-radius: 0.25rem;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+  }
+
+  .seriesBadgeVisual {
+    display: inline-flex;
+    align-items: center;
     gap: 0.35rem;
     max-width: 100%;
-    padding: 0.1875rem 0.5rem;
+    padding: 0.15rem 0.5rem;
     border-radius: 0.25rem;
-    border: 1px solid var(--aq-border-strong);
-    background: var(--aq-surface);
+    border: 1px solid var(--aq-border);
+    background: var(--aq-surface-subtle);
     color: var(--aq-text);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     line-height: 1.25rem;
     font-weight: 600;
-    text-decoration: none;
     transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
 
     .seriesDot {
@@ -388,26 +421,17 @@ const StyledWrapper = styled.div`
     .seriesOrder {
       flex-shrink: 0;
       font-family: var(--aq-font-mono);
-      color: var(--aq-muted);
+      font-size: 0.75rem;
+      color: var(--aq-accent-link, var(--aq-accent));
       font-variant-numeric: tabular-nums;
     }
+  }
 
-    @media (hover: hover) {
-      &:hover {
-        border-color: var(--aq-accent);
-        color: var(--aq-accent-link, var(--aq-accent));
-        background: var(--aq-surface-subtle);
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--aq-focus-ring);
-      outline-offset: 2px;
-    }
-
-    @media (pointer: coarse) {
-      min-height: 44px;
-      padding: 0.25rem 0.625rem;
+  @media (hover: hover) {
+    .seriesBadge:hover .seriesBadgeVisual {
+      border-color: var(--aq-border-strong);
+      background: var(--aq-surface);
+      color: var(--aq-accent-link, var(--aq-accent));
     }
   }
 
@@ -421,31 +445,39 @@ const StyledWrapper = styled.div`
   .tagLink {
     display: inline-flex;
     align-items: center;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.25rem;
-    border: 1px solid var(--aq-border);
-    background: var(--aq-surface);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-    font-weight: 500;
-    color: var(--aq-text-secondary);
     text-decoration: none;
-    transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
-
-    &:hover {
-      border-color: var(--aq-border-strong);
-      color: var(--aq-accent-link, var(--aq-accent));
-      background: var(--aq-surface-subtle);
-    }
+    color: var(--aq-text-secondary);
 
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
+      border-radius: 0.25rem;
     }
 
     @media (pointer: coarse) {
       min-height: 44px;
-      padding: 0 0.625rem;
+    }
+  }
+
+  .tagChipVisual {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.45rem;
+    border-radius: 0.25rem;
+    border: 1px solid transparent;
+    background: var(--aq-surface-subtle);
+    font-size: 0.78rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--aq-text-secondary);
+    transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+  }
+
+  @media (hover: hover) {
+    .tagLink:hover .tagChipVisual {
+      border-color: var(--aq-border);
+      background: var(--aq-surface);
+      color: var(--aq-accent-link, var(--aq-accent));
     }
   }
 
@@ -459,8 +491,8 @@ const StyledWrapper = styled.div`
 
   @media (prefers-reduced-motion: reduce) {
     h2,
-    .seriesBadge,
-    .tagLink {
+    .seriesBadgeVisual,
+    .tagChipVisual {
       transition: none;
     }
   }

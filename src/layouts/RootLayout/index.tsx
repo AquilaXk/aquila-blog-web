@@ -166,7 +166,7 @@ const RootLayout = ({
         <RootAdminProfileContext.Provider value={adminProfile}>
           <SkipToMainNavigation />
           {isAdminRoute || isDedicatedEditorRoute || isStandaloneSurfaceRoute ? null : (
-            <Header fullWidth={false} blogTitle={headerBlogTitle} />
+            <Header fullWidth={isPostDetailRoute} blogTitle={headerBlogTitle} />
           )}
           <LayoutShell
             id="main-content"
