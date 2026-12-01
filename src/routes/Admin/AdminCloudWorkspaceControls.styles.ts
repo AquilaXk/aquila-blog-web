@@ -118,7 +118,7 @@ export const SearchClearButton = styled.button`
   background: ${surface};
   color: ${textSecondary};
   font-size: 0.71rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   box-shadow: ${adminCardShadow};
@@ -145,7 +145,7 @@ export const SortSelect = styled.select`
   background: ${surfaceMuted};
   color: ${textPrimary};
   font-size: 0.79rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
   &:hover {
@@ -286,7 +286,7 @@ export const SecondaryButton = styled.button`
   background: ${surface};
   color: ${textPrimary};
   font-size: 0.79rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   ${focusVisibleRing}
@@ -356,7 +356,7 @@ export const ViewModeButton = styled.button`
   background: ${surfaceMuted};
   color: ${textSecondary};
   font-size: 0.79rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   @media (pointer: coarse) {
@@ -410,7 +410,7 @@ export const GhostButton = styled.button`
   background: transparent;
   color: ${textSecondary};
   font-size: 0.77rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   ${focusVisibleRing}

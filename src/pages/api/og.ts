@@ -1,10 +1,66 @@
 // 참조 구현: satnaing/astro-paper (MIT) — 게시물 공유용 동적 OpenGraph 이미지 엔드포인트
 import type { NextApiRequest, NextApiResponse } from "next"
 import { CONFIG } from "site.config"
-import { renderOgCardPngBuffer } from "src/libs/og/ogCardRenderer.server"
-import { MAX_OG_RAW_QUERY_LENGTH, parseOgQueryParams } from "src/libs/og/ogUrl"
+import {
+  hasCachedOgCard,
+  OgRenderBusyError,
+  renderOgCardPngBuffer,
+} from "src/libs/og/ogCardRenderer.server"
+import {
+  MAX_OG_RAW_QUERY_LENGTH,
+  parseOgQueryParams,
+  validateOgQueryAbuse,
+} from "src/libs/og/ogUrl"
+import { resolveTrustedClientIp } from "src/libs/server/backend"
 
 const OG_CACHE_CONTROL = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+const OG_MISS_RATE_WINDOW_MS = 60_000
+const OG_MISS_RATE_LIMIT_PER_IP = 12
+const OG_RATE_LIMIT_MAX_CLIENTS = 512
+
+type MissBucket = {
+  count: number
+  windowStartedAt: number
+}
+
+const missRateBuckets = new Map<string, MissBucket>()
+
+const resolveRateLimitClientKey = (req: NextApiRequest): string => {
+  const clientIp = resolveTrustedClientIp(req)
+  if (clientIp) return clientIp
+  const remote = req.socket?.remoteAddress?.trim()
+  return remote || "anonymous"
+}
+
+const consumeMissRateBudget = (clientKey: string, now: number): { allowed: boolean; retryAfterSeconds: number } => {
+  const existing = missRateBuckets.get(clientKey)
+  if (!existing || now - existing.windowStartedAt >= OG_MISS_RATE_WINDOW_MS) {
+    if (missRateBuckets.has(clientKey)) {
+      missRateBuckets.delete(clientKey)
+    } else if (missRateBuckets.size >= OG_RATE_LIMIT_MAX_CLIENTS) {
+      const oldestKey = missRateBuckets.keys().next().value
+      if (oldestKey !== undefined) {
+        missRateBuckets.delete(oldestKey)
+      }
+    }
+    missRateBuckets.set(clientKey, { count: 1, windowStartedAt: now })
+    return { allowed: true, retryAfterSeconds: 0 }
+  }
+
+  if (existing.count >= OG_MISS_RATE_LIMIT_PER_IP) {
+    const remainingMs = Math.max(1000, OG_MISS_RATE_WINDOW_MS - (now - existing.windowStartedAt))
+    return { allowed: false, retryAfterSeconds: Math.ceil(remainingMs / 1000) }
+  }
+
+  existing.count += 1
+  missRateBuckets.delete(clientKey)
+  missRateBuckets.set(clientKey, existing)
+  return { allowed: true, retryAfterSeconds: 0 }
+}
+
+export const resetOgRateLimiterForTest = (): void => {
+  missRateBuckets.clear()
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -27,8 +83,27 @@ export default async function handler(
     return
   }
 
+  const queryAbuseError = validateOgQueryAbuse(req.query)
+  if (queryAbuseError) {
+    res.setHeader("Cache-Control", "no-store")
+    res.status(400).json({ error: queryAbuseError })
+    return
+  }
+
   try {
     const params = parseOgQueryParams(req.query, CONFIG.blog.title || "AquilaLog")
+
+    if (!hasCachedOgCard(params)) {
+      const clientKey = resolveRateLimitClientKey(req)
+      const budget = consumeMissRateBudget(clientKey, Date.now())
+      if (!budget.allowed) {
+        res.setHeader("Cache-Control", "no-store")
+        res.setHeader("Retry-After", String(budget.retryAfterSeconds))
+        res.status(429).json({ error: "Too Many Requests" })
+        return
+      }
+    }
+
     const pngBuffer = await renderOgCardPngBuffer(params)
 
     res.setHeader("Content-Type", "image/png")
@@ -43,8 +118,13 @@ export default async function handler(
     }
 
     res.send(pngBuffer)
-  } catch {
+  } catch (error) {
     res.setHeader("Cache-Control", "no-store")
+    if (error instanceof OgRenderBusyError) {
+      res.setHeader("Retry-After", "5")
+      res.status(503).json({ error: "Renderer busy" })
+      return
+    }
     res.status(500).json({ error: "Failed to generate OG image" })
   }
 }

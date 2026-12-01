@@ -53,6 +53,7 @@ export const StyledWrapper = styled.div`
 
   .detailHero {
     width: 100%;
+    max-width: 64rem;
     margin: 0 auto;
     padding: 0;
     box-sizing: border-box;
@@ -63,6 +64,7 @@ export const StyledWrapper = styled.div`
     width: 100%;
     margin: 0 auto;
     grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     column-gap: 2.5rem;
     align-items: start;
     padding: 2rem 0 4.5rem;
@@ -70,7 +72,27 @@ export const StyledWrapper = styled.div`
     overflow: visible;
   }
 
+  .detailTocRail {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--aq-border);
+  }
+
+  .detailLayout[data-toc="false"] .detailTocRail {
+    display: none;
+  }
+
+  .postSidebar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
   article {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     margin: 0;
     max-width: none;
     display: grid;
@@ -79,6 +101,39 @@ export const StyledWrapper = styled.div`
     width: 100%;
     position: relative;
     z-index: 0;
+  }
+
+  @media (min-width: ${breakpoint.xl}px) {
+    .detailLayout {
+      grid-template-columns:
+        minmax(180px, 208px)
+        minmax(0, var(--article-readable-width, 46.5rem))
+        minmax(196px, 224px);
+      grid-template-rows: auto;
+      justify-content: center;
+      column-gap: 2.25rem;
+    }
+
+    .postSidebar {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    article {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .detailTocRail {
+      grid-column: 3;
+      grid-row: 1;
+      position: sticky;
+      top: calc(var(--app-header-height, 65px) + 1.25rem);
+      align-self: start;
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
   }
 
   article > * {
@@ -289,14 +344,6 @@ export const StyledWrapper = styled.div`
     }
   }
 
-  .sidebarStickySlot {
-    position: sticky;
-    top: calc(var(--app-header-height, 65px) + 1.25rem);
-    align-self: stretch;
-    margin-top: 1.25rem;
-    padding-top: 0;
-  }
-
   .sidebarBackWrap {
     padding: 1.25rem 0;
     border-bottom: 1px solid var(--aq-border);
@@ -405,7 +452,7 @@ export const StyledWrapper = styled.div`
       padding: 0;
       list-style: none;
       display: block;
-      max-height: min(28rem, calc(100vh - 14rem));
+      max-height: min(34rem, calc(100vh - var(--app-header-height, 65px) - 7rem));
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-width: thin;
@@ -442,19 +489,24 @@ export const StyledWrapper = styled.div`
       text-align: left;
       border: 0;
       border-radius: 0;
-      min-height: ${control.lg}px;
+      min-height: 28px;
       box-sizing: border-box;
       max-width: 100%;
-      padding: 0.5rem 0;
+      padding: 0.25rem 0;
       background: transparent;
       color: var(--aq-text-secondary);
       font-size: 0.8125rem;
-      line-height: 1.4;
+      line-height: 1.38;
       cursor: pointer;
       white-space: normal;
       overflow-wrap: anywhere;
       word-break: keep-all;
       transition: color 0.15s ease;
+
+      @media (pointer: coarse) {
+        min-height: ${control.lg}px;
+        padding: 0.5rem 0;
+      }
     }
 
     button:hover {
@@ -475,6 +527,10 @@ export const StyledWrapper = styled.div`
     }
 
     .postSidebar {
+      display: none;
+    }
+
+    .detailTocRail {
       display: none;
     }
 

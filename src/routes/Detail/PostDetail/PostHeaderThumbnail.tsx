@@ -18,12 +18,13 @@ export type PostHeaderThumbnailProps = {
 const StyledThumbnailBox = styled.div`
   overflow: hidden;
   position: relative;
-  margin-top: 2rem;
-  border-radius: 0;
+  margin: 1.75rem auto 0;
+  border-radius: 0.25rem;
   width: 100%;
+  max-width: var(--article-readable-width, 46.5rem);
   border: 1px solid var(--aq-border);
   background-color: var(--aq-surface);
-  padding-bottom: 52%;
+  aspect-ratio: 16 / 9;
 
   .thumbnailTrigger {
     position: absolute;

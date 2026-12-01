@@ -236,7 +236,7 @@ export const ToolbarMenuItem = styled.button`
   background: transparent;
   color: ${({ theme }) => theme.colors.gray12};
   font-size: 13.5px;
-  font-weight: 450;
+  font-weight: 400;
   line-height: 20px;
   text-align: left;
   white-space: nowrap;

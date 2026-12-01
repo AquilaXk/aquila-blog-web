@@ -94,7 +94,7 @@ export const SubtleMetaItem = styled.div`
   span {
     color: ${adminTextSecondary};
     font-size: 0.74rem;
-    font-weight: 660;
+    font-weight: 600;
   }
 
   strong {
@@ -215,7 +215,7 @@ export const CardSectionHeading = styled.div`
     margin: 0;
     color: ${adminTextPrimary};
     font-size: 0.88rem;
-    font-weight: 740;
+    font-weight: 700;
     letter-spacing: -0.015em;
   }
 `
@@ -304,7 +304,7 @@ export const FieldBox = styled.div`
 export const FieldLabel = styled.label`
   color: ${adminTextPrimary};
   font-size: 0.8rem;
-  font-weight: 680;
+  font-weight: 600;
 `
 
 export const Input = styled.input`

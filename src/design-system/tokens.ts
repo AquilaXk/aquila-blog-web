@@ -50,7 +50,7 @@ export const control = {
 export const editorialLabel = {
   fontFamily: "var(--aq-font-mono)",
   fontSize: "11px",
-  fontWeight: 760,
+  fontWeight: 700,
   letterSpacing: "0.08em",
   textTransform: "uppercase",
 } as const

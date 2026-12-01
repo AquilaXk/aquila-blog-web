@@ -1,6 +1,7 @@
 import styled from "@emotion/styled"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
+import { queryKey } from "src/constants/queryKey"
 import { useLanguage } from "src/libs/language"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import { getPostSeries, type PublicSeriesPostItem } from "src/apis/backend/posts/PostApiSeriesRequests"
@@ -20,40 +21,77 @@ const SeriesCard = styled.section`
   margin-top: 2rem;
   padding: 1.15rem 1.25rem;
   border: 1px solid var(--aq-border);
-  border-radius: 0.75rem;
-  background: var(--aq-surface-subtle);
+  border-radius: 0.375rem;
+  background: var(--aq-surface);
+  scroll-margin-top: calc(var(--app-header-height, 65px) + 1.5rem);
   display: grid;
   gap: 0.75rem;
 `
 
 const SeriesHeader = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--aq-border);
 
   .seriesKicker {
     display: block;
     color: var(--aq-muted);
+    font-family: var(--aq-font-mono);
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
   h2 {
-    margin: 0.15rem 0 0;
+    margin: 0.2rem 0 0;
     font-size: 1rem;
     font-weight: 700;
     color: var(--aq-text);
   }
 
+  .seriesHeaderRight {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+  }
+
   .seriesCount {
     flex-shrink: 0;
+    font-family: var(--aq-font-mono);
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--aq-text-secondary);
+    color: var(--aq-muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  .seriesArchiveLink {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--aq-accent-link, var(--aq-accent));
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aq-focus-ring);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    @media (pointer: coarse) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
   }
 `
 
@@ -62,7 +100,7 @@ const SeriesList = styled.ol`
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 0.25rem;
+  gap: 0.2rem;
 `
 
 const SeriesItemLink = styled(Link, {
@@ -72,14 +110,14 @@ const SeriesItemLink = styled(Link, {
   align-items: center;
   gap: 0.65rem;
   min-height: 36px;
-  padding: 0.38rem 0.6rem;
-  border-radius: 0.45rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.25rem;
   text-decoration: none;
   font-size: 0.88rem;
   line-height: 1.45;
   color: ${({ $active }) => ($active ? "var(--aq-accent-link, var(--aq-accent))" : "var(--aq-text-secondary)")};
   font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  background: ${({ $active }) => ($active ? "var(--aq-surface)" : "transparent")};
+  background: ${({ $active }) => ($active ? "var(--aq-surface-subtle)" : "transparent")};
 
   .orderBadge {
     flex-shrink: 0;
@@ -99,13 +137,13 @@ const SeriesItemLink = styled(Link, {
 
   @media (hover: hover) {
     &:hover {
-      background: var(--aq-surface);
+      background: var(--aq-surface-subtle);
       color: var(--aq-text);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--aq-accent);
+    outline: 2px solid var(--aq-focus-ring);
     outline-offset: 2px;
   }
 
@@ -119,21 +157,33 @@ export const PostDetailSeriesCard = ({
   items,
   currentPostId,
 }: PostDetailSeriesCardProps) => {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   if (!seriesName || items.length === 0) return null
   const isEn = language === "en"
   const currentIdx = items.findIndex((item) => item.id === currentPostId)
 
   return (
-    <SeriesCard aria-label={isEn ? `Series: ${seriesName}` : `연재 시리즈: ${seriesName}`} data-testid="post-series-card">
+    <SeriesCard
+      id="post-series-card"
+      aria-label={isEn ? `Series: ${seriesName}` : `연재 시리즈: ${seriesName}`}
+      data-testid="post-series-card"
+    >
       <SeriesHeader>
         <div>
-          <span className="seriesKicker">{isEn ? "SERIES" : "연재 시리즈"}</span>
+          <span className="seriesKicker">{t("seriesKicker")}</span>
           <h2>{seriesName}</h2>
         </div>
-        <span className="seriesCount">
-          {currentIdx >= 0 ? `${currentIdx + 1} / ${items.length}` : `${items.length}`}
-        </span>
+        <div className="seriesHeaderRight">
+          <span className="seriesCount">
+            {currentIdx >= 0 ? `${currentIdx + 1} / ${items.length}` : `${items.length}`}
+          </span>
+          <Link
+            href={`/series#${encodeURIComponent(seriesName)}`}
+            className="seriesArchiveLink"
+          >
+            {t("seriesViewAll")}
+          </Link>
+        </div>
       </SeriesHeader>
       <SeriesList>
         {items.map((item, idx) => {
@@ -162,7 +212,7 @@ export const PostDetailSeriesLookupCard = ({
   postId,
 }: PostDetailSeriesLookupCardProps) => {
   const seriesQuery = useQuery({
-    queryKey: ["posts", "detail", "series", postId, seriesName] as const,
+    queryKey: queryKey.postSeries(postId, seriesName),
     queryFn: ({ signal }) => getPostSeries(postId, signal),
     enabled: Boolean(postId && seriesName),
     staleTime: 300_000,

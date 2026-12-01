@@ -100,6 +100,9 @@ export const queryKey = {
   tags: () => ["tags"] as const,
   categories: () => ["categories"] as const,
   post: (postId: string | number) => ["post", normalizePostQueryKeyId(postId)] as const,
+  postSeries: (postId: string | number, seriesName: string) =>
+    ["posts", "detail", "series", normalizePostQueryKeyId(postId), seriesName.trim()] as const,
+  publicSeriesArchive: () => ["posts", "series", "archive"] as const,
   postsRelatedByAuthor: (params: {
     authorId: string
     excludePostId?: string

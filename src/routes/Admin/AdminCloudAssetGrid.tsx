@@ -461,7 +461,7 @@ const CardMetaText = styled.span`
   white-space: nowrap;
   color: ${adminTextMuted};
   font-size: 0.72rem;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 `
 

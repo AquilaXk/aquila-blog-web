@@ -123,7 +123,7 @@ const ReadinessStatusValue = styled.span<{ $tone: ReadinessRowTone }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font: 650 11px/1.2 var(--aq-font-sans);
+  font: 600 11px/1.2 var(--aq-font-sans);
   font-variant-numeric: tabular-nums;
   color: ${({ theme, $tone }) => {
     if ($tone === "warning") return theme.colors.orange11
@@ -144,7 +144,7 @@ const ReadinessWarningsList = styled.ul`
 `
 
 const ReadinessWarningItem = styled.li`
-  font: 550 11px/1.35 var(--aq-font-sans);
+  font: 500 11px/1.35 var(--aq-font-sans);
   color: ${({ theme }) => theme.colors.orange11};
 `
 

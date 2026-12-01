@@ -264,7 +264,7 @@ const StatusPill = styled.span`
   background: ${adminSurface};
   color: ${adminGold};
   font-size: 0.7rem;
-  font-weight: 750;
+  font-weight: 700;
   text-align: center;
   white-space: nowrap;
 

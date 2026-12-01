@@ -61,6 +61,7 @@ export type PostsBootstrapDto = {
 export type ApiPostDto = GeneratedPostDto & {
   authorProfileImageUrl?: string
   authorProfileImageDirectUrl?: string
+  readingMinutes?: number | null
 }
 export type ApiPostWithContentDto = GeneratedPostWithContentDto & {
   authorProfileImgUrl?: string

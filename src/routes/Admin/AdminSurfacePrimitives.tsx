@@ -117,7 +117,7 @@ export const AdminWorkspaceSectionNavStatus = styled(AdminRailCard)`
   strong {
     color: ${({ theme }) => adminPrimaryText(theme)};
     font-size: 0.92rem;
-    font-weight: 780;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -230,7 +230,7 @@ export const AdminInfoLinkCard = styled.a<{ $withIcon?: boolean }>`
   > strong {
     color: ${({ theme }) => adminPrimaryText(theme)};
     font-size: 0.86rem;
-    font-weight: 780;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
 

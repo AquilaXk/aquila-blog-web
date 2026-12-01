@@ -22,21 +22,24 @@ type TagEntry = [string, number]
 export const TAG_EXPAND_DESKTOP = 1
 export const TAG_EXPAND_CHIP = 1 << 1
 
-const toRepresentativeTagEntries = (
+export const toRepresentativeTagEntries = (
   tagEntries: TagEntry[],
   currentTag: string | undefined,
   limit: number,
   expanded: boolean
-) => {
-  if (expanded || tagEntries.length <= limit) return tagEntries
+): TagEntry[] => {
+  if (expanded) return tagEntries
   if (limit <= 0) return []
 
-  const leadingEntries = tagEntries.slice(0, limit)
+  const multiPostEntries = tagEntries.filter(([, count]) => count >= 2)
+  const candidatePool = multiPostEntries.length > 0 ? multiPostEntries : tagEntries
+  const leadingEntries = candidatePool.slice(0, limit)
   if (!currentTag) return leadingEntries
 
+  if (leadingEntries.some(([tag]) => tag === currentTag)) return leadingEntries
   const currentEntry = tagEntries.find(([tag]) => tag === currentTag)
   if (!currentEntry) return leadingEntries
-  if (leadingEntries.some(([tag]) => tag === currentTag)) return leadingEntries
+  if (leadingEntries.length < limit) return [...leadingEntries, currentEntry]
   if (limit === 1) return [currentEntry]
 
   return [...leadingEntries.slice(0, limit - 1), currentEntry]
@@ -100,30 +103,32 @@ const TagList: React.FC = () => {
     [handleClickTag]
   )
 
-  const desktopTagEntries = useMemo(
+  const collapsedDesktopEntries = useMemo(
     () =>
       toRepresentativeTagEntries(
         tagEntries,
         currentTag,
         FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT,
-        desktopExpanded
+        false
       ),
-    [currentTag, desktopExpanded, tagEntries]
+    [currentTag, tagEntries]
   )
-  const chipTagEntries = useMemo(
+  const collapsedChipEntries = useMemo(
     () =>
       toRepresentativeTagEntries(
         tagEntries,
         currentTag,
         FEED_TAG_REPRESENTATIVE_CHIP_LIMIT,
-        chipExpanded
+        false
       ),
-    [chipExpanded, currentTag, tagEntries]
+    [currentTag, tagEntries]
   )
-  const hasExcessDesktopTags = tagEntries.length > FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT
-  const hasExcessChipTags = tagEntries.length > FEED_TAG_REPRESENTATIVE_CHIP_LIMIT
-  const hiddenDesktopTagCount = Math.max(tagEntries.length - FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT, 0)
-  const hiddenChipTagCount = Math.max(tagEntries.length - FEED_TAG_REPRESENTATIVE_CHIP_LIMIT, 0)
+  const desktopTagEntries = desktopExpanded ? tagEntries : collapsedDesktopEntries
+  const chipTagEntries = chipExpanded ? tagEntries : collapsedChipEntries
+  const hiddenDesktopTagCount = Math.max(tagEntries.length - collapsedDesktopEntries.length, 0)
+  const hiddenChipTagCount = Math.max(tagEntries.length - collapsedChipEntries.length, 0)
+  const hasExcessDesktopTags = hiddenDesktopTagCount > 0
+  const hasExcessChipTags = hiddenChipTagCount > 0
 
   return (
     <StyledWrapper id="topics">
@@ -315,7 +320,7 @@ const StyledWrapper = styled.div`
   }
 
   .desktopList li {
-    margin: 0.75rem 0;
+    margin: 0.25rem 0;
     min-width: 0;
   }
 
@@ -325,7 +330,7 @@ const StyledWrapper = styled.div`
     align-items: baseline;
     justify-content: flex-start;
     gap: 0.35rem;
-    padding: 0.5rem 0.75rem;
+    padding: 0.375rem 0.625rem;
     border: 0;
     border-radius: 0.25rem;
     background: transparent;

@@ -51,7 +51,7 @@ export const BlockMenuItemButton = styled.button`
   border-radius: 6px;
   background: transparent;
   color: ${({ theme }) => theme.colors.gray12};
-  font: 550 12.5px/1.2 var(--aq-font-sans);
+  font: 500 12.5px/1.2 var(--aq-font-sans);
   text-align: left;
   cursor: pointer;
   transition: background-color 0.1s ease;
@@ -73,7 +73,7 @@ export const BlockMenuItemButton = styled.button`
   }
 
   &[data-active="true"] {
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .glyph {
@@ -112,7 +112,7 @@ export const ColorSwatchMenuButton = styled.button<{ $color: string }>`
   border: 1px solid ${({ theme }) => theme.publicDesign.border};
   background: ${({ theme }) => theme.publicDesign.surfaceElevated};
   color: ${({ $color }) => $color};
-  font: 750 11.5px/1 var(--aq-font-sans);
+  font: 700 11.5px/1 var(--aq-font-sans);
   display: inline-flex;
   align-items: center;
   justify-content: center;

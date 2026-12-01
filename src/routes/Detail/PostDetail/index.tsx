@@ -37,7 +37,7 @@ import {
   measureHybridRail,
   resolveRailTopOffset,
 } from "./PostDetailRailModel"
-import type { PostLayoutSidebarProps } from "./PostDetailDesktopRails"
+import type { PostLayoutSidebarProps, RightTocRailProps } from "./PostDetailDesktopRails"
 import type { MobileSummaryActionsProps } from "./PostDetailActionSections"
 import type { PostDetailNavigationChromeProps } from "./PostDetailNavigationChrome"
 import { usePostDetailEngagementActions } from "./usePostDetailEngagementActions"
@@ -77,6 +77,10 @@ const PostLayoutSidebar = dynamic<PostLayoutSidebarProps>(() =>
   import("./PostDetailDesktopRails").then((mod) => mod.PostLayoutSidebar)
 )
 
+const RightTocRail = dynamic<RightTocRailProps>(() =>
+  import("./PostDetailDesktopRails").then((mod) => mod.RightTocRail)
+)
+
 const MobileSummaryActions = dynamic<MobileSummaryActionsProps>(() =>
   import("./PostDetailActionSections").then((mod) => mod.MobileSummaryActions)
 )
@@ -86,8 +90,7 @@ const PostDetailNavigationChrome = dynamic<PostDetailNavigationChromeProps>(
 )
 
 const PostDetailSeriesLookupCard = dynamic<PostDetailSeriesLookupCardProps>(
-  () => import("./PostDetailSeriesCard").then((mod) => mod.PostDetailSeriesLookupCard),
-  { ssr: false }
+  () => import("./PostDetailSeriesCard").then((mod) => mod.PostDetailSeriesLookupCard)
 )
 
 export const RAIL_UI_DETAILED_TOC = 1
@@ -461,6 +464,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
   const sidebarTags = Array.isArray(data.tags)
     ? data.tags.map((tag) => tag.trim()).filter(Boolean)
     : []
+  const shouldShowCoverThumbnail = Boolean(data.thumbnail?.trim()) && data.hasExplicitThumbnail === true
 
   return (
     <StyledWrapper data-sticky-rail-safe="true">
@@ -484,6 +488,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
             showEngagement={isPostType}
             showReadingTime
             readingMinutes={documentInsights.readingMinutes}
+            showThumbnail={shouldShowCoverThumbnail}
           />
         </section>
       )}
@@ -508,18 +513,6 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
           onSharePost={handleSharePost}
           previousPost={adjacentPosts.previousPost}
           nextPost={adjacentPosts.nextPost}
-          railRef={rightRailRef}
-          innerRef={rightRailInnerRef}
-          listRef={rightTocListRef}
-          buttonRefsById={rightTocButtonRefs}
-          active={rightHybridRailActive}
-          showStickyToc={showStickyToc}
-          visibleTocItems={visibleTocItems}
-          activeTocId={activeTocId}
-          hasDepth4Toc={hasDepth4Toc}
-          showDetailedToc={showDetailedToc}
-          onToggleDetailed={handleToggleDetailedToc}
-          onNavigate={handleTocNavigate}
         />
 
         <article ref={articleRef}>
@@ -577,6 +570,23 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
             tags={sidebarTags}
           />
         </article>
+
+        <div className="detailTocRail">
+          <RightTocRail
+            railRef={rightRailRef}
+            innerRef={rightRailInnerRef}
+            listRef={rightTocListRef}
+            buttonRefsById={rightTocButtonRefs}
+            active={rightHybridRailActive}
+            showStickyToc={showStickyToc}
+            visibleTocItems={visibleTocItems}
+            activeTocId={activeTocId}
+            hasDepth4Toc={hasDepth4Toc}
+            showDetailedToc={showDetailedToc}
+            onToggleDetailed={handleToggleDetailedToc}
+            onNavigate={handleTocNavigate}
+          />
+        </div>
       </div>
     </StyledWrapper>
   )

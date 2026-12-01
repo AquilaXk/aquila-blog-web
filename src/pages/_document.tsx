@@ -11,7 +11,9 @@ import React from "react"
 import { CONFIG } from "site.config"
 import createEmotionCache from "src/libs/emotion/createEmotionCache"
 import { isStandaloneSurfacePathname } from "src/libs/publicSurfaceUrl"
+import { parseLanguagePreference, type SiteLanguage } from "src/libs/language"
 import {
+  AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT,
   AQUILA_SCHEME_BOOTSTRAP_SCRIPT,
   CLIENT_RUNTIME_RECOVERY_SCRIPT,
 } from "src/libs/security/documentInlineScripts"
@@ -29,6 +31,7 @@ const AQUILA_BUILD_SHA =
  */
 type SurfaceAwareDocumentProps = {
   hasBlogFeedAlternate: boolean
+  ssrLanguage: SiteLanguage
 }
 
 class MyDocument extends Document<SurfaceAwareDocumentProps> {
@@ -38,6 +41,9 @@ class MyDocument extends Document<SurfaceAwareDocumentProps> {
     const originalRenderPage = ctx.renderPage
     const cache = createEmotionCache()
     const { extractCriticalToChunks } = createEmotionServer(cache)
+    const rawCookie = ctx.req?.headers?.cookie
+    const cookieHeader = Array.isArray(rawCookie) ? rawCookie.join("; ") : rawCookie
+    const ssrLanguage: SiteLanguage = parseLanguagePreference(cookieHeader) ?? "ko"
 
     ctx.renderPage = () =>
       originalRenderPage({
@@ -61,16 +67,19 @@ class MyDocument extends Document<SurfaceAwareDocumentProps> {
       ...initialProps,
       styles: [...React.Children.toArray(initialProps.styles), ...emotionStyleTags],
       hasBlogFeedAlternate: !isStandaloneSurfacePathname(ctx.pathname),
+      ssrLanguage,
     }
   }
 
   render() {
-    const { hasBlogFeedAlternate } = this.props
+    const { hasBlogFeedAlternate, ssrLanguage = "ko" } = this.props
+    const htmlLang = ssrLanguage === "en" ? "en-US" : CONFIG.lang
 
     return (
-      <Html lang={CONFIG.lang}>
+      <Html lang={htmlLang} data-ssr-lang={ssrLanguage}>
         <Head>
           <script dangerouslySetInnerHTML={{ __html: AQUILA_SCHEME_BOOTSTRAP_SCRIPT }} />
+          <script dangerouslySetInnerHTML={{ __html: AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT }} />
           <link rel="icon" href="/favicon.ico" />
           <link
             rel="apple-touch-icon"

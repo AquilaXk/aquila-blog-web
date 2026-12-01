@@ -61,7 +61,7 @@ export const PreviewHeader = styled.div`
   strong {
     color: ${adminTextPrimary};
     font-size: 0.82rem;
-    font-weight: 740;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 
@@ -97,7 +97,7 @@ export const PreviewToggleButton = styled.button`
     background: ${adminSurface};
     color: ${adminTextSecondary};
     font-size: 0.78rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   @media (max-width: 768px), (pointer: coarse) {

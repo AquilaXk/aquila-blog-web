@@ -366,7 +366,7 @@ const JobTypePill = styled.strong`
   color: ${adminTextPrimary};
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.74rem;
-  font-weight: 680;
+  font-weight: 600;
 `
 
 const RetryGaugeCell = styled.div`
@@ -377,7 +377,7 @@ const RetryGaugeCell = styled.div`
   span {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.74rem;
-    font-weight: 680;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: ${adminTextPrimary};
   }

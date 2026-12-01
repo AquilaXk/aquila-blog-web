@@ -125,7 +125,7 @@ const DraftRow = styled.div<{ $active: boolean }>`
 
   strong {
     font-size: 0.88rem;
-    font-weight: 650;
+    font-weight: 600;
     color: ${adminTextPrimary};
     overflow: hidden;
     text-overflow: ellipsis;
@@ -139,7 +139,7 @@ const DraftRow = styled.div<{ $active: boolean }>`
     background: ${adminSurface};
     border: 1px solid ${adminBorder};
     font-size: 0.7rem;
-    font-weight: 650;
+    font-weight: 600;
     color: ${adminTextSecondary};
   }
 
@@ -175,7 +175,7 @@ const ActionErrorBanner = styled.p`
   background: ${({ theme }) => theme.colors.red3};
   color: ${adminStatusDangerText};
   font-size: 0.8rem;
-  font-weight: 550;
+  font-weight: 500;
 `
 
 type Props = {

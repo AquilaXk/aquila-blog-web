@@ -8,6 +8,7 @@ import { getPreferredScrollBehavior } from "src/design-system/motion"
 
 export const primaryLinks = [
   ["notes", "Notes", "/", "navNotes"],
+  ["series", "Series", "/series", "navSeries"],
   ["topics", "Topics", "/#topics", "navTopics"],
   ["about", "About", "/about", "navAbout"],
 ] as const

@@ -43,6 +43,7 @@ export type TPost = {
   scheduledAt?: string | null
   seriesName?: string | null
   seriesOrder?: number | null
+  readingMinutes?: number | null
   canonicalUrl?: string | null
 
   date?: { start_date: string }
@@ -66,6 +67,7 @@ export type TrustedContentHtml = {
 export type PostDetail = TPost & {
   content: string
   trustedContentHtml?: TrustedContentHtml
+  hasExplicitThumbnail?: boolean
 }
 
 export type TPosts = TPost[]

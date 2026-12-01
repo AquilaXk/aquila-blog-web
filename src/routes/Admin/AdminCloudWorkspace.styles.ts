@@ -139,7 +139,7 @@ export const CloudTitleBar = styled.header`
     color: ${textPrimary};
     font-size: 1.45rem;
     line-height: 1.2;
-    font-weight: 780;
+    font-weight: 700;
     letter-spacing: -0.025em;
   }
   @media (max-width: 640px) {
@@ -240,7 +240,7 @@ export const FileTable = styled.table`
     color: ${textMuted};
     background: transparent;
     font-size: 0.73rem;
-    font-weight: 650;
+    font-weight: 600;
   }
   th:nth-of-type(1) {
     font-size: 0;
@@ -473,7 +473,7 @@ export const FolderTileButton = styled.button`
   background: ${surface};
   color: ${textSecondary};
   font-size: 0.78rem;
-  font-weight: 550;
+  font-weight: 500;
   user-select: none;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;

@@ -25,7 +25,26 @@ export const ExplorerCard = styled.section`
 
   .feedTitle {
     min-width: 0;
-    display: block;
+    display: grid;
+    gap: 0.45rem;
+    max-width: 38rem;
+  }
+
+  .feedAuthorLine {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    font-family: var(--aq-font-mono);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    font-weight: 600;
+    color: var(--aq-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .feedAuthorName {
+    color: var(--aq-text-secondary);
   }
 
   .feedHeading,
@@ -41,6 +60,60 @@ export const ExplorerCard = styled.section`
     @media (min-width: ${breakpoint.sm}px) {
       font-size: 2.25rem;
       line-height: 2.5rem;
+    }
+  }
+
+  .heroDescription {
+    margin: 0.1rem 0 0;
+    color: var(--aq-text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.58;
+    font-weight: 400;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  .feedEntryLinks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .entryLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 30px;
+    padding: 0 0.625rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--aq-border);
+    background: var(--aq-surface);
+    color: var(--aq-text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--aq-border-strong);
+        color: var(--aq-accent-link, var(--aq-accent));
+        background: var(--aq-surface-subtle);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--aq-focus-ring);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+      padding: 0 0.85rem;
     }
   }
 
@@ -70,7 +143,7 @@ export const ExplorerCard = styled.section`
     padding: 0 10px;
     font-size: 0.8125rem;
     line-height: 1;
-    font-weight: 740;
+    font-weight: 700;
     letter-spacing: 0;
     cursor: pointer;
     transition:
@@ -143,7 +216,7 @@ export const ExplorerCard = styled.section`
     text-align: left;
     padding: 0 8px;
     font-size: 0.8125rem;
-    font-weight: 550;
+    font-weight: 500;
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease;
   }
@@ -169,7 +242,7 @@ export const ExplorerCard = styled.section`
   .sortOption[aria-selected="true"],
   .sortOption[data-selected="true"] {
     color: var(--aq-text);
-    font-weight: 650;
+    font-weight: 600;
   }
 
   @media (max-width: 820px), (pointer: coarse) {

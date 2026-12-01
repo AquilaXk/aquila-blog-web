@@ -130,7 +130,7 @@ export const TerminalHeader = styled.div`
     margin: 0;
     color: ${adminTerminalFg};
     font-size: 0.9rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 `

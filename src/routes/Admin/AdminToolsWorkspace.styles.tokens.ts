@@ -45,7 +45,7 @@ export const SectionTitleBlock = styled(AdminSectionTitleStack)`
   h2,
   h3 {
     font-size: 1rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 `
@@ -156,7 +156,7 @@ export const SubSectionHeading = styled.div`
 
   strong {
     font-size: 0.92rem;
-    font-weight: 740;
+    font-weight: 700;
     color: ${adminTextPrimary};
   }
 
@@ -209,7 +209,7 @@ export const DetailsSummary = styled.summary`
     color: ${adminTextSecondary};
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.74rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 `
 
@@ -235,7 +235,7 @@ export const DiagnosticsTabButton = styled.button`
   background: transparent;
   color: ${adminTextSecondary};
   font-size: 0.83rem;
-  font-weight: 660;
+  font-weight: 600;
   cursor: pointer;
   ${focusVisibleRing}
 
@@ -303,7 +303,7 @@ export const QuietButton = styled(AdminTextActionButton)`
   padding: 0 0.72rem;
   min-height: 34px;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
 
   &:hover:not(:disabled) {
     border-color: ${adminBorderStrong};
@@ -339,14 +339,14 @@ export const MetricCard = styled.div`
   small {
     color: ${adminTextSecondary};
     font-size: 0.75rem;
-    font-weight: 550;
+    font-weight: 500;
   }
 
   strong {
     color: ${adminTextPrimary};
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 1.24rem;
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;

@@ -136,7 +136,7 @@ const ScheduleInputRow = styled.div`
 const ValidationAlert = styled.p`
   margin: 0;
   font-size: 0.76rem;
-  font-weight: 550;
+  font-weight: 500;
   color: ${adminStatusDangerText};
 `
 

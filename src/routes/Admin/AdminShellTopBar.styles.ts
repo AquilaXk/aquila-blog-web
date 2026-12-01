@@ -98,7 +98,7 @@ export const TopBar = styled.header`
     color: ${adminTextPrimary};
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.7rem;
-    font-weight: 720;
+    font-weight: 700;
   }
 
   @media (max-width: ${layoutBreakpoint.adminCompact}px) {
@@ -220,7 +220,7 @@ export const CompactNavLink = styled.a`
   span {
     display: inline;
     font-size: 0.72rem;
-    font-weight: 550;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
   }
@@ -279,7 +279,7 @@ export const PaletteTriggerButton = styled.button`
   color: ${adminTextSecondary};
   cursor: pointer;
   font-size: 0.78rem;
-  font-weight: 580;
+  font-weight: 600;
   ${focusVisibleRing}
 
   .paletteLabel {
@@ -298,7 +298,7 @@ export const PaletteTriggerButton = styled.button`
     color: ${adminTextSecondary};
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.68rem;
-    font-weight: 680;
+    font-weight: 600;
   }
 
   &:hover {
@@ -372,7 +372,7 @@ export const PrimaryTopAction = styled.a`
   color: ${adminControlText};
   text-decoration: none;
   font-size: 0.78rem;
-  font-weight: 680;
+  font-weight: 600;
   white-space: nowrap;
   ${focusVisibleRing}
 

@@ -9,16 +9,19 @@ import React from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { CONFIG } from "site.config"
-import AppIcon from "src/components/icons/AppIcon"
-import ProfileImage from "src/components/ProfileImage"
 import { formatDateTime, isDefaultCategoryValue, splitCategoryDisplay } from "src/libs/utils"
 import { translations, useLanguage } from "src/libs/language"
 import { PostDetail } from "src/types"
 import type { PostHeaderThumbnailProps } from "./PostHeaderThumbnail"
+import type { PostHeaderSeriesBadgeProps } from "./PostHeaderSeriesBadge"
 import { StyledWrapper } from "./PostHeader.styles"
 
+const ProfileImage = dynamic(() => import("src/components/ProfileImage"))
 const PostHeaderThumbnail = dynamic<PostHeaderThumbnailProps>(
   () => import("./PostHeaderThumbnail")
+)
+const PostHeaderSeriesBadge = dynamic<PostHeaderSeriesBadgeProps>(
+  () => import("./PostHeaderSeriesBadge")
 )
 
 type Props = {
@@ -201,6 +204,44 @@ const PostHeaderAuthorMeta: React.FC<{
   )
 }
 
+const HeartGlyph = ({ filled }: { filled: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    width="1em"
+    height="1em"
+    focusable="false"
+    aria-hidden="true"
+    fill={filled ? "currentColor" : "none"}
+    stroke={filled ? undefined : "currentColor"}
+    strokeWidth={filled ? undefined : 2}
+    strokeLinecap={filled ? undefined : "round"}
+    strokeLinejoin={filled ? undefined : "round"}
+  >
+    <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
+  </svg>
+)
+
+const ShareGlyph = () => (
+  <svg
+    viewBox="0 0 24 24"
+    width="1em"
+    height="1em"
+    focusable="false"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+    <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+  </svg>
+)
+
 export const PostHeaderEngagementSection: React.FC<{
   publishedAt: string
   viewText: string
@@ -269,7 +310,7 @@ export const PostHeaderEngagementSection: React.FC<{
             disabled={likePending || !onToggleLike}
             onClick={onToggleLike}
           >
-            <AppIcon name={liked ? "heart-filled" : "heart"} />
+            <HeartGlyph filled={liked} />
             <span>{`${t("postLikeAction")} ${resolvedLikesCount}`}</span>
           </button>
           {onSharePost ? (
@@ -280,7 +321,7 @@ export const PostHeaderEngagementSection: React.FC<{
               aria-label={t("postShareAria")}
               onClick={onSharePost}
             >
-              <AppIcon name="share" />
+              <ShareGlyph />
               <span>{t("postShareAction")}</span>
             </button>
           ) : null}
@@ -320,9 +361,18 @@ const PostHeader: React.FC<Props> = (props) => {
   const vm = resolvePostHeaderViewModel(props, locale)
   const isPostType = (data.type?.[0] ?? "Post") === "Post"
   const rawDate = data.createdAt || data.date?.start_date || data.createdTime || ""
+  const seriesName = typeof data.seriesName === "string" ? data.seriesName.trim() : ""
+  const seriesOrder =
+    typeof data.seriesOrder === "number" && Number.isInteger(data.seriesOrder) && data.seriesOrder >= 1
+      ? data.seriesOrder
+      : null
+  const showSeriesBadge = isPostType && Boolean(seriesName) && data.listed !== false
 
   return (
     <StyledWrapper>
+      {showSeriesBadge ? (
+        <PostHeaderSeriesBadge seriesName={seriesName} seriesOrder={seriesOrder} />
+      ) : null}
       {!isPostType && vm.heroLabels.length > 0 ? (
         <div className="heroLabel">
           {vm.heroLabels.map((label, index) => (

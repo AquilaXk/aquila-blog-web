@@ -41,7 +41,7 @@ const FeatureEmptyRow = styled.div`
 `
 
 const FeatureEyebrow = styled.span`
-  font: 650 10.5px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 600 10.5px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: ${adminTextMuted};
@@ -118,7 +118,7 @@ const FeatureCoverPlaceholder = styled.div`
   border-radius: 6px;
   background: ${adminSurfaceMuted};
   color: ${adminTextMuted};
-  font: 650 12px/1.3 var(--aq-font-sans);
+  font: 600 12px/1.3 var(--aq-font-sans);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -194,7 +194,7 @@ const FeatureCoverActionButton = styled.button<{ $tone?: "neutral" | "danger" }>
   backdrop-filter: blur(8px);
   color: ${({ theme, $tone }) =>
     $tone === "danger" ? theme.colors.red11 : adminTextPrimary};
-  font: 650 11.5px/1 var(--aq-font-sans);
+  font: 600 11.5px/1 var(--aq-font-sans);
   white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 2px 8px ${boxShadowColor.subtleHover};

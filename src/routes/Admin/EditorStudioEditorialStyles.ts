@@ -85,7 +85,7 @@ export const EditorVisibilityMonoPill = styled.span`
   border: 1px solid ${adminBorder};
   background: ${adminSurfaceMuted};
   color: ${adminTextSecondary};
-  font: 650 10px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -99,7 +99,7 @@ export const EditorSectionEyebrow = styled.span`
   display: block;
   margin: 0 0 2px;
   color: ${adminTextMuted};
-  font: 650 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 600 10px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 `
@@ -142,7 +142,7 @@ export const InlineExcerptInput = styled.textarea`
   overflow-wrap: break-word;
   font-family: inherit;
   font-size: 19px;
-  font-weight: 450;
+  font-weight: 400;
   line-height: 1.5;
   letter-spacing: -0.015em;
   color: ${({ theme }) => theme.colors.gray11};
@@ -366,7 +366,7 @@ export const EditorStatusBreadcrumb = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   color: ${({ theme }) => theme.colors.gray10};
-  font: 550 11.5px/1.2 var(--aq-font-sans);
+  font: 500 11.5px/1.2 var(--aq-font-sans);
 
   @media (max-width: 1180px) {
     display: none;
@@ -426,7 +426,7 @@ export const SelectedTagChip = styled.span`
     white-space: nowrap;
     padding: 0 7px;
     color: inherit;
-    font: 650 11px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   }
 
   button {

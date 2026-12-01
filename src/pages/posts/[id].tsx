@@ -13,6 +13,7 @@ import {
 import { withSsrMetrics } from "src/libs/server/withSsrMetrics"
 import { buildPostDetailMetadata } from "src/routes/Detail/PostDetail/postDetailMetadataModel"
 import { resolvePostDetailRenderState } from "src/routes/Detail/postDetailRenderState"
+import { useLanguage } from "src/libs/language"
 
 const PostDetailErrorFallback = dynamic(() =>
   import("src/routes/Detail/PostDetailFallbackStates").then((mod) => mod.PostDetailErrorFallback)
@@ -31,6 +32,7 @@ type CanonicalPostPageProps = {
 }
 
 const CanonicalPostPage: NextPageWithLayout<CanonicalPostPageProps> = ({ initialInternalLinkTargets }) => {
+  const { language } = useLanguage()
   const { post, isNotFound, isError, isPending, refetch } = usePostQuery()
   const renderState = resolvePostDetailRenderState({
     isNotFound,
@@ -51,7 +53,10 @@ const CanonicalPostPage: NextPageWithLayout<CanonicalPostPageProps> = ({ initial
 
   if (!post) return <CustomError />
 
-  const meta = buildPostDetailMetadata(post)
+  const meta = {
+    ...buildPostDetailMetadata(post),
+    locale: language === "en" ? "en_US" : "ko_KR",
+  }
 
   return (
     <>

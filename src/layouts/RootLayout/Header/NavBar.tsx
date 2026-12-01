@@ -81,6 +81,7 @@ const NavBar = () => {
 
   const isNavLinkActive = (id: string) =>
     (id === "notes" && router.pathname === "/" && activeHash !== "topics") ||
+    (id === "series" && router.pathname === "/series") ||
     (id === "topics" && router.pathname === "/" && activeHash === "topics") ||
     (id === "about" && router.pathname === "/about")
 
@@ -297,6 +298,7 @@ const NavBar = () => {
         ref={searchTriggerRef}
         type="button"
         className="searchButton"
+        data-home-route={router.pathname === "/" ? "true" : "false"}
         aria-label={router.pathname === "/" ? t("navSearch") : t("navSearchTriggerAria")}
         aria-keyshortcuts="Meta+K Control+K"
         onClick={() => openQuickSearch(searchTriggerRef.current)}
@@ -419,6 +421,10 @@ const StyledWrapper = styled.div`
 
     @media (min-width: 640px) {
       display: inline-flex;
+
+      &[data-home-route="true"] {
+        display: none;
+      }
     }
 
     svg {

@@ -235,7 +235,7 @@ export const LiveEditorBody = styled.div<{
   .cm-live-heading *:not(.cm-live-link):not(.cm-live-strikethrough) {
     color: ${({ theme }) => theme.colors.gray12};
     font-family: var(--aq-font-sans);
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
     text-decoration: none !important;
   }

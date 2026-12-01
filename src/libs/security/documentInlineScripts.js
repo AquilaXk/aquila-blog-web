@@ -106,7 +106,43 @@ const CLIENT_RUNTIME_RECOVERY_SCRIPT = `
 })();
 `
 
+/** @type {string} */
+const AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT = `
+(function () {
+  if (typeof document === "undefined") return;
+  var lang = null;
+  try {
+    var m = (document.cookie || "").match(/(?:^|;\\s*)aquila_blog_lang="?([a-zA-Z-]+)"?(?:;|$)/);
+    if (m && m[1]) lang = m[1].toLowerCase();
+    if (!lang && typeof window !== "undefined" && window.localStorage) {
+      var stored = window.localStorage.getItem("aquila_blog_lang");
+      if (stored) lang = String(stored).toLowerCase();
+    }
+  } catch (_) {}
+  var resolved = lang && (lang === "en" || lang.indexOf("en-") === 0) ? "en" : (lang && (lang === "ko" || lang.indexOf("ko-") === 0) ? "ko" : null);
+  if (!resolved) return;
+  var root = document.documentElement;
+  root.lang = resolved === "en" ? "en-US" : "ko-KR";
+  root.dataset.aquilaLang = resolved;
+  var ssrLang = root.getAttribute("data-ssr-lang") || "ko";
+  if (resolved !== ssrLang) {
+    root.setAttribute("data-aquila-lang-pending", resolved);
+    var style = document.createElement("style");
+    style.setAttribute("data-aquila-lang-bootstrap-style", "true");
+    style.textContent = "html[data-aquila-lang-pending] body{opacity:0!important;}";
+    document.head.appendChild(style);
+    if (typeof setTimeout === "function") {
+      setTimeout(function () {
+        root.removeAttribute("data-aquila-lang-pending");
+        if (style.parentNode) style.parentNode.removeChild(style);
+      }, 600);
+    }
+  }
+})();
+`
+
 module.exports = {
   AQUILA_SCHEME_BOOTSTRAP_SCRIPT,
+  AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT,
   CLIENT_RUNTIME_RECOVERY_SCRIPT,
 }

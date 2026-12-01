@@ -263,7 +263,7 @@ export const ResultTop = styled.div`
     display: block;
     color: ${adminTextSecondary};
     font-size: 0.73rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   strong {

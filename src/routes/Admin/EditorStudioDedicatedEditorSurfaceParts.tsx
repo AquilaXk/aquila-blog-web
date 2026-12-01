@@ -403,7 +403,7 @@ export const TitleInput = styled.textarea`
   color: ${({ theme }) => theme.colors.gray12};
   font-family: inherit;
   font-size: 42px;
-  font-weight: 850;
+  font-weight: 800;
   line-height: 1.16;
   letter-spacing: -0.035em;
   resize: none;

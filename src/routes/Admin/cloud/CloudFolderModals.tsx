@@ -70,7 +70,7 @@ export const CloudNewFolderModal = ({
           }}
           style={{ display: "grid", gap: "0.75rem" }}
         >
-          <label style={{ display: "grid", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 650 }}>
+          <label style={{ display: "grid", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 600 }}>
             <span>{t.newFolderLabel}</span>
             <ModalInput
               ref={inputRef}
@@ -182,7 +182,7 @@ export const CloudMoveItemsModal = ({
             ))}
           </ModalSegmentedRow>
 
-          <label style={{ display: "grid", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 650 }}>
+          <label style={{ display: "grid", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 600 }}>
             <span>{t.moveTargetLabel}</span>
             <ModalInput
               ref={inputRef}
@@ -265,7 +265,7 @@ export const CloudRenameFileModal = ({
           }}
           style={{ display: "grid", gap: "0.75rem" }}
         >
-          <label style={{ display: "grid", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 650 }}>
+          <label style={{ display: "grid", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 600 }}>
             <span>{t.renameInputLabel}</span>
             <ModalInput
               ref={inputRef}

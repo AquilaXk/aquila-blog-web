@@ -19,7 +19,7 @@ const uiTokens = {
     card: {
       titleLineHeight: 1.46,
       summaryLineHeight: 1.54,
-      summaryLines: 5,
+      summaryLines: 3,
       metaFontSizeRem: 0.875,
     },
   },

@@ -320,7 +320,7 @@ const StyledWrapper = styled.div`
       margin: 0;
       color: var(--aq-text);
       font-size: 1.0625rem;
-      font-weight: 650;
+      font-weight: 600;
       letter-spacing: -0.015em;
     }
 
@@ -414,7 +414,7 @@ const StyledWrapper = styled.div`
       margin: 0;
       color: var(--aq-text);
       font-size: 0.95rem;
-      font-weight: 650;
+      font-weight: 600;
       line-height: 1.35;
     }
   }

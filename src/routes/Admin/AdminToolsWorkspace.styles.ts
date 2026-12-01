@@ -67,7 +67,7 @@ export const ToolsHeroCopy = styled.div`
     margin: 0;
     color: ${adminTextPrimary};
     font-size: clamp(1.18rem, 1.7vw, 1.36rem);
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.02em;
   }
@@ -91,7 +91,7 @@ export const ToolsHeaderButton = styled.button`
   background: ${adminSurface};
   color: ${adminTextPrimary};
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   ${focusVisibleRing}
 
@@ -177,7 +177,7 @@ export const ToolsKpiTopRow = styled.div`
   > span:first-of-type {
     color: ${adminTextSecondary};
     font-size: 0.74rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 `
 
@@ -212,7 +212,7 @@ export const ToolsKpiValue = styled.strong`
   display: block;
   color: ${adminTextPrimary};
   font-size: clamp(1.0625rem, 1.35vw, 1.22rem);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1.18;

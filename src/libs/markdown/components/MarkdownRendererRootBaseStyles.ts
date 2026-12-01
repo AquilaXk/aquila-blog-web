@@ -224,7 +224,7 @@ export const markdownRendererRootBaseStyles = (theme: Theme) => css`
   .aq-footnote-reference > a[data-footnote-ref] {
     color: ${theme.publicDesign.accent};
     text-decoration: none;
-    font-weight: 650;
+    font-weight: 600;
     padding: 0.08rem 0.24rem;
     border-radius: 3px;
     transition: background-color 0.15s ease;
@@ -247,7 +247,7 @@ export const markdownRendererRootBaseStyles = (theme: Theme) => css`
     background: ${theme.publicDesign.surfaceElevated};
     color: ${theme.colors.gray12};
     font-size: 12.5px;
-    font-weight: 450;
+    font-weight: 400;
     line-height: 1.5;
     white-space: normal;
     box-shadow: 0 2px 8px ${boxShadowColor.cardHover};
@@ -352,7 +352,7 @@ export const markdownRendererRootBaseStyles = (theme: Theme) => css`
     border-radius: 3px;
     padding: 0.04em 0.28em;
     text-decoration: none;
-    font-weight: 550;
+    font-weight: 500;
     word-break: keep-all;
     overflow-wrap: break-word;
     box-decoration-break: clone;

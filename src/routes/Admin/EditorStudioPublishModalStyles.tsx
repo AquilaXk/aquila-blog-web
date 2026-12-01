@@ -52,7 +52,7 @@ export const VisibilityCard = styled.section`
   > strong {
     color: ${adminTextPrimary};
     font-size: 0.88rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.35;
   }
@@ -96,7 +96,7 @@ export const VisibilityOptionButton = styled.button`
     color: ${adminTextPrimary};
     flex: 0 0 auto;
     font-size: 0.82rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.3;
   }
 
@@ -178,7 +178,7 @@ export const OptionalCoverSummary = styled.summary`
   strong {
     color: ${adminTextPrimary};
     font-size: 0.86rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.3;
   }
 
@@ -208,7 +208,7 @@ export const PostPreviewHeader = styled.div`
   strong {
     color: ${adminTextPrimary};
     font-size: 0.9rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.3;
   }
 
@@ -281,7 +281,7 @@ export const CompactPublishEditorToggle = styled.button`
   strong {
     color: ${adminTextPrimary};
     font-size: 0.85rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.3;
   }
 

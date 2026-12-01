@@ -55,7 +55,7 @@ export const BaseButton = styled.button`
   color: ${adminTextPrimary};
   padding: 0 0.88rem;
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   box-shadow: ${adminCardShadow};
@@ -168,7 +168,7 @@ export const PreviewAnchor = styled.a`
   background: ${adminSurface};
   color: ${adminTextPrimary};
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
   ${focusVisibleRing}
 
@@ -196,7 +196,7 @@ export const WorkspaceHero = styled(AdminWorkspaceHero)`
     margin: 0;
     font-size: 1.45rem;
     line-height: 1.2;
-    font-weight: 780;
+    font-weight: 700;
     letter-spacing: -0.025em;
     color: ${adminTextPrimary};
   }
@@ -267,7 +267,7 @@ export const SettingsSideRail = styled.aside`
 
 export const SaveBarMeta = styled.span<{ "data-dirty"?: string }>`
   font-size: 0.8rem;
-  font-weight: 680;
+  font-weight: 600;
   color: ${({ "data-dirty": dirty }) => (dirty === "true" ? adminStatusWarnText : adminTextSecondary)};
 `
 
@@ -347,7 +347,7 @@ export const AvatarFallback = styled.div`
   background: ${adminSurfaceMuted};
   color: ${adminTextSecondary};
   font-size: 1.35rem;
-  font-weight: 760;
+  font-weight: 700;
 `
 
 export const AboutSectionCardHeader = styled.div`
@@ -366,7 +366,7 @@ export const AboutSectionCardHeader = styled.div`
   > div:first-of-type span {
     color: ${adminTextPrimary};
     font-size: 0.76rem;
-    font-weight: 760;
+    font-weight: 700;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 

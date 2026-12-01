@@ -157,7 +157,7 @@ export const SocialOgDomain = styled.div`
 
 export const SocialOgTitle = styled.div`
   font-size: 0.88rem;
-  font-weight: 650;
+  font-weight: 600;
   color: ${adminTextPrimary};
   line-height: 1.3;
   overflow: hidden;

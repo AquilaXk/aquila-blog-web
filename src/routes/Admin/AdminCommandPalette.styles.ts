@@ -114,7 +114,7 @@ export const ClosePaletteButton = styled.button`
 export const ShortcutHint = styled.kbd`
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.66rem;
-  font-weight: 660;
+  font-weight: 600;
   padding: 0.18rem 0.42rem;
   border-radius: 5px;
   background: ${adminSurfaceMuted};
@@ -148,7 +148,7 @@ export const GroupLabel = styled.div`
   padding: 0.3rem 0.55rem 0.2rem;
   color: ${adminTextMuted};
   font-size: 0.7rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.02em;
 `
 
@@ -265,7 +265,7 @@ export const PaletteFooter = styled.div`
   kbd {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.65rem;
-    font-weight: 660;
+    font-weight: 600;
     padding: 0.06rem 0.3rem;
     border-radius: 4px;
     border: 1px solid ${adminBorder};

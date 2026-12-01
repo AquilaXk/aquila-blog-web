@@ -116,7 +116,7 @@ export const EditorGuideGrid = styled.div`
     border-bottom: 1px solid ${adminBorder};
     color: ${adminTextMuted};
     font-size: 11px;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -157,7 +157,7 @@ export const EditorGuideGrid = styled.div`
     border-radius: 6px;
     background: ${adminSurfaceMuted};
     color: ${adminTextPrimary};
-    font: 550 11.5px/1.52 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font: 500 11.5px/1.52 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

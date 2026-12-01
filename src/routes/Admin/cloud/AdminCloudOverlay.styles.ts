@@ -84,7 +84,7 @@ export const BreadcrumbButton = styled.button`
   &[aria-current="page"] {
     background: ${surface};
     color: ${textPrimary};
-    font-weight: 750;
+    font-weight: 700;
     box-shadow: ${adminCardShadow};
   }
   @media (pointer: coarse) {
@@ -154,7 +154,7 @@ export const SortableHeaderButton = styled.button`
   background: transparent;
   color: ${textMuted};
   font-size: 0.73rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   ${focusVisibleRing}
   &:hover,
@@ -194,7 +194,7 @@ export const FloatingBulkBadge = styled.span`
   background: ${surfaceAccent};
   color: ${accentTeal};
   font-size: 0.78rem;
-  font-weight: 760;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 `
 
@@ -290,7 +290,7 @@ export const CloudModalCard = styled.div`
     margin: 0;
     color: ${textPrimary};
     font-size: 1rem;
-    font-weight: 760;
+    font-weight: 700;
   }
 `
 
@@ -329,7 +329,7 @@ export const ModalPillButton = styled.button<{ "data-active"?: boolean }>`
   background: ${({ "data-active": active }) => (active ? accentTeal : surface)};
   color: ${({ "data-active": active }) => (active ? controlText : textSecondary)};
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   ${focusVisibleRing}
   &:hover:not(:disabled) {

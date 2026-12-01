@@ -45,7 +45,11 @@ export const resolveShouldRefetchAdminProfile = ({
     initialAdminProfileShouldRefetch)
 
 export const isPublicBlogRoutePath = (pathname: string): boolean =>
-  pathname === "/" || pathname === "/feed" || pathname === "/about" || pathname === "/posts/[id]"
+  pathname === "/" ||
+  pathname === "/feed" ||
+  pathname === "/series" ||
+  pathname === "/about" ||
+  pathname === "/posts/[id]"
 
 const RootLayout = ({
   children,
@@ -63,6 +67,7 @@ const RootLayout = ({
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/")
   const isAdminLoginRoute = pathname === "/admin/login"
   const isStandaloneSurfaceRoute = isStandaloneSurfacePathname(pathname)
+  const isPostDetailRoute = pathname === "/posts/[id]"
   const isFullBleedRoute = isDedicatedEditorRoute || isAdminRoute || isStandaloneSurfaceRoute
   const LayoutShell = isStandaloneSurfaceRoute ? StandaloneShell : StyledMain
   const shouldLoadAdminProfile =
@@ -163,7 +168,12 @@ const RootLayout = ({
           {isAdminRoute || isDedicatedEditorRoute || isStandaloneSurfaceRoute ? null : (
             <Header fullWidth={false} blogTitle={headerBlogTitle} />
           )}
-          <LayoutShell id="main-content" tabIndex={-1} $fullBleed={isFullBleedRoute}>
+          <LayoutShell
+            id="main-content"
+            tabIndex={-1}
+            $fullBleed={isFullBleedRoute}
+            $wideDetail={isPostDetailRoute}
+          >
             {children}
           </LayoutShell>
         </RootAdminProfileContext.Provider>
@@ -212,7 +222,7 @@ const SkipToMainLink = styled.a`
   }
 `
 
-const StyledMain = styled.main<{ $fullBleed?: boolean }>`
+const StyledMain = styled.main<{ $fullBleed?: boolean; $wideDetail?: boolean }>`
   margin: 0 auto;
   box-sizing: border-box;
   width: 100%;
@@ -225,7 +235,7 @@ const StyledMain = styled.main<{ $fullBleed?: boolean }>`
     outline: none;
   }
 
-  ${({ $fullBleed }) =>
+  ${({ $fullBleed, $wideDetail }) =>
     $fullBleed
       ? ""
       : `
@@ -235,8 +245,7 @@ const StyledMain = styled.main<{ $fullBleed?: boolean }>`
         }
 
         @media (min-width: 1280px) {
-          padding-left: 0;
-          padding-right: 0;
+          ${$wideDetail ? "max-width: 80rem; padding-left: 1.5rem; padding-right: 1.5rem;" : "padding-left: 0; padding-right: 0;"}
         }
       `}
 `

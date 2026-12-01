@@ -1,5 +1,6 @@
 import type { PostDetail, PostSummarySource, TPost } from "src/types"
 import { extractFirstPostContentImageUrl } from "src/libs/markdown/extractFirstContentImageUrl"
+import { stripThumbnailFocusFromUrl } from "src/libs/thumbnailFocus"
 import { normalizeCategoryValue } from "src/libs/utils"
 import type { ApiPostDto, ApiPostWithContentDto } from "./PostApiDtos"
 import { resolveTrustedContentHtml } from "./contentHtmlTrust"
@@ -242,6 +243,9 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
     ...(typeof post.scheduledAt === "string" && post.scheduledAt ? { scheduledAt: post.scheduledAt } : {}),
     ...(typeof post.seriesName === "string" && post.seriesName ? { seriesName: post.seriesName } : {}),
     ...(typeof post.seriesOrder === "number" ? { seriesOrder: post.seriesOrder } : {}),
+    ...(typeof post.readingMinutes === "number" && Number.isFinite(post.readingMinutes) && post.readingMinutes > 0
+      ? { readingMinutes: Math.max(1, Math.trunc(post.readingMinutes)) }
+      : {}),
     ...(typeof post.canonicalUrl === "string" && post.canonicalUrl ? { canonicalUrl: post.canonicalUrl } : {}),
   }
 }
@@ -264,10 +268,21 @@ export const mapPostDetail = async (
   const trustedContentHtml = !allowTrustedContentHtml || hasMarkdownBody
     ? undefined
     : await resolveTrustedContentHtml(post)
-  const resolvedThumbnail = pickPreferredImageUrl(
-    post.thumbnail,
-    extractFirstPostContentImageUrl(postContent, trustedContentHtml?.html)
+  const explicitThumbnail = pickPreferredImageUrl(post.thumbnail)
+  const firstBodyImage = extractFirstPostContentImageUrl(postContent, trustedContentHtml?.html)
+  const normalizedExplicitPath = explicitThumbnail
+    ? stripThumbnailFocusFromUrl(explicitThumbnail).trim()
+    : ""
+  const normalizedFirstBodyPath = firstBodyImage
+    ? stripThumbnailFocusFromUrl(firstBodyImage).trim()
+    : ""
+  const isDuplicatedBodyImage = Boolean(
+    normalizedExplicitPath &&
+      normalizedFirstBodyPath &&
+      normalizedExplicitPath === normalizedFirstBodyPath
   )
+  const hasExplicitThumbnail = Boolean(explicitThumbnail) && !isDuplicatedBodyImage
+  const resolvedThumbnail = pickPreferredImageUrl(explicitThumbnail, firstBodyImage)
 
   return {
     ...mapPostDto({
@@ -296,6 +311,7 @@ export const mapPostDetail = async (
     ...(category.length > 0 ? { category } : {}),
     content: normalizedContent,
     ...(trustedContentHtml ? { trustedContentHtml } : {}),
+    hasExplicitThumbnail,
     modifiedTime: post.modifiedAt,
     likesCount: post.likesCount ?? 0,
     hitCount: post.hitCount ?? 0,

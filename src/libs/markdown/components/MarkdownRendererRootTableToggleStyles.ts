@@ -201,7 +201,7 @@ export const markdownRendererRootTableToggleStyles = (theme: Theme) => css`
     color: ${theme.colors.gray10};
     font-family: var(--aq-font-mono);
     font-size: 11px;
-    font-weight: 750;
+    font-weight: 700;
     line-height: 1.4;
     text-transform: uppercase;
     padding-top: 13px;

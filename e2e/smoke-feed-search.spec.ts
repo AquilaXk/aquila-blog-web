@@ -186,6 +186,11 @@ test.describe("core smoke feed and search", () => {
   await page.goto("/")
   const topicRail = page.locator('section[aria-label="태그 목록"]')
   await expect(topicRail).toBeVisible()
+  // P1 홈 정보 구조 정비: 다건(>=2) 태그만 기본 노출하고 단발(1) 태그는 더보기(+1)로 접는다.
+  await expect(topicRail.locator(".desktopList button[data-tag] .name")).toHaveText(["운영", "검색", "alpha"])
+  const moreToggle = topicRail.locator(".toggleButton")
+  await expect(moreToggle).toHaveText("더보기 (+1)")
+  await moreToggle.click()
   await expect(topicRail.locator(".desktopList button[data-tag] .name")).toHaveText(["운영", "검색", "alpha", "Spring"])
   await expect(page.getByText("Architecture")).toHaveCount(0)
   await expect(page.getByText("Infrastructure")).toHaveCount(0)

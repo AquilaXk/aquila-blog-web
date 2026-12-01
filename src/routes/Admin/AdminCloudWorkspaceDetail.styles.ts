@@ -99,7 +99,7 @@ export const DetailHeader = styled.header`
     white-space: nowrap;
     color: ${textPrimary};
     font-size: 0.94rem;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 `
@@ -299,7 +299,7 @@ export const PhotoFallback = styled.div`
   padding: 1rem;
   color: ${textSecondary};
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
   text-align: center;
 `
 
@@ -323,7 +323,7 @@ export const ToastViewport = styled.div<{ "data-tone": "success" | "error" }>`
   strong {
     color: ${textPrimary};
     font-size: 0.85rem;
-    font-weight: 760;
+    font-weight: 700;
   }
 
   span {
@@ -377,7 +377,7 @@ export const ConfirmDialog = styled.div`
   > strong {
     color: ${textPrimary};
     font-size: 1rem;
-    font-weight: 760;
+    font-weight: 700;
   }
 
   p {
@@ -391,7 +391,7 @@ export const ConfirmDialog = styled.div`
 
   p span {
     color: ${textPrimary};
-    font-weight: 720;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
 
@@ -446,7 +446,7 @@ export const QueueHeader = styled.div`
     margin: 0;
     color: ${textPrimary};
     font-size: 0.92rem;
-    font-weight: 760;
+    font-weight: 700;
   }
 
   p {

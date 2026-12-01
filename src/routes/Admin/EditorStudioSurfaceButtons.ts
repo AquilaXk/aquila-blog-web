@@ -23,7 +23,7 @@ const EditorBaseButton = styled.button`
   color: ${adminTextSecondary};
   cursor: pointer;
   font-size: 0.82rem;
-  font-weight: 550;
+  font-weight: 500;
 
   @media (pointer: coarse) {
     min-height: 44px;
@@ -83,7 +83,7 @@ export const SecondaryButton = styled(EditorBaseButton)`
   border-color: ${adminBorder};
   background: ${adminSurface};
   color: ${adminTextPrimary};
-  font-weight: 550;
+  font-weight: 500;
 
   &:hover:not(:disabled) {
     border-color: ${adminBorderStrong};

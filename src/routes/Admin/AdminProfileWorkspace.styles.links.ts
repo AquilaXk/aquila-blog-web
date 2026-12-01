@@ -36,7 +36,7 @@ export const SegmentButton = styled.button`
   background: transparent;
   color: ${adminTextSecondary};
   font-size: 0.76rem;
-  font-weight: 660;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   ${focusVisibleRing}
@@ -179,7 +179,7 @@ export const DragHandleButton = styled.span`
   background: ${adminSurfaceMuted};
   color: ${adminTextSecondary};
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: grab;
   user-select: none;
   ${focusVisibleRing}

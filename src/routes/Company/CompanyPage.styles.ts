@@ -12,7 +12,7 @@ export const CompanySurface = styled.div`
   min-height: 100vh;
   background: ${light.surface};
   color: ${light.inkPrimary};
-  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--aq-font-sans, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif);
   line-height: 1.5;
 
   a:focus-visible,

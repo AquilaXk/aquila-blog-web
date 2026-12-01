@@ -56,7 +56,7 @@ export const HeroHeading = styled.h2`
   font-size: 1.25rem;
   line-height: 1.25;
   letter-spacing: -0.02em;
-  font-weight: 650;
+  font-weight: 600;
   overflow-wrap: break-word;
 
   @media (max-width: 768px) {
@@ -159,7 +159,7 @@ export const PanelHeader = styled.div`
     margin: 0;
     color: ${adminTextPrimary};
     font-size: 0.92rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.25;
   }
@@ -198,7 +198,7 @@ export const PanelHeaderLink = styled.a`
   background: ${adminSurface};
   color: ${adminTextSecondary};
   font-size: 0.76rem;
-  font-weight: 550;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   ${focusVisibleRing}

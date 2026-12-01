@@ -3,6 +3,7 @@ export type SiteLanguage = "ko" | "en"
 const translationTable = {
   skipToMainContent: ["본문으로 건너뛰기", "Skip to main content"],
   navNotes: ["글", "Posts"],
+  navSeries: ["시리즈", "Series"],
   navTopics: ["태그", "Tags"],
   navAbout: ["소개", "About"],
   navSearch: ["검색", "Search"],
@@ -10,6 +11,10 @@ const translationTable = {
   navSearchTriggerAria: ["글과 태그 검색으로 이동", "Go to post and tag search"],
   navMenu: ["메뉴", "Menu"],
   rssFeedLink: ["RSS 피드", "RSS"],
+  feedHeroSeriesLink: ["연재 시리즈", "Series"],
+  feedHeroRssLink: ["RSS", "RSS"],
+  seriesKicker: ["연재 시리즈", "SERIES"],
+  seriesViewAll: ["시리즈 목록", "All series"],
   recentPosts: ["최근 글", "Recent Posts"],
   tagTitle: ["태그", "Tags"],
   filterTagPrefix: ["태그", "Tag"],

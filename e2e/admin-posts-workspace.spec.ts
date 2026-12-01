@@ -277,7 +277,7 @@ test.describe("admin posts workspace link contract", () => {
     expect(editorTagRowStyle).toContain("gap: 7px;")
     expect(editorTagRowStyle).toContain("min-height: 26px;")
     expect(selectedTagChipStyle).toContain("min-height: 24px;")
-    expect(selectedTagChipStyle).toContain("font: 650 11px/1 ui-monospace")
+    expect(selectedTagChipStyle).toContain("font: 600 11px/1 ui-monospace")
     expect(selectedTagChipStyle).not.toContain("transform 0.18s ease")
     expect(selectedTagChipStyle).not.toContain("transform: none;")
     expect(editorHeaderMetaRowStyle).toContain("gap: 10px;")

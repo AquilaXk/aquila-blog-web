@@ -102,7 +102,7 @@ export const Sidebar = styled.aside<{ $collapsed?: boolean }>`
     strong {
       color: ${adminTextPrimary};
       font-size: 0.84rem;
-      font-weight: 650;
+      font-weight: 600;
       letter-spacing: -0.015em;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -153,7 +153,7 @@ export const Sidebar = styled.aside<{ $collapsed?: boolean }>`
     padding: 0 0.55rem 0.2rem;
     color: ${adminTextMuted};
     font-size: 0.6875rem;
-    font-weight: 550;
+    font-weight: 500;
     letter-spacing: 0.01em;
   }
 
@@ -274,7 +274,7 @@ export const NavLink = styled.a<{ $collapsed?: boolean }>`
     display: ${({ $collapsed }) => ($collapsed ? "none" : "block")};
     color: ${adminTextSecondary};
     font-size: 0.82rem;
-    font-weight: 580;
+    font-weight: 600;
     line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -353,7 +353,7 @@ export const SidebarAvatar = styled.div`
 
   span {
     font-size: 0.7rem;
-    font-weight: 760;
+    font-weight: 700;
   }
 
   img {

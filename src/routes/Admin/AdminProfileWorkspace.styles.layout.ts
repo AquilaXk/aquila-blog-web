@@ -141,7 +141,7 @@ export const EditorPaneHeader = styled(AdminPaneHeader)`
     margin: 0;
     font-size: 1.12rem;
     line-height: 1.3;
-    font-weight: 760;
+    font-weight: 700;
     letter-spacing: -0.02em;
     color: ${adminTextPrimary};
   }
@@ -157,7 +157,7 @@ export const EditorPaneHeader = styled(AdminPaneHeader)`
     margin-top: 0.15rem;
     color: ${adminStatusWarnText};
     font-size: 0.78rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 `
 
@@ -222,7 +222,7 @@ export const AvatarWorkspaceCard = styled.div`
   .avatarMeta strong {
     color: ${adminTextPrimary};
     font-size: 0.94rem;
-    font-weight: 740;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
 
@@ -272,7 +272,7 @@ export const SectionBlockHeader = styled.div`
   h3 {
     margin: 0;
     font-size: 0.94rem;
-    font-weight: 740;
+    font-weight: 700;
     color: ${adminTextPrimary};
   }
 
@@ -335,7 +335,7 @@ export const FieldBox = styled.div`
 export const FieldLabel = styled.label`
   color: ${adminTextPrimary};
   font-size: 0.83rem;
-  font-weight: 660;
+  font-weight: 600;
   line-height: 1.45;
   padding-top: 0.45rem;
 

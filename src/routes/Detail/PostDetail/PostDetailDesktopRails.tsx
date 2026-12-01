@@ -100,7 +100,7 @@ export const FloatingActionRail = memo(function FloatingActionRail({
   )
 })
 
-type RightTocRailProps = {
+export type RightTocRailProps = {
   railRef: RefObject<HTMLElement | null>
   innerRef: RefObject<HTMLElement | null>
   listRef: RefObject<HTMLOListElement | null>
@@ -197,18 +197,6 @@ export type PostLayoutSidebarProps = {
   onSharePost: () => void
   previousPost: TPost | null
   nextPost: TPost | null
-  railRef: RefObject<HTMLElement | null>
-  innerRef: RefObject<HTMLElement | null>
-  listRef: RefObject<HTMLOListElement | null>
-  buttonRefsById: MutableRefObject<Map<string, HTMLButtonElement>>
-  active: boolean
-  showStickyToc: boolean
-  visibleTocItems: TocItem[]
-  activeTocId: string
-  hasDepth4Toc: boolean
-  showDetailedToc: boolean
-  onToggleDetailed: () => void
-  onNavigate: (id: string) => void
 }
 
 export const PostLayoutSidebar = memo(function PostLayoutSidebar({
@@ -226,18 +214,6 @@ export const PostLayoutSidebar = memo(function PostLayoutSidebar({
   onSharePost,
   previousPost,
   nextPost,
-  railRef,
-  innerRef,
-  listRef,
-  buttonRefsById,
-  active,
-  showStickyToc,
-  visibleTocItems,
-  activeTocId,
-  hasDepth4Toc,
-  showDetailedToc,
-  onToggleDetailed,
-  onNavigate,
 }: PostLayoutSidebarProps) {
   const { t, language } = useLanguage()
   const isEnglish = language === "en"
@@ -364,25 +340,6 @@ export const PostLayoutSidebar = memo(function PostLayoutSidebar({
           <span>{t("postAllPosts")}</span>
         </Link>
       </div>
-
-      {showStickyToc ? (
-        <div className="sidebarStickySlot">
-          <RightTocRail
-            railRef={railRef}
-            innerRef={innerRef}
-            listRef={listRef}
-            buttonRefsById={buttonRefsById}
-            active={active}
-            showStickyToc={showStickyToc}
-            visibleTocItems={visibleTocItems}
-            activeTocId={activeTocId}
-            hasDepth4Toc={hasDepth4Toc}
-            showDetailedToc={showDetailedToc}
-            onToggleDetailed={onToggleDetailed}
-            onNavigate={onNavigate}
-          />
-        </div>
-      ) : null}
     </aside>
   )
 })

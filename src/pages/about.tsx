@@ -162,6 +162,7 @@ const AboutPage: NextPageWithLayout<AboutPageProps> = ({ initialAdminProfile, in
     description: displayBio,
     type: "website",
     url: `${CONFIG.link}/about`,
+    locale: isEn ? "en_US" : "ko_KR",
   }
 
   const renderSocialGlyph = (label: string, href: string) => {

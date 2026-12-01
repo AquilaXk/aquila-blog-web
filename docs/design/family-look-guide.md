@@ -31,7 +31,7 @@
 | 본문 타이포 | `1rem` / `line-height: 1.74` / `word-break: keep-all` | 디스플레이 헤딩 강조 계층 | 본문 `1rem / 1.74` + 고정폭 모노 보조 배지 |
 | 집중 모드 크롬 | 해당 없음 | 해당 없음 | `data-writing-focus="hidden"` 최소 불투명도 `0.48`~`0.52` |
 
-- 파스텔 상태 배경 박스, box-in-box 장식 카드, 이모지 상태 배지 대신 텍스트·1px 보더·상태 dot·모노 라벨(`editorialLabel`: `11px`, `760`, `0.08em`, `uppercase`)을 쓴다.
+- 파스텔 상태 배경 박스, box-in-box 장식 카드, 이모지 상태 배지 대신 텍스트·1px 보더·상태 dot·모노 라벨(`editorialLabel`: `11px`, `700`, `0.08em`, `uppercase`)을 쓴다.
 - 피드 본문 태그 목록(`.tagLink`)·태그 레일 버튼·칩 레일은 영문 대소문자 보존(`text-transform` 미적용)을 원칙으로 한다.
 
 ## 3. 반응형 브레이크포인트 및 레일 계약

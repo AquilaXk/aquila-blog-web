@@ -183,14 +183,14 @@ export const MetricCard = styled.div`
   .cardDescription {
     color: ${adminTextMuted};
     font-size: 0.78rem;
-    font-weight: 550;
+    font-weight: 500;
     letter-spacing: -0.005em;
   }
 
   strong {
     color: ${adminTextPrimary};
     font-size: clamp(1.15rem, 1.7vw, 1.55rem);
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;

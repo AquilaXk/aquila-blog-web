@@ -300,7 +300,7 @@ export const YarlTruncationBanner = styled.div`
   background: ${adminStatusWarnBg};
   color: ${adminStatusWarnText};
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
   flex-shrink: 0;
 `
 
@@ -349,7 +349,7 @@ export const YarlMediaCard = styled.div`
 
   strong {
     font-size: 0.94rem;
-    font-weight: 750;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
 

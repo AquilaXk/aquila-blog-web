@@ -5,9 +5,7 @@ import React, {
   KeyboardEvent,
   Ref,
   useCallback,
-  useEffect,
   useRef,
-  useState,
 } from "react"
 import AppIcon from "src/components/icons/AppIcon"
 import {
@@ -46,7 +44,6 @@ const SearchInput: React.FC<Props> = ({
   const { t } = useLanguage()
   const inputId = props.id || FEED_SEARCH_INPUT_ID
   const localInputRef = useRef<HTMLInputElement | null>(null)
-  const [shortcutLabel, setShortcutLabel] = useState("Ctrl K")
   const hasQueryValue =
     typeof props.value === "string"
       ? props.value.length > 0
@@ -54,15 +51,6 @@ const SearchInput: React.FC<Props> = ({
         ? String(props.value).length > 0
         : false
   const canClear = !hideClearButton && hasQueryValue && !props.disabled && !props.readOnly
-
-  useEffect(() => {
-    if (typeof navigator === "undefined") return
-    const navWithUa = navigator as Navigator & { userAgentData?: { platform?: string } }
-    const platform = navWithUa.userAgentData?.platform || navigator.platform || ""
-    if (/mac|iphone|ipad|ipod/i.test(platform)) {
-      setShortcutLabel("⌘K")
-    }
-  }, [])
 
   const setMergedRef = useCallback(
     (node: HTMLInputElement | null) => {
@@ -126,11 +114,6 @@ const SearchInput: React.FC<Props> = ({
           >
             <AppIcon name="close" />
           </button>
-        ) : !hasQueryValue && !props.disabled ? (
-          <span className="shortcutBadge" aria-hidden="true">
-            <kbd>{shortcutLabel}</kbd>
-            <kbd>/</kbd>
-          </span>
         ) : null}
       </div>
     </StyledWrapper>
@@ -238,34 +221,6 @@ const StyledWrapper = styled.div`
     }
   }
 
-  > .field > .shortcutBadge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    flex: 0 0 auto;
-
-    kbd {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 20px;
-      padding: 0 5px;
-      border-radius: 4px;
-      border: 1px solid var(--aq-border);
-      background: var(--aq-page-bg);
-      color: var(--aq-muted);
-      font-family: inherit;
-      font-size: 0.6875rem;
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: 0.01em;
-    }
-
-    @media (max-width: 820px), (pointer: coarse) {
-      display: none;
-    }
-  }
-
   > .field:focus-within {
     border-color: var(--aq-accent);
     outline: 2px solid var(--aq-focus-ring);
@@ -275,10 +230,6 @@ const StyledWrapper = styled.div`
 
     .searchIcon {
       color: var(--aq-muted);
-    }
-
-    .shortcutBadge {
-      display: none;
     }
   }
 

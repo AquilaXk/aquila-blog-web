@@ -151,28 +151,45 @@ export const buildCanonicalPostDetailServerProps = async (
     const initialAdminProfileSource = adminProfileSeed.source
     queryClient.setQueryData(queryKey.adminProfile(), initialAdminProfile)
 
-    const initialInternalLinkTargets = await (async (): Promise<Record<string, string>> => {
-      if (!postDetail?.content?.includes("[[")) return {}
-      try {
-        const { getFeedPostsPage, getPublicWikilinkCatalogPosts } = await import("src/apis/backend/posts")
-        const { buildPostInternalLinkTargets } = await import("src/libs/markdown/internalWikilinkResolver")
+    const [initialInternalLinkTargets, initialSeries] = await Promise.all([
+      (async (): Promise<Record<string, string>> => {
+        if (!postDetail?.content?.includes("[[")) return {}
         try {
-          const catalogEntries = await getPublicWikilinkCatalogPosts()
-          if (catalogEntries.length > 0) {
-            return buildPostInternalLinkTargets(postDetail.content, catalogEntries)
+          const { getFeedPostsPage, getPublicWikilinkCatalogPosts } = await import("src/apis/backend/posts")
+          const { buildPostInternalLinkTargets } = await import("src/libs/markdown/internalWikilinkResolver")
+          try {
+            const catalogEntries = await getPublicWikilinkCatalogPosts()
+            if (catalogEntries.length > 0) {
+              return buildPostInternalLinkTargets(postDetail.content, catalogEntries)
+            }
+          } catch {
+            // Fall back to first feed page when catalog endpoint is unavailable in older origins or mocks.
           }
+          const catalogPage = await getFeedPostsPage({ page: 1, pageSize: 30, order: "desc" })
+          return buildPostInternalLinkTargets(postDetail.content, catalogPage.posts)
         } catch {
-          // Fall back to first feed page when catalog endpoint is unavailable in older origins or mocks.
+          return {}
         }
-        const catalogPage = await getFeedPostsPage({ page: 1, pageSize: 30, order: "desc" })
-        return buildPostInternalLinkTargets(postDetail.content, catalogPage.posts)
-      } catch {
-        return {}
-      }
-    })()
+      })(),
+      (async () => {
+        if (!postDetail?.seriesName?.trim() || postDetail.listed === false) return null
+        try {
+          const { getPostSeries } = await import("src/apis/backend/posts/PostApiSeriesRequests")
+          return await getPostSeries(postDetail.id)
+        } catch {
+          return null
+        }
+      })(),
+    ])
 
     if (postDetail) {
       queryClient.setQueryData(queryKey.post(postDetail.id), postDetail)
+      if (initialSeries && postDetail.seriesName?.trim()) {
+        queryClient.setQueryData(
+          queryKey.postSeries(postDetail.id, postDetail.seriesName),
+          initialSeries
+        )
+      }
     }
     const rawCookie = req?.headers?.cookie
     const cookieHeader = Array.isArray(rawCookie) ? rawCookie.join("; ") : rawCookie

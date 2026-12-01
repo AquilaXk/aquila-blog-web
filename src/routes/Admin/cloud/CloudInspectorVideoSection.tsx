@@ -397,7 +397,7 @@ const CompactTokenButton = styled.button`
   background: transparent;
   color: ${adminTextSecondary};
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   &:hover {
     color: ${adminTextPrimary};

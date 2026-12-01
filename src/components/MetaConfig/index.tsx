@@ -5,6 +5,9 @@ import {
   normalizeSafeRelativeMarkdownPath,
 } from "src/libs/markdown/safeMarkdownUrl"
 
+const DEFAULT_OG_IMAGE_WIDTH = 1200
+const DEFAULT_OG_IMAGE_HEIGHT = 630
+
 export type MetaConfigProps = {
   title: string
   description: string
@@ -12,12 +15,30 @@ export type MetaConfigProps = {
   date?: string
   modifiedDate?: string
   image?: string
+  imageWidth?: number
+  imageHeight?: number
+  locale?: string
   url: string
   robots?: string
   canonicalUrl?: string | null
   jsonLd?: Array<Record<string, unknown>>
   siteName?: string
 }
+
+export const resolveOpenGraphLocale = (rawLocale?: string): string => {
+  const candidate = (rawLocale || CONFIG.lang || "ko-KR").trim()
+  if (!candidate) return "ko_KR"
+  const normalized = candidate.replace("-", "_")
+  const lower = normalized.toLowerCase()
+  if (lower === "en" || lower.startsWith("en_")) return "en_US"
+  if (lower === "ko" || lower.startsWith("ko_")) return "ko_KR"
+  return normalized
+}
+
+const isPositiveInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value > 0
+
+const isDynamicOgImageUrl = (url: string): boolean => /\/api\/og(?:\?|$)/.test(url)
 
 const SITE_TITLE = CONFIG.blog.title || "AquilaLog"
 
@@ -115,6 +136,17 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
     ogType === "article"
       ? resolveMetadataImageUrl(props.image)
       : sanitizeMetadataImageUrl(props.image)
+  const ogLocale = resolveOpenGraphLocale(props.locale)
+  const resolvedImageWidth = isPositiveInteger(props.imageWidth)
+    ? props.imageWidth
+    : resolvedImage && isDynamicOgImageUrl(resolvedImage)
+      ? DEFAULT_OG_IMAGE_WIDTH
+      : undefined
+  const resolvedImageHeight = isPositiveInteger(props.imageHeight)
+    ? props.imageHeight
+    : resolvedImage && isDynamicOgImageUrl(resolvedImage)
+      ? DEFAULT_OG_IMAGE_HEIGHT
+      : undefined
 
   return (
     <Head>
@@ -128,8 +160,14 @@ const MetaConfig: React.FC<MetaConfigProps> = (props) => {
       <meta property="og:description" content={props.description} />
       <meta property="og:url" content={props.url} />
       <meta property="og:site_name" content={siteName} />
-      {CONFIG.lang && <meta property="og:locale" content={CONFIG.lang} />}
+      {ogLocale && <meta property="og:locale" content={ogLocale} />}
       {resolvedImage && <meta property="og:image" content={resolvedImage} />}
+      {resolvedImage && resolvedImageWidth && (
+        <meta property="og:image:width" content={String(resolvedImageWidth)} />
+      )}
+      {resolvedImage && resolvedImageHeight && (
+        <meta property="og:image:height" content={String(resolvedImageHeight)} />
+      )}
       <meta name="twitter:title" content={props.title} />
       <meta name="twitter:description" content={props.description} />
       <meta name="twitter:card" content="summary_large_image" />

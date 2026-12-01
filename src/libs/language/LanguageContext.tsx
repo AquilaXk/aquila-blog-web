@@ -69,6 +69,33 @@ export const LanguageContext = createContext<LanguageContextValue>({
   t: (key) => translations.ko[key] || "",
 })
 
+const syncDocumentLanguageAttributes = (lang: SiteLanguage): void => {
+  try {
+    const docEl = getClientDoc()?.documentElement
+    if (!docEl) return
+    docEl.lang = lang === "ko" ? "ko-KR" : "en-US"
+    if (docEl.dataset) {
+      docEl.dataset.aquilaLang = lang
+    } else if (typeof docEl.setAttribute === "function") {
+      docEl.setAttribute("data-aquila-lang", lang)
+    }
+  } catch {}
+}
+
+const clearPendingLanguageBootstrap = (): void => {
+  try {
+    const doc = getClientDoc()
+    if (!doc) return
+    if (typeof doc.documentElement?.removeAttribute === "function") {
+      doc.documentElement.removeAttribute("data-aquila-lang-pending")
+    }
+    if (typeof doc.querySelectorAll === "function") {
+      const styles = doc.querySelectorAll('style[data-aquila-lang-bootstrap-style="true"]')
+      styles.forEach((node) => node.parentNode?.removeChild(node))
+    }
+  } catch {}
+}
+
 export const LanguageProvider: React.FC<{
   children: ReactNode
   initialLanguage?: SiteLanguage
@@ -79,15 +106,25 @@ export const LanguageProvider: React.FC<{
     const stored = getClientStoredLanguage()
     if (stored && stored !== language) {
       setLanguageState(stored)
-      document.documentElement.lang = stored === "ko" ? "ko-KR" : "en-US"
-    } else if (language) {
-      document.documentElement.lang = language === "ko" ? "ko-KR" : "en-US"
+      syncDocumentLanguageAttributes(stored)
+      return
     }
+    syncDocumentLanguageAttributes(language)
+    clearPendingLanguageBootstrap()
   }, [])
+
+  useIsomorphicLayoutEffect(() => {
+    const stored = getClientStoredLanguage()
+    syncDocumentLanguageAttributes(language)
+    if (!stored || stored === language) {
+      clearPendingLanguageBootstrap()
+    }
+  }, [language])
 
   const setLanguage = useCallback((newLang: SiteLanguage) => {
     setLanguageState(newLang)
     setClientStoredLanguage(newLang)
+    clearPendingLanguageBootstrap()
   }, [])
 
   const toggleLanguage = useCallback(() => {

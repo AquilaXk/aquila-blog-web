@@ -30,7 +30,7 @@ export const AdminSectionTitleStack = styled.div`
     margin: 0;
     color: ${({ theme }) => adminPrimaryText(theme)};
     font-size: 1.02rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 
@@ -189,7 +189,7 @@ export const AdminInfoStatusItem = styled.div`
   strong {
     color: ${({ theme }) => adminPrimaryText(theme)};
     font-size: 0.82rem;
-    font-weight: 780;
+    font-weight: 700;
     text-align: right;
   }
 `

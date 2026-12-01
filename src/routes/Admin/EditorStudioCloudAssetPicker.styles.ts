@@ -7,7 +7,7 @@ export const PickerFilterChip = styled.button<{ "data-active"?: boolean }>`
   padding: 0 0.56rem;
   border-radius: 6px;
   font-size: 0.73rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   border: 0;
   background: ${({ theme, "data-active": active }) =>

@@ -60,8 +60,11 @@ test.describe("모바일 레이아웃 소스 경계", () => {
       'const effectiveBlogDesign = isAdminRoute ? adminProfile?.blogDesign || "legacy" : "legacy"'
     )
     expect(rootLayoutSource).toContain('const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/")')
-    expect(rootLayoutSource).toContain("const isFullBleedRoute = isDedicatedEditorRoute || isAdminRoute")
-    expect(rootLayoutSource).toContain('<LayoutShell id="main-content" tabIndex={-1} $fullBleed={isFullBleedRoute}>')
+    expect(rootLayoutSource).toContain('const isFullBleedRoute = isDedicatedEditorRoute || isAdminRoute')
+    expect(rootLayoutSource).toContain("const isPostDetailRoute = pathname === \"/posts/[id]\"")
+    expect(rootLayoutSource).toContain('id="main-content"')
+    expect(rootLayoutSource).toContain("$fullBleed={isFullBleedRoute}")
+    expect(rootLayoutSource).toContain("$wideDetail={isPostDetailRoute}")
     // 독립 표면(회사·제품)은 자기 <main>을 소유한다. 그 라우트에서만 이 레이아웃의 껍데기를 div로
     // 내려 main 랜드마크 중첩을 막는다 - 중첩은 화면에 아무 흔적을 남기지 않으므로 소스 경계로도
     // 고정한다(런타임 단언은 e2e/accessibility.spec.ts).

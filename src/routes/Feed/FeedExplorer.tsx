@@ -17,6 +17,7 @@ import SearchInput from "./SearchInput"
 import PinnedPosts from "./PostList/PinnedPosts"
 import PostList from "./PostList"
 import TagList from "./TagList"
+import { FeedExplorerHero } from "./FeedExplorerHero"
 import type { AdminProfile } from "src/hooks/useAdminProfile"
 import useExplorePostsQuery from "src/hooks/useExplorePostsQuery"
 import { useDebouncedValue } from "src/hooks/useDebouncedValue"
@@ -73,6 +74,7 @@ const resolveFilterSummary = (
 }
 
 const FeedExplorer: React.FC<FeedExplorerProps> = ({
+  adminProfile,
   initialBootstrapDegraded = false,
 }) => {
   const { t } = useLanguage()
@@ -413,9 +415,11 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
     <>
       <PinnedPosts posts={visiblePosts.pinnedPosts} />
       <ExplorerCard>
-        <div className="feedTitle">
-          <h1 className="feedHeading">{currentTag ? currentTag : t("recentPosts")}</h1>
-        </div>
+        <FeedExplorerHero
+          adminProfile={adminProfile}
+          currentTag={currentTag}
+          hasFilter={hasFilter}
+        />
         <div className="searchSlot">
           <SearchInput
             inputRef={searchInputRef}

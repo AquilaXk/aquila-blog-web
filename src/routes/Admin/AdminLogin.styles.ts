@@ -398,7 +398,7 @@ export const LoginBackLink = styled(Link)`
   box-shadow: none;
   color: ${adminTextSecondary};
   font-size: 0.8rem;
-  font-weight: 560;
+  font-weight: 500;
   text-decoration: none;
   transition: color 120ms ease;
 

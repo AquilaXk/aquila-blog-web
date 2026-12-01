@@ -3,7 +3,7 @@ import { CONFIG } from "../../site.config"
 import { NextPageWithLayout } from "../types"
 import { getPostsBootstrap } from "../apis/backend/posts"
 import { apiFetch } from "src/apis/backend/client"
-import MetaConfig from "src/components/MetaConfig"
+import MetaConfig, { resolveMetadataImageUrl } from "src/components/MetaConfig"
 import { createQueryClient } from "src/libs/react-query"
 import { queryKey } from "src/constants/queryKey"
 import { GetStaticProps } from "next"
@@ -17,6 +17,7 @@ import type { TPost } from "src/types"
 import { FEED_EXPLORE_PAGE_SIZE } from "src/constants/feed"
 import { setAdminProfileCache } from "src/hooks/useAdminProfile"
 import { registerServerApiFetchMetrics } from "src/libs/server/apiFetchMetrics"
+import { useLanguage } from "src/libs/language"
 
 const HOME_ISR_REVALIDATE_SECONDS = 60
 const HOME_DEGRADED_REVALIDATE_SECONDS = 15
@@ -146,17 +147,26 @@ type FeedPageProps = {
 }
 
 const FeedPage: NextPageWithLayout<FeedPageProps> = ({ initialAdminProfile, initialHomeBootstrapStatus }) => {
+  const { language } = useLanguage()
   const feedTitle =
     initialAdminProfile?.blogTitle ||
     CONFIG.blog.title ||
     "AquilaLog"
   const feedDescription = initialAdminProfile?.homeIntroDescription || CONFIG.blog.homeIntroDescription || CONFIG.blog.description
+  const defaultOgImage = resolveMetadataImageUrl(
+    `/api/og?title=${encodeURIComponent(feedTitle)}&category=TECH+BLOG`,
+    CONFIG.link
+  )
 
   const meta = {
     title: feedTitle,
     description: feedDescription,
     type: "website",
     url: CONFIG.link,
+    locale: language === "en" ? "en_US" : "ko_KR",
+    image: defaultOgImage,
+    imageWidth: 1200,
+    imageHeight: 630,
   }
 
   return (

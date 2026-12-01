@@ -125,7 +125,7 @@ export const EditorPanelHeader = styled.div`
     margin: 0;
     color: ${adminTextPrimary};
     font-size: 13.5px;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 
@@ -170,7 +170,7 @@ export const EditorOutline = styled.aside`
     margin: 0;
     color: ${adminTextPrimary};
     font-size: 13.5px;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 
@@ -247,7 +247,7 @@ export const EditorOutlineItem = styled.button`
 
   &[data-active="true"] strong {
     color: ${adminTextPrimary};
-    font-weight: 650;
+    font-weight: 600;
   }
 
   span {
@@ -349,7 +349,7 @@ export const EditorInspector = styled.aside`
     margin: 0;
     color: ${adminTextPrimary};
     font-size: 13.5px;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 
