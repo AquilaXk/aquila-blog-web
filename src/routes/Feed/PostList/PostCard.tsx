@@ -347,8 +347,7 @@ const StyledWrapper = styled.div`
   .readingTimeChip {
     display: inline-flex;
     align-items: center;
-    font-family: var(--aq-font-mono);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     line-height: 1.25rem;
     font-weight: 600;
     color: var(--aq-muted);

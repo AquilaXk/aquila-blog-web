@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
-import React from "react"
+import React, { useEffect, useRef } from "react"
 import { CONFIG } from "site.config"
 import { queryKey } from "src/constants/queryKey"
 import { EmptyState, ErrorState } from "src/design-system/StatePresenters"
@@ -73,6 +73,25 @@ export const SeriesArchivePageView: React.FC<Props> = ({
   const groups = seriesQuery.data ?? initialSeriesGroups
   const isLoading = shouldHydrateOnClient && seriesQuery.isPending && groups.length === 0
   const isError = shouldHydrateOnClient && seriesQuery.isError && groups.length === 0
+  const lastScrolledHashRef = useRef("")
+
+  useEffect(() => {
+    if (!shouldHydrateOnClient || groups.length === 0 || typeof window === "undefined") return
+    const rawHash = window.location.hash.replace(/^#/, "")
+    if (!rawHash || lastScrolledHashRef.current === rawHash) return
+    let targetEl = document.getElementById(rawHash)
+    if (!targetEl) {
+      try {
+        const decoded = decodeURIComponent(rawHash)
+        targetEl = document.getElementById(encodeURIComponent(decoded))
+      } catch {
+        targetEl = null
+      }
+    }
+    if (!targetEl) return
+    lastScrolledHashRef.current = rawHash
+    targetEl.scrollIntoView({ behavior: "auto", block: "start" })
+  }, [groups, shouldHydrateOnClient])
 
   return (
     <SeriesArchiveShell data-ui="series-archive-shell">

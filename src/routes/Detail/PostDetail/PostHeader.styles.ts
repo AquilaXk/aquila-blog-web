@@ -73,7 +73,8 @@ export const StyledWrapper = styled.header`
   }
 
   .title {
-    margin: 0;
+    max-width: 56rem;
+    margin: 0 auto;
     font-size: 1.875rem;
     line-height: 2.25rem;
     letter-spacing: -0.025em;

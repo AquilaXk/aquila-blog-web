@@ -565,3 +565,74 @@ test("EasyOffice 다운로드 표면은 데스크톱·모바일 폭에서 심각
   await expectNoHorizontalOverflow(page)
   await expectLaunchGateAccessibility(page, testInfo, "easyoffice-download-phone")
 })
+
+test("연재 시리즈 아카이브(/series)는 데스크톱·모바일 폭에서 심각도 높은 접근성 위반이 없다", async ({
+  page,
+}, testInfo) => {
+  await page.route("**/post/api/v1/posts/feed**", async (route) => {
+    await fulfillJson(route, {
+      content: [
+        {
+          id: 1701,
+          createdAt: "2026-06-01T00:00:00Z",
+          modifiedAt: "2026-06-05T00:00:00Z",
+          authorId: 1,
+          authorName: "Aquila",
+          authorUsername: "aquila",
+          authorProfileImgUrl: "/avatar.png",
+          title: "접근성 연재 1편",
+          summary: "연재 요약 1",
+          summarySource: "MANUAL",
+          tags: ["a11y", "JVM"],
+          category: ["Backend"],
+          seriesName: "접근성 연재 시리즈",
+          seriesOrder: 1,
+          published: true,
+          listed: true,
+          likesCount: 2,
+          hitCount: 20,
+        },
+        {
+          id: 1702,
+          createdAt: "2026-06-03T00:00:00Z",
+          modifiedAt: "2026-06-06T00:00:00Z",
+          authorId: 1,
+          authorName: "Aquila",
+          authorUsername: "aquila",
+          authorProfileImgUrl: "/avatar.png",
+          title: "접근성 연재 2편",
+          summary: "연재 요약 2",
+          summarySource: "MANUAL",
+          tags: ["a11y"],
+          category: ["Backend"],
+          seriesName: "접근성 연재 시리즈",
+          seriesOrder: 2,
+          published: true,
+          listed: true,
+          likesCount: 4,
+          hitCount: 35,
+        },
+      ],
+      hasNext: false,
+      nextCursor: null,
+      pageable: {
+        pageNumber: 0,
+        pageSize: 30,
+        totalElements: 2,
+        totalPages: 1,
+      },
+    })
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/series")
+  await expect(page.getByRole("heading", { level: 1, name: "연재 시리즈" })).toBeVisible()
+  await expect(page.locator('[data-ui="series-archive-card"]')).toHaveCount(1)
+  await expectPrimaryLandmarks(page)
+  await expectNoHorizontalOverflow(page)
+  await expectLaunchGateAccessibility(page, testInfo, "series-archive-desktop")
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expectNoHorizontalOverflow(page)
+  await expectLaunchGateAccessibility(page, testInfo, "series-archive-phone")
+})

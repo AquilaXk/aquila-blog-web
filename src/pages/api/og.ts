@@ -3,6 +3,7 @@ import type { NextApiRequest, NextApiResponse } from "next"
 import { CONFIG } from "site.config"
 import {
   hasCachedOgCard,
+  hasInflightOgCard,
   OgRenderBusyError,
   renderOgCardPngBuffer,
 } from "src/libs/og/ogCardRenderer.server"
@@ -11,6 +12,7 @@ import {
   parseOgQueryParams,
   validateOgQueryAbuse,
 } from "src/libs/og/ogUrl"
+import { parseIpv6Words } from "src/libs/network/publicHostSafety"
 import { resolveTrustedClientIp } from "src/libs/server/backend"
 
 const OG_CACHE_CONTROL = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
@@ -25,11 +27,20 @@ type MissBucket = {
 
 const missRateBuckets = new Map<string, MissBucket>()
 
+const canonicalizeRateLimitKey = (rawIp: string): string => {
+  const trimmed = rawIp.trim()
+  if (!trimmed) return "anonymous"
+  if (!trimmed.includes(":")) return trimmed
+  const words = parseIpv6Words(trimmed)
+  if (!words) return trimmed.toLowerCase()
+  return Array.from(words, (w) => w.toString(16).padStart(4, "0")).join(":")
+}
+
 const resolveRateLimitClientKey = (req: NextApiRequest): string => {
   const clientIp = resolveTrustedClientIp(req)
-  if (clientIp) return clientIp
+  if (clientIp) return canonicalizeRateLimitKey(clientIp)
   const remote = req.socket?.remoteAddress?.trim()
-  return remote || "anonymous"
+  return canonicalizeRateLimitKey(remote || "")
 }
 
 const consumeMissRateBudget = (clientKey: string, now: number): { allowed: boolean; retryAfterSeconds: number } => {
@@ -93,7 +104,7 @@ export default async function handler(
   try {
     const params = parseOgQueryParams(req.query, CONFIG.blog.title || "AquilaLog")
 
-    if (!hasCachedOgCard(params)) {
+    if (!hasCachedOgCard(params) && !hasInflightOgCard(params)) {
       const clientKey = resolveRateLimitClientKey(req)
       const budget = consumeMissRateBudget(clientKey, Date.now())
       if (!budget.allowed) {

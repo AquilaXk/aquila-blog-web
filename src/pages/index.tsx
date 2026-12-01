@@ -18,6 +18,7 @@ import { FEED_EXPLORE_PAGE_SIZE } from "src/constants/feed"
 import { setAdminProfileCache } from "src/hooks/useAdminProfile"
 import { registerServerApiFetchMetrics } from "src/libs/server/apiFetchMetrics"
 import { useLanguage } from "src/libs/language"
+import { buildPostOgImagePath, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "src/libs/og/ogUrl"
 
 const HOME_ISR_REVALIDATE_SECONDS = 60
 const HOME_DEGRADED_REVALIDATE_SECONDS = 15
@@ -154,7 +155,10 @@ const FeedPage: NextPageWithLayout<FeedPageProps> = ({ initialAdminProfile, init
     "AquilaLog"
   const feedDescription = initialAdminProfile?.homeIntroDescription || CONFIG.blog.homeIntroDescription || CONFIG.blog.description
   const defaultOgImage = resolveMetadataImageUrl(
-    `/api/og?title=${encodeURIComponent(feedTitle)}&category=TECH+BLOG`,
+    buildPostOgImagePath({
+      title: feedTitle,
+      category: "TECH BLOG",
+    }),
     CONFIG.link
   )
 
@@ -165,8 +169,8 @@ const FeedPage: NextPageWithLayout<FeedPageProps> = ({ initialAdminProfile, init
     url: CONFIG.link,
     locale: language === "en" ? "en_US" : "ko_KR",
     image: defaultOgImage,
-    imageWidth: 1200,
-    imageHeight: 630,
+    imageWidth: OG_IMAGE_WIDTH,
+    imageHeight: OG_IMAGE_HEIGHT,
   }
 
   return (

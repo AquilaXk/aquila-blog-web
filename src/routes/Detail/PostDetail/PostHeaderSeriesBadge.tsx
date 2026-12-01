@@ -96,10 +96,9 @@ const SeriesRow = styled.div`
   }
 
   .headerSeriesKicker {
-    font-family: var(--aq-font-mono);
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     color: var(--aq-muted);
     flex-shrink: 0;
   }

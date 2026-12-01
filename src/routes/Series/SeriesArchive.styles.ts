@@ -29,11 +29,10 @@ export const SeriesArchiveShell = styled.div`
   }
 
   .seriesPageKicker {
-    font-family: var(--aq-font-mono);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     line-height: 1.2;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--aq-muted);
   }
@@ -64,7 +63,6 @@ export const SeriesArchiveShell = styled.div`
 
   .seriesPageCount {
     flex-shrink: 0;
-    font-family: var(--aq-font-mono);
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--aq-muted);
@@ -120,8 +118,7 @@ export const SeriesArchiveShell = styled.div`
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
-    font-family: var(--aq-font-mono);
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     line-height: 1.3;
     font-weight: 600;
     color: var(--aq-muted);
@@ -129,6 +126,9 @@ export const SeriesArchiveShell = styled.div`
   }
 
   .seriesCardIndex {
+    font-family: var(--aq-font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
     color: var(--aq-accent-link, var(--aq-accent));
     font-weight: 700;
   }

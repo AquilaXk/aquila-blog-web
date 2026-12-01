@@ -250,6 +250,22 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
   }
 }
 
+const toComparableCoverKey = (rawUrl: string | undefined): string => {
+  if (!rawUrl) return ""
+  const stripped = stripThumbnailFocusFromUrl(rawUrl).trim()
+  if (!stripped) return ""
+  if (stripped.startsWith("/post/api/v1/images/")) return stripped
+  try {
+    const parsed = new URL(stripped)
+    if (parsed.pathname.startsWith("/post/api/v1/images/")) {
+      return `${parsed.pathname}${parsed.search}`
+    }
+    return stripped
+  } catch {
+    return stripped
+  }
+}
+
 export const mapPostDetail = async (
   post: ApiPostWithContentDto & { thumbnail?: string | null },
   { allowTrustedContentHtml }: { allowTrustedContentHtml: boolean },
@@ -270,12 +286,8 @@ export const mapPostDetail = async (
     : await resolveTrustedContentHtml(post)
   const explicitThumbnail = pickPreferredImageUrl(post.thumbnail)
   const firstBodyImage = extractFirstPostContentImageUrl(postContent, trustedContentHtml?.html)
-  const normalizedExplicitPath = explicitThumbnail
-    ? stripThumbnailFocusFromUrl(explicitThumbnail).trim()
-    : ""
-  const normalizedFirstBodyPath = firstBodyImage
-    ? stripThumbnailFocusFromUrl(firstBodyImage).trim()
-    : ""
+  const normalizedExplicitPath = toComparableCoverKey(explicitThumbnail)
+  const normalizedFirstBodyPath = toComparableCoverKey(firstBodyImage)
   const isDuplicatedBodyImage = Boolean(
     normalizedExplicitPath &&
       normalizedFirstBodyPath &&

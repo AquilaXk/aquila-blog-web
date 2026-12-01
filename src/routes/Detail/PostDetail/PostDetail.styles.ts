@@ -53,7 +53,6 @@ export const StyledWrapper = styled.div`
 
   .detailHero {
     width: 100%;
-    max-width: 64rem;
     margin: 0 auto;
     padding: 0;
     box-sizing: border-box;
@@ -106,9 +105,9 @@ export const StyledWrapper = styled.div`
   @media (min-width: ${breakpoint.xl}px) {
     .detailLayout {
       grid-template-columns:
-        minmax(180px, 208px)
+        minmax(176px, 196px)
         minmax(0, var(--article-readable-width, 46.5rem))
-        minmax(196px, 224px);
+        minmax(188px, 212px);
       grid-template-rows: auto;
       justify-content: center;
       column-gap: 2.25rem;

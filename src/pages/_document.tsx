@@ -11,7 +11,7 @@ import React from "react"
 import { CONFIG } from "site.config"
 import createEmotionCache from "src/libs/emotion/createEmotionCache"
 import { isStandaloneSurfacePathname } from "src/libs/publicSurfaceUrl"
-import { parseLanguagePreference, type SiteLanguage } from "src/libs/language"
+import type { SiteLanguage } from "src/libs/language"
 import {
   AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT,
   AQUILA_SCHEME_BOOTSTRAP_SCRIPT,
@@ -41,14 +41,17 @@ class MyDocument extends Document<SurfaceAwareDocumentProps> {
     const originalRenderPage = ctx.renderPage
     const cache = createEmotionCache()
     const { extractCriticalToChunks } = createEmotionServer(cache)
-    const rawCookie = ctx.req?.headers?.cookie
-    const cookieHeader = Array.isArray(rawCookie) ? rawCookie.join("; ") : rawCookie
-    const ssrLanguage: SiteLanguage = parseLanguagePreference(cookieHeader) ?? "ko"
+    let ssrLanguage: SiteLanguage = "ko"
 
     ctx.renderPage = () =>
       originalRenderPage({
         enhanceApp: (App: any) =>
           function EnhanceApp(props) {
+            const pageProps = props?.pageProps as { initialLanguage?: unknown } | undefined
+            const pageInitialLanguage = pageProps?.initialLanguage
+            if (pageInitialLanguage === "en" || pageInitialLanguage === "ko") {
+              ssrLanguage = pageInitialLanguage
+            }
             return <App emotionCache={cache} {...props} />
           },
       })

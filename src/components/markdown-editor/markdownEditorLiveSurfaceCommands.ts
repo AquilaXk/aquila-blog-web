@@ -174,7 +174,7 @@ export const liveSurfaceTheme = EditorView.theme({
     display: "flex",
     alignItems: "center",
     gap: "10px",
-    fontWeight: "650",
+    fontWeight: "600",
     cursor: "pointer",
     userSelect: "none",
   },
@@ -191,7 +191,7 @@ export const liveSurfaceTheme = EditorView.theme({
   },
   ".cm-live-callout-title": {
     color: "var(--callout-title)",
-    fontWeight: "660",
+    fontWeight: "600",
     fontSize: "0.96em",
     letterSpacing: "-0.01em",
   },

@@ -436,24 +436,31 @@ test.describe("core smoke detail layout", () => {
   expect(tocDensityMetrics.maxRowHeight).toBeLessThanOrEqual(38)
   expect(tocDensityMetrics.rowFontSize).toBeLessThanOrEqual(13.5)
 
-  // 1440px 데스크톱 3열 배치 검증: [좌측 메타 | 중앙 본문 <= 760px | 우측 스티키 TOC]
+  // 1440px 데스크톱 3열 배치 검증: [좌측 메타 | 중앙 744px 본문 | 우측 스티키 TOC] 및 히어로 구분선 정렬
   const threeColGeometry = await page.evaluate(() => {
+    const hero = document.querySelector<HTMLElement>(".detailHero")?.getBoundingClientRect()
     const sidebar = document.querySelector<HTMLElement>(".postSidebar")?.getBoundingClientRect()
     const article = document.querySelector<HTMLElement>("article")?.getBoundingClientRect()
     const tocRail = document.querySelector<HTMLElement>(".detailTocRail")?.getBoundingClientRect()
-    if (!sidebar || !article || !tocRail) return null
+    if (!hero || !sidebar || !article || !tocRail) return null
     return {
+      heroLeft: Math.round(hero.left),
+      heroRight: Math.round(hero.right),
       sidebarX: Math.round(sidebar.left),
       articleX: Math.round(article.left),
       articleWidth: Math.round(article.width),
       tocX: Math.round(tocRail.left),
+      tocRight: Math.round(tocRail.right),
     }
   })
   expect(threeColGeometry).not.toBeNull()
   if (threeColGeometry) {
     expect(threeColGeometry.sidebarX).toBeLessThan(threeColGeometry.articleX)
     expect(threeColGeometry.articleX).toBeLessThan(threeColGeometry.tocX)
-    expect(threeColGeometry.articleWidth).toBeLessThanOrEqual(760)
+    expect(threeColGeometry.articleWidth).toBeGreaterThanOrEqual(740)
+    expect(threeColGeometry.articleWidth).toBeLessThanOrEqual(748)
+    expect(Math.abs(threeColGeometry.heroLeft - threeColGeometry.sidebarX)).toBeLessThanOrEqual(8)
+    expect(Math.abs(threeColGeometry.heroRight - threeColGeometry.tocRight)).toBeLessThanOrEqual(8)
   }
 
   await expect(page.locator("article h2", { hasText: "자동 표시 섹션 28" })).toHaveCount(1)

@@ -45,11 +45,16 @@ export const getServerSideProps: GetServerSideProps = withSsrMetrics("public", a
       ? "published"
       : "unavailable"
 
+  const rawCookie = req.headers.cookie
+  const cookieHeader = Array.isArray(rawCookie) ? rawCookie.join("; ") : rawCookie
+  const initialLanguage = parseLanguagePreference(cookieHeader) ?? undefined
+
   res.setHeader(
     "Cache-Control",
     resolvePublicAdminProfileCacheControl({
       debugSsr,
       hasAuthCookie,
+      hasNonDefaultLanguage: initialLanguage === "en",
       source: initialAdminProfileSource,
     })
   )
@@ -65,8 +70,6 @@ export const getServerSideProps: GetServerSideProps = withSsrMetrics("public", a
       description: hasAuthCookie ? "member" : "public",
     },
   ])
-
-  const initialLanguage = parseLanguagePreference(req.headers.cookie) ?? undefined
 
   return {
     props: {

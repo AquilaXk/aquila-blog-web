@@ -147,9 +147,10 @@ export const buildOgCardSvg = (
 
   return [
     `<svg width="${OG_IMAGE_WIDTH}" height="${OG_IMAGE_HEIGHT}" viewBox="0 0 ${OG_IMAGE_WIDTH} ${OG_IMAGE_HEIGHT}" xmlns="http://www.w3.org/2000/svg">`,
+    `<defs><clipPath id="og-card-clip"><rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="4" ry="4"/></clipPath></defs>`,
     `<rect width="${OG_IMAGE_WIDTH}" height="${OG_IMAGE_HEIGHT}" fill="${editorial.pageBackgroundColor}"/>`,
     `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="4" ry="4" fill="${editorial.readableSurface}" stroke="${editorial.border}" stroke-width="1"/>`,
-    `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="3" fill="${editorial.accent}"/>`,
+    `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="3" fill="${editorial.accent}" clip-path="url(#og-card-clip)"/>`,
     `<rect x="${contentLeft}" y="109" width="8" height="8" rx="2" fill="${editorial.accent}"/>`,
     kickerPath ? `<path d="${kickerPath}" fill="${palette.accentLink}"/>` : "",
     `<line x1="${contentLeft}" y1="146" x2="${contentRight}" y2="146" stroke="${editorial.border}" stroke-width="1"/>`,
@@ -181,6 +182,9 @@ export const hasCachedOgCard = (params: OgCardQueryParams): boolean => {
   const key = getCacheKey(params)
   return protectedLruCache.has(key) || probationLruCache.has(key)
 }
+
+export const hasInflightOgCard = (params: OgCardQueryParams): boolean =>
+  inflightPngRenders.has(getCacheKey(params))
 
 export const resetOgCardCacheForTest = (): void => {
   protectedLruCache.clear()

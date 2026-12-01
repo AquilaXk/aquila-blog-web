@@ -115,14 +115,39 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
 
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR")
 
-    // 영문 전환 후 새로고침 시 data-aquila-lang-pending이 남지 않고 en-US / og:locale=en_US로 정착한다
+    // 영문 전환 후 새로고침 시 head 부트스트랩 스크립트가 body 페인트 전 data-aquila-lang-pending을 걸었다가
+    // 하이드레이션 직후 해제하며 en-US / og:locale=en_US로 정착한다
     await page.getByRole("button", { name: "Switch to English" }).click()
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_US")
+    await page.addInitScript(() => {
+      const win = window as Window & { __langBootstrapLog?: Array<{ op: string; value: string | null }> }
+      win.__langBootstrapLog = []
+      const origSet = Element.prototype.setAttribute
+      const origRemove = Element.prototype.removeAttribute
+      Element.prototype.setAttribute = function (name: string, value: string) {
+        if (name === "data-aquila-lang-pending") {
+          win.__langBootstrapLog?.push({ op: "set", value })
+        }
+        return origSet.apply(this, [name, value])
+      }
+      Element.prototype.removeAttribute = function (name: string) {
+        if (name === "data-aquila-lang-pending") {
+          win.__langBootstrapLog?.push({ op: "remove", value: null })
+        }
+        return origRemove.apply(this, [name])
+      }
+    })
     await page.reload()
     await expect(page.getByRole("heading", { level: 1, name: "Recent Posts" })).toBeVisible()
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US")
+    await expect(page.locator("html")).toHaveAttribute("data-ssr-lang", "ko")
     await expect(page.locator("html")).not.toHaveAttribute("data-aquila-lang-pending")
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_US")
+    const bootstrapLog = await page.evaluate(
+      () => (window as Window & { __langBootstrapLog?: Array<{ op: string; value: string | null }> }).__langBootstrapLog ?? []
+    )
+    expect(bootstrapLog[0]).toEqual({ op: "set", value: "en" })
+    expect(bootstrapLog.some((entry) => entry.op === "remove")).toBe(true)
   })
 
   test("공개 /series 아카이브 페이지가 연재 순서대로 묶어 렌더링되고 모바일에서도 overflow가 없다", async ({ page }) => {
@@ -148,6 +173,67 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
       clientWidth: document.documentElement.clientWidth,
     }))
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1)
+
+    // 클라이언트 페치(/series shell) 완료 후에도 URL 해시 대상 시리즈 카드로 자동 스크롤된다
+    await page.setViewportSize({ width: 1440, height: 700 })
+    const multiSeriesPosts = Array.from({ length: 10 }, (_, idx) =>
+      createExplorePost({
+        id: 9700 + idx,
+        title: `연재 글 ${idx + 1}`,
+        summary: `요약 ${idx + 1}`,
+        tags: ["Backend"],
+        category: ["Backend"],
+        seriesName:
+          idx < 2
+            ? "최신 시리즈 A"
+            : idx < 4
+              ? "시리즈 B"
+              : idx < 6
+                ? "시리즈 C"
+                : idx < 8
+                  ? "시리즈 D"
+                  : "목표 시리즈 & 해시",
+        seriesOrder: (idx % 2) + 1,
+        createdAt: `2026-06-${String(20 - idx).padStart(2, "0")}T00:00:00Z`,
+        modifiedAt: `2026-06-${String(20 - idx).padStart(2, "0")}T00:00:00Z`,
+      })
+    )
+    await page.unroute("**/post/api/v1/posts/feed**")
+    await page.route("**/post/api/v1/posts/feed**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          content: multiSeriesPosts,
+          pageSize: 30,
+          hasNext: false,
+          nextCursor: null,
+          pageable: { pageNumber: 0, pageSize: 30, totalElements: multiSeriesPosts.length, totalPages: 1 },
+        }),
+      })
+    })
+    const targetAnchor = encodeURIComponent("목표 시리즈 & 해시")
+    await page.goto("about:blank")
+    await page.goto(`/series#${targetAnchor}`)
+    await expect(page.locator('[data-ui="series-archive-card"]')).toHaveCount(5)
+    await expect
+      .poll(async () =>
+        page.evaluate((id) => {
+          const el = document.getElementById(id)
+          if (!el) return -1
+          return Math.round(window.scrollY)
+        }, targetAnchor)
+      )
+      .toBeGreaterThan(200)
+    const anchorPos = await page.evaluate((id) => {
+      const el = document.getElementById(id)
+      return {
+        scrollY: Math.round(window.scrollY),
+        top: el ? Math.round(el.getBoundingClientRect().top) : 9999,
+      }
+    }, targetAnchor)
+    expect(anchorPos.scrollY).toBeGreaterThan(200)
+    expect(anchorPos.top).toBeLessThan(700)
   })
 
   test("포스트 상세는 전용 커버 설정 시 16:9 썸네일과 상단 시리즈 배지를 노출하고, 커버 미설정 시 숨긴다", async ({ page }) => {

@@ -21,13 +21,17 @@ const TRANSIENT_PROFILE_CACHE_CONTROL = "private, no-store"
 export const resolvePublicAdminProfileCacheControl = ({
   debugSsr,
   hasAuthCookie,
+  hasNonDefaultLanguage = false,
   source,
 }: {
   debugSsr: boolean
   hasAuthCookie: boolean
+  hasNonDefaultLanguage?: boolean
   source: PublicAdminProfileSource
 }) => {
-  if (debugSsr || hasAuthCookie || source !== "published") return TRANSIENT_PROFILE_CACHE_CONTROL
+  if (debugSsr || hasAuthCookie || hasNonDefaultLanguage || source !== "published") {
+    return TRANSIENT_PROFILE_CACHE_CONTROL
+  }
   return PUBLISHED_PROFILE_CACHE_CONTROL
 }
 

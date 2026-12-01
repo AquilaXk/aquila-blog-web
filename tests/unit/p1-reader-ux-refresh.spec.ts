@@ -21,6 +21,7 @@ import {
 } from "src/libs/og/ogUrl"
 import { buildContentSecurityPolicy } from "src/libs/security/contentSecurityPolicy"
 import { AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT } from "src/libs/security/documentInlineScripts"
+import { resolvePublicAdminProfileCacheControl } from "src/libs/server/adminProfile"
 import ogHandler, { resetOgRateLimiterForTest } from "src/pages/api/og"
 import { RIGHT_RAIL_HYBRID_MIN_VIEWPORT_PX } from "src/routes/Detail/PostDetail/PostDetailRailModel"
 import { resolveHomeHeroDescription } from "src/routes/Feed/FeedExplorerHero"
@@ -244,6 +245,16 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     )
     expect(withDuplicatedBodyImage.hasExplicitThumbnail).toBe(false)
 
+    const withOriginPrefixedDuplicatedImage = await mapPostDetail(
+      {
+        ...baseDto,
+        content: "본문\n\n![diagram](/post/api/v1/images/diagram.webp)",
+        thumbnail: "https://api.aquilaxk.site/post/api/v1/images/diagram.webp#focusX=50&focusY=50",
+      },
+      { allowTrustedContentHtml: false }
+    )
+    expect(withOriginPrefixedDuplicatedImage.hasExplicitThumbnail).toBe(false)
+
     const thumbSource = readFileSync(
       path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostHeaderThumbnail.tsx"),
       "utf8"
@@ -346,7 +357,7 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     const pretendardHits: string[] = []
     const nonStandardWeightHits: string[] = []
     const nonStandardWeightPattern =
-      /font-weight\s*:\s*(?:450|550|560|580|650|660|680|720|740|750|760|780|850)\b/
+      /(?:font-weight|fontWeight)[^;\n]*\b(?:450|520|540|550|560|580|620|640|650|660|680|720|740|750|760|780|820|850)\b/
 
     for (const file of files) {
       const content = readFileSync(file, "utf8")
@@ -412,6 +423,38 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(csp).toContain(expectedHash)
     const scriptDirective = csp.split(";").find((part) => part.trim().startsWith("script-src ")) ?? ""
     expect(scriptDirective).not.toContain("'unsafe-inline'")
+
+    // Non-default language SSR responses must never emit public s-maxage Cache-Control (CDN cache poisoning prevention)
+    expect(
+      resolvePublicAdminProfileCacheControl({
+        debugSsr: false,
+        hasAuthCookie: false,
+        hasNonDefaultLanguage: true,
+        source: "published",
+      })
+    ).toBe("private, no-store")
+    expect(
+      resolvePublicAdminProfileCacheControl({
+        debugSsr: false,
+        hasAuthCookie: false,
+        hasNonDefaultLanguage: false,
+        source: "published",
+      })
+    ).toContain("public,")
+
+    const seriesPageSource = readFileSync(
+      path.resolve(__dirname, "../../src/pages/series.tsx"),
+      "utf8"
+    )
+    expect(seriesPageSource).toContain('initialLanguage !== "en"')
+
+    // _document.tsx must derive data-ssr-lang from actual pageProps.initialLanguage, not raw request cookie
+    const documentSource = readFileSync(
+      path.resolve(__dirname, "../../src/pages/_document.tsx"),
+      "utf8"
+    )
+    expect(documentSource).toContain("pageProps?.initialLanguage")
+    expect(documentSource).not.toContain("ctx.req?.headers?.cookie")
   })
 
   test("8. /api/og enforces editorial 1px hairline SVG, query abuse rejection, SLRU scan resistance, and per-IP miss rate limit", async () => {
@@ -425,6 +468,7 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     })
     expect(svg).toContain('stroke-width="1"')
     expect(svg).toContain('height="3"')
+    expect(svg).toContain('<clipPath id="og-card-clip">')
     expect(svg).not.toContain('stroke-width="3"')
 
     // Query abuse validation
@@ -531,6 +575,119 @@ test.describe("P1 reader UX refresh unit regressions", () => {
       )
       expect(getState().statusCode).toBe(200)
       expect(getState().headers.get("content-type")).toBe("image/png")
+    }
+
+    // IPv6 canonicalization: alternate textual representations of the same IPv6 share one miss budget
+    resetOgCardCacheForTest()
+    resetOgRateLimiterForTest()
+    const ipv6Forms = [
+      "2001:db8::1",
+      "2001:DB8::1",
+      "2001:0db8:0000:0000:0000:0000:0000:0001",
+    ]
+    for (let i = 0; i < 12; i += 1) {
+      const { res, getState } = createMockRes()
+      await ogHandler(
+        {
+          method: "GET",
+          url: `/api/og?title=Ipv6Miss${i}`,
+          query: { title: `Ipv6Miss${i}` },
+          headers: {},
+          socket: { remoteAddress: ipv6Forms[i % ipv6Forms.length] },
+        } as unknown as NextApiRequest,
+        res
+      )
+      expect(getState().statusCode).toBe(200)
+    }
+    {
+      const { res, getState } = createMockRes()
+      await ogHandler(
+        {
+          method: "GET",
+          url: "/api/og?title=Ipv6MissOverBudget",
+          query: { title: "Ipv6MissOverBudget" },
+          headers: {},
+          socket: { remoteAddress: "2001:db8:0:0:0:0:0:1" },
+        } as unknown as NextApiRequest,
+        res
+      )
+      expect(getState().statusCode).toBe(429)
+    }
+
+    // Concurrency cap: >4 concurrent uncached renders shed excess load with 503 + Retry-After: 5
+    resetOgCardCacheForTest()
+    resetOgRateLimiterForTest()
+    const concurrentRuns = await Promise.all(
+      Array.from({ length: 8 }, (_, idx) => {
+        const mock = createMockRes()
+        return ogHandler(
+          {
+            method: "GET",
+            url: `/api/og?title=ConcurrentBurst${idx}`,
+            query: { title: `ConcurrentBurst${idx}` },
+            headers: {},
+            socket: { remoteAddress: `203.0.113.${100 + idx}` },
+          } as unknown as NextApiRequest,
+          mock.res
+        ).then(() => mock.getState())
+      })
+    )
+    const okCount = concurrentRuns.filter((state) => state.statusCode === 200).length
+    const busyStates = concurrentRuns.filter((state) => state.statusCode === 503)
+    expect(okCount).toBe(4)
+    expect(busyStates).toHaveLength(4)
+    for (const state of busyStates) {
+      expect(state.headers.get("retry-after")).toBe("5")
+      expect(state.headers.get("cache-control")).toBe("no-store")
+    }
+
+    // Inflight coalescing: 4 concurrent requests for the SAME uncached key consume only 1 miss budget token
+    resetOgCardCacheForTest()
+    resetOgRateLimiterForTest()
+    const coalescedRuns = await Promise.all(
+      Array.from({ length: 4 }, () => {
+        const mock = createMockRes()
+        return ogHandler(
+          {
+            method: "GET",
+            url: "/api/og?title=CoalescedCard",
+            query: { title: "CoalescedCard" },
+            headers: {},
+            socket: { remoteAddress: "203.0.113.200" },
+          } as unknown as NextApiRequest,
+          mock.res
+        ).then(() => mock.getState())
+      })
+    )
+    expect(coalescedRuns.every((state) => state.statusCode === 200)).toBe(true)
+    // Remaining budget should still allow 11 more unique misses (total 12), blocking only the 13th
+    for (let i = 0; i < 11; i += 1) {
+      const { res, getState } = createMockRes()
+      await ogHandler(
+        {
+          method: "GET",
+          url: `/api/og?title=PostCoalesce${i}`,
+          query: { title: `PostCoalesce${i}` },
+          headers: {},
+          socket: { remoteAddress: "203.0.113.200" },
+        } as unknown as NextApiRequest,
+        res
+      )
+      expect(getState().statusCode).toBe(200)
+    }
+    {
+      const { res, getState } = createMockRes()
+      await ogHandler(
+        {
+          method: "GET",
+          url: "/api/og?title=PostCoalesceOver",
+          query: { title: "PostCoalesceOver" },
+          headers: {},
+          socket: { remoteAddress: "203.0.113.200" },
+        } as unknown as NextApiRequest,
+        res
+      )
+      expect(getState().statusCode).toBe(429)
     }
 
     resetOgCardCacheForTest()

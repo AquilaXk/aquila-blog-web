@@ -39,10 +39,9 @@ const SeriesHeader = styled.div`
   .seriesKicker {
     display: block;
     color: var(--aq-muted);
-    font-family: var(--aq-font-mono);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
   }
 

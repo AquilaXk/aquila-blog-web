@@ -71,7 +71,7 @@ export const getServerSideProps: GetServerSideProps = withSsrMetrics(
       })(),
     ])
 
-    if (seriesSnapshot.status === "ready" && !hasAuthCookie) {
+    if (seriesSnapshot.status === "ready" && !hasAuthCookie && initialLanguage !== "en") {
       res.setHeader(
         "Cache-Control",
         "public, s-maxage=120, stale-while-revalidate=600, stale-if-error=3600"

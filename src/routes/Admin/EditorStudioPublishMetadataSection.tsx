@@ -97,7 +97,7 @@ const ScheduleChoiceButton = styled.button<{ $active: boolean }>`
   background: ${({ $active }) => ($active ? adminSurfaceMuted : adminSurface)};
   color: ${adminTextPrimary};
   font-size: 0.78rem;
-  font-weight: ${({ $active }) => ($active ? 650 : 500)};
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
   cursor: pointer;
 
   &:disabled {
