@@ -27,8 +27,8 @@ import {
 } from "../../src/libs/markdown/renderingSegmentModel"
 import { buildInitialTocFromMarkdown } from "../../src/routes/Detail/PostDetail/PostDetailTocModel"
 
-test.describe("Wave 3 — Issue #261: Obsidian UX Parity & Bit-Level Optimizations", () => {
-  test("AC-1: calloutRegistry resolves full Obsidian callout alias taxonomy", () => {
+test.describe("Wave 3 — Issue #261: Live Editor UX Parity & Bit-Level Optimizations", () => {
+  test("AC-1: calloutRegistry resolves full extended callout alias taxonomy", () => {
     expect(resolveCalloutBlockquote("abstract")?.kind).toBe("summary")
     expect(resolveCalloutBlockquote("tldr")?.kind).toBe("summary")
     expect(resolveCalloutBlockquote("important")?.kind).toBe("summary")
@@ -169,9 +169,9 @@ test.describe("Wave 3 — Issue #261: Obsidian UX Parity & Bit-Level Optimizatio
     ).toBeNull()
 
     // 3. Pressing ( when selection is immediately inside [selected] converts to [selected]()
-    const bracketedSource = "Read [Obsidian Guide] now"
-    const selStart = bracketedSource.indexOf("Obsidian Guide")
-    const selEnd = selStart + "Obsidian Guide".length
+    const bracketedSource = "Read [Markdown Guide] now"
+    const selStart = bracketedSource.indexOf("Markdown Guide")
+    const selEnd = selStart + "Markdown Guide".length
     const linkPlan = planMarkdownEditorAutoPairInsert(
       bracketedSource,
       selStart,
@@ -195,7 +195,7 @@ test.describe("Wave 3 — Issue #261: Obsidian UX Parity & Bit-Level Optimizatio
       bracketedSource.slice(0, linkPlan.mutation.rangeStart) +
       linkPlan.mutation.replacement +
       bracketedSource.slice(linkPlan.mutation.rangeEnd)
-    expect(updatedText).toBe("Read [Obsidian Guide]() now")
+    expect(updatedText).toBe("Read [Markdown Guide]() now")
   })
 
   test("AC-2: MarkdownCalloutWidget tracks foldState equality and FencedCode carries codeLanguage", () => {

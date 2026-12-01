@@ -28,7 +28,7 @@ export const LIVE_CODE_HEADER_STYLES = `
     border: 1px solid ${EDITOR_SYNTAX_COLORS.codeLangBadgeBorder};
     background: ${EDITOR_SYNTAX_COLORS.codeLangBadgeSurface};
     color: ${EDITOR_SYNTAX_COLORS.codeLangBadgeText};
-    font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font: 600 11px/1.2 var(--aq-font-mono);
     cursor: pointer;
   }
   .cm-live-code-lang-select:focus-visible,

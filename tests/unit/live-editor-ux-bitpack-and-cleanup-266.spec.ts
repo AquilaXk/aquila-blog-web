@@ -26,7 +26,7 @@ import { createPublicDesignTokens } from "../../src/styles/theme"
 const repoRoot = resolve(__dirname, "../..")
 const readRepoFile = (relPath: string) => readFileSync(resolve(repoRoot, relPath), "utf8")
 
-test.describe("Issue #266: Obsidian UX, Bit-Level Optimizations & Slop Removal", () => {
+test.describe("Issue #266: Live Editor UX, Bit-Level Optimizations & Cleanup", () => {
   test("1. Reading Typography: light-only inline code tokens and tightened PostHeader letter-spacing", () => {
     const lightTokens = createPublicDesignTokens("light")
     const darkTokens = createPublicDesignTokens("dark")
@@ -46,7 +46,7 @@ test.describe("Issue #266: Obsidian UX, Bit-Level Optimizations & Slop Removal",
     expect(surfacePartsSrc).not.toContain("letter-spacing: -0.045em;")
   })
 
-  test("2. Obsidian Slash Commands & Zen Mode keyboard shortcut / inline properties fold", () => {
+  test("2. Live Editor Slash Commands & Zen Mode keyboard shortcut / inline properties fold", () => {
     const ids = SLASH_COMMAND_SPECS.map((spec) => spec.id)
     expect(ids).toEqual(
       expect.arrayContaining(["callout-info", "toggle", "math", "mermaid", "bookmark"])

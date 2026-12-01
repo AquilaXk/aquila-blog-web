@@ -14,7 +14,7 @@ test.describe("admin posts workspace link contract", () => {
     expect(source).not.toContain("const WorkspaceRail = styled(AdminStickyRail)`")
   })
 
-  test("관리자 글 목록은 Ghost + shadcn DataTable 행 에디터 진입 계약을 유지한다", () => {
+  test("관리자 글 목록은 DataTable 행 에디터 진입 계약을 유지한다", () => {
     const listSource = readFileSync(path.resolve(__dirname, "../src/routes/Admin/AdminPostsWorkspaceList.tsx"), "utf8")
     const listStyleSource = readFileSync(path.resolve(__dirname, "../src/routes/Admin/AdminPostsWorkspaceList.styles.ts"), "utf8")
     const modelSource = readFileSync(path.resolve(__dirname, "../src/routes/Admin/AdminPostsWorkspaceModel.ts"), "utf8")

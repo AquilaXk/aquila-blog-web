@@ -20,6 +20,8 @@ export const Global = () => {
           --article-readable-width: 46.5rem;
           --app-header-height: 65px;
           --aq-font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+          --aq-font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+          --font-mono: var(--aq-font-mono);
           --editor-split-readable-width: 42rem;
           --aq-page-bg: ${lightDesign.pageBackgroundColor};
           --aq-page-bg-image: ${lightDesign.pageBackgroundImage};
@@ -61,7 +63,7 @@ export const Global = () => {
         }
 
         code, pre, kbd, samp {
-          font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+          font-family: var(--aq-font-mono);
         }
 
         @media (max-width: 820px) {

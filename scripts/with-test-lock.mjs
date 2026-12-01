@@ -130,12 +130,12 @@ if (!Number.isFinite(pollMs) || pollMs <= 0) {
 
 const command = argv.slice(commandIndex)
 const safeResource = sanitizeSegment(resource)
-const threadToken = sanitizeSegment(process.env.CODEX_THREAD_ID || `pid-${process.pid}`)
+const threadToken = sanitizeSegment(process.env.AQUILA_TEST_THREAD_ID || `pid-${process.pid}`)
 const runLabel = label || command[0]
 const lockRoot = path.join(os.tmpdir(), "aquila-blog-test-locks", sanitizeSegment(repoRoot))
 const lockDir = path.join(lockRoot, `${safeResource}.lock`)
 const ownerPath = path.join(lockDir, "owner.json")
-const inheritedLock = (process.env.CODEX_SHARED_TEST_LOCK_RESOURCE || "").trim()
+const inheritedLock = (process.env.AQUILA_SHARED_TEST_LOCK_RESOURCE || "").trim()
 const reentrant = inheritedLock === safeResource
 
 const ownerInfo = {
@@ -168,7 +168,7 @@ const runCommand = () =>
       stdio: "inherit",
       env: {
         ...process.env,
-        CODEX_SHARED_TEST_LOCK_RESOURCE: safeResource,
+        AQUILA_SHARED_TEST_LOCK_RESOURCE: safeResource,
       },
     })
 

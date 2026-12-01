@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import type { GetServerSidePropsContext } from "next"
+import { CONFIG } from "../site.config"
 import summaryFixtures from "../contracts/platform/summary-fixtures.json"
 import type { ExplorePostsPage } from "../src/apis/backend/posts"
 import { createFeedServerSideProps } from "../src/pages/feed"
@@ -207,6 +208,34 @@ test.describe("RSS feed contract", () => {
       expect(chunks.join("")).not.toContain("<rss")
     } finally {
       console.error = originalError
+    }
+  })
+
+  test("feed route returns 404 without calling backend on company and product hosts", async () => {
+    const companyHost = CONFIG.surfaces.company.url.replace(/^https?:\/\//, "")
+    const productHost = CONFIG.surfaces.product.url.replace(/^https?:\/\//, "")
+
+    for (const host of [companyHost, productHost, `${companyHost.toUpperCase()}, proxy.internal`]) {
+      let loaderCalled = false
+      const getServerSideProps = createFeedServerSideProps(async () => {
+        loaderCalled = true
+        return { posts: [], totalCount: 0, pageNumber: 1, pageSize: 50, hasMore: false }
+      })
+      const res = {
+        statusCode: 0,
+        setHeader: () => undefined,
+        write: () => undefined,
+        end: () => undefined,
+      }
+
+      const result = await getServerSideProps({
+        req: { headers: { host } },
+        res,
+      } as unknown as GetServerSidePropsContext)
+
+      expect(result).toEqual({ notFound: true })
+      expect(loaderCalled).toBe(false)
+      expect(res.statusCode).toBe(0)
     }
   })
 })

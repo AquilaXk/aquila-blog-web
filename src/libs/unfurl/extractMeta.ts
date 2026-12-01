@@ -340,7 +340,6 @@ export const inferLinkProvider = (url: string) => {
     if (hostMatches(host, "codepen.io")) return "CodePen"
     if (hostMatches(host, "codesandbox.io")) return "CodeSandbox"
     if (hostMatches(host, "github.com")) return "GitHub"
-    if (hostMatches(host, "medium.com")) return "Medium"
 
     return humanizeHost(parsedUrl.hostname)
   } catch {

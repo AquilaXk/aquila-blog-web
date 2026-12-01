@@ -48,7 +48,7 @@ test("production rejects missing secret, non-HTTPS URLs, and non-positive proxy 
 
 // `production-build`는 독립적인 env 표면이 아니라 `production`을 그대로 복사해 대부분의 키를
 // `required: false`로 낮춘 **완화 사본**이었다. 그 완화가 뜻하는 것("이 키들은 빌드가 아니라
-// 런타임에 provider가 채운다")은 Vercel 빌드에서만 성립하고, 홈서버 이미지 빌드에서는 성립하지
+// 런타임에 provider가 채운다")은 외부 호스팅 플랫폼 빌드에서만 성립하고, 홈서버 이미지 빌드에서는 성립하지
 // 않는다(#1542). 두 벌 중 약한 쪽이 남아 있으면 나중에 그쪽이 선택돼도 게이트가 통과한다.
 // 홈서버 빌드 인자 표면은 아래 container-build 계약이 계속 검증한다.
 test("only the container build target validates a production build", async () => {

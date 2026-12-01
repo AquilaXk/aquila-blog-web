@@ -199,7 +199,7 @@ export const markdownRendererRootTableToggleStyles = (theme: Theme) => css`
     text-wrap: balance;
     background: ${tableChrome.headerBackground};
     color: ${theme.colors.gray10};
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-family: var(--aq-font-mono);
     font-size: 11px;
     font-weight: 750;
     line-height: 1.4;

@@ -47,13 +47,15 @@ const Footer: React.FC<Props> = ({ className }) => {
               </svg>
             </a>
           ) : null}
-          <Link href="/feed" aria-label={t("rssFeedLink")} className="socialLink">
+          {/* /feed writes raw RSS XML directly to res; use full document navigation instead of Next SPA routing. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/feed" aria-label={t("rssFeedLink")} className="socialLink">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
               <path d="M4 11a9 9 0 0 1 9 9" />
               <path d="M4 4a16 16 0 0 1 16 16" />
               <circle cx="5" cy="19" r="1" />
             </svg>
-          </Link>
+          </a>
         </div>
         <div className="metaRow">
           <span>{CONFIG.profile.name}</span>

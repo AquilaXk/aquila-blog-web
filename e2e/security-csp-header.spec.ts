@@ -96,7 +96,6 @@ test.describe("frontend security headers", () => {
         "data:",
         "blob:",
         "https://*.aquilaxk.site",
-        "https://www.notion.so",
         "https://avatars.githubusercontent.com",
       ]),
     )

@@ -173,8 +173,7 @@ export const markdownContentTypography = (selector: string, theme: ThemeLike) =>
     letter-spacing: -0.01em;
     font-size: ${articleTypographyScale.codeFontSize};
     line-height: ${articleTypographyScale.codeLineHeight};
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-      "Courier New", monospace;
+    font-family: var(--aq-font-mono);
   }
 
   @media (max-width: 768px) {

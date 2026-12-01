@@ -91,7 +91,7 @@ test.describe("frontend legacy boundary", () => {
     expect(frontPathExists("src/routes/LegalPolicy/OptionalTrackingConsentSettings.tsx")).toBe(false)
   })
 
-  test("retired public tracking and Vercel fallback owners are absent", () => {
+  test("retired public tracking and legacy hosting fallback owners are absent", () => {
     const packageJson = readFrontText("package.json")
     const sourceFiles = [
       "site.config.js",

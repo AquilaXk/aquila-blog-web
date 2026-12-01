@@ -109,11 +109,11 @@ const GutterHandleButtonBase = styled.button<{ $top: number; $left: number; $dim
 `
 
 const GutterPlusButton = styled(GutterHandleButtonBase)`
-  font: 600 15px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 600 15px/1 var(--aq-font-mono);
 `
 
 const GutterDragMenuButton = styled(GutterHandleButtonBase)`
-  font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: -1px;
+  font: 700 11px/1 var(--aq-font-mono); letter-spacing: -1px;
   cursor: grab; touch-action: none; user-select: none;
   &[data-dragging="true"] { cursor: grabbing; opacity: 1; }
 `

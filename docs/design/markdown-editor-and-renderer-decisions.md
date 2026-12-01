@@ -52,7 +52,7 @@
 
 ## 5. CodeMirror 6 인라인 래퍼 마크 보존과 컨테이너 마크 슬라이싱
 
-**문제 배경.** Obsidian Live Preview 스타일의 CodeMirror 6 표면에서 `==$x^{2}$==`나 `{{color:blue|$x^{2}$}}`처럼 인라인 하이라이트·색상 내부에 전체가 수식 위젯(`Decoration.replace`)으로 치환될 때, 동일한 `[contentFrom, contentTo]` 범위를 가진 `Decoration.mark`를 충돌로 간주해 제거하면 배경 하이라이트와 색상이 사라졌다. 반대로 인용구(`> `)나 리스트(`- `) 내부에 다중 행 수식 블록 위젯이 들어갈 때 `cm-live-quote`/`cm-live-list` 마크 전체를 버리면 위젯 앞뒤 줄의 인용구 보더와 리스트 들여쓰기 스타일이 소실되었다.
+**문제 배경.** 라이브 프리뷰 스타일의 CodeMirror 6 표면에서 `==$x^{2}$==`나 `{{color:blue|$x^{2}$}}`처럼 인라인 하이라이트·색상 내부에 전체가 수식 위젯(`Decoration.replace`)으로 치환될 때, 동일한 `[contentFrom, contentTo]` 범위를 가진 `Decoration.mark`를 충돌로 간주해 제거하면 배경 하이라이트와 색상이 사라졌다. 반대로 인용구(`> `)나 리스트(`- `) 내부에 다중 행 수식 블록 위젯이 들어갈 때 `cm-live-quote`/`cm-live-list` 마크 전체를 버리면 위젯 앞뒤 줄의 인용구 보더와 리스트 들여쓰기 스타일이 소실되었다.
 
 **실무 사례 및 대안 비교.**
 
@@ -65,7 +65,7 @@
 
 **문제 배경.** 순수 TypeScript 파서·모델·단위 테스트만 수정하는 반복 라운드마다 로컬에서 전체 Next.js 프로덕션 빌드(`yarn build`), 번들 예산 측정(`yarn check:bundle-size`), 전체 브라우저 E2E 스위트를 매번 재실행하면 피드백 루프가 수십 분씩 지연되고 시스템 부하가 누적된다.
 
-**최종 결정과 트레이드오프.** `docs/AGENT-CONTEXT.md`의 최소 결정론적 검증 원칙에 따라 로컬에서는 변경된 계약을 직접 증명하는 가장 빠르고 결정론적인 검사(`yarn check:refactor-boundaries`, `yarn check:design-colors`, `yarn contracts:check`, `yarn type-check`, `yarn lint`, `yarn test:unit`)만 직렬로 실행하고, 전체 프로덕션 빌드·번들 예산·E2E 회귀 게이트는 원격 GitHub Actions CI(`Web CI`, `Web Security`, `CodeQL`, `SonarCloud`)가 커밋당 1회 검증하도록 역할을 분리했다. 또한 `pstack interrogate` 리뷰 판정 시 `lead-judgment.md`의 Nitpick Gravity 및 Hypothetical vs. Actual 기준을 엄격히 적용해 실제 버그·보안·유지보수 결함만 `Act On`으로 분류하고 사소한 취향 차이나 비현실적 가설은 `Noted` 또는 `Dismissed`로 판정해 불필요한 재작업 루프를 차단한다.
+**최종 결정과 트레이드오프.** 최소 결정론적 검증 원칙에 따라 순수 파서·모델 변경은 로컬에서 변경된 계약을 직접 증명하는 빠르고 결정론적인 검사(`yarn check:refactor-boundaries`, `yarn check:design-colors`, `yarn contracts:check`, `yarn type-check`, `yarn lint`, `yarn test:unit`)만 직렬로 실행하고, 전체 프로덕션 빌드·번들 예산·E2E 회귀 게이트는 렌더링·자산 변경 시 또는 원격 GitHub Actions CI(`Web CI`, `Web Security`, `CodeQL`, `SonarCloud`)가 커밋당 1회 검증하도록 역할을 분리했다. 또한 코드 리뷰 판정에서는 실제 버그·보안·유지보수 결함만 필수 수정 대상으로 다루고 사소한 취향 차이나 비현실적 가설로 불필요한 재작업 루프가 생기지 않도록 기준을 유지한다.
 
 ## 7. 비공개 글 에디터 전용 열람 및 공개 상세 역링크 UI 미노출 정책 (2026-11-26 QA 확정)
 

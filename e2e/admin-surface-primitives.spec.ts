@@ -38,7 +38,7 @@ const expectStyledComponentRadius = (source: string, componentName: string, radi
 }
 
 test.describe("관리자 표면 공통 계약", () => {
-  test("관리자 표면은 Ghost + shadcn zinc 스튜디오 시스템 테마 토큰을 공유한다", () => {
+  test("관리자 표면은 zinc 스튜디오 시스템 테마 토큰을 공유한다", () => {
     const colorTokenSource = readFileSync(path.resolve(__dirname, "../src/routes/Admin/adminColorTokens.ts"), "utf8")
     const shellSource = [
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/AdminShell.tsx"), "utf8"),
@@ -532,7 +532,7 @@ test.describe("관리자 표면 공통 계약", () => {
     expect(toolsLayoutStyleSource).toContain("box-shadow: ${({ theme }) => adminInteractiveFocusRing(theme)};")
   })
 
-  test("관리자 사이드바는 Ghost + shadcn 스튜디오 프레임과 하단 프로필을 유지한다", () => {
+  test("관리자 사이드바는 스튜디오 프레임과 하단 프로필을 유지한다", () => {
     const shellTsxSource = readFileSync(path.resolve(__dirname, "../src/routes/Admin/AdminShell.tsx"), "utf8")
     const shellSidebarStyleSource = readFileSync(
       path.resolve(__dirname, "../src/routes/Admin/AdminShellSidebar.styles.ts"),

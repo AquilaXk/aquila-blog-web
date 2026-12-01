@@ -192,7 +192,7 @@ export const LiveEditorBody = styled.div<{
   }
 
   &[data-view-mode="source"] .cm-content {
-    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 14.5px;
     line-height: 1.7;
     letter-spacing: -0.005em;
@@ -263,7 +263,7 @@ export const LiveEditorBody = styled.div<{
     background: var(--aq-inline-code-bg, ${EDITOR_SYNTAX_COLORS.inlineCodeSurface});
     color: var(--aq-inline-code-fg, ${({ theme }) => theme.colors.gray12});
     box-shadow: inset 0 0 0 1px var(--aq-inline-code-border, ${({ theme }) => theme.publicDesign.border});
-    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: ${articleTypographyScale.codeFontSize};
     line-height: ${articleTypographyScale.codeLineHeight};
     font-weight: 500;
@@ -366,7 +366,7 @@ export const LiveEditorBody = styled.div<{
     border-radius: 3px;
     border: 1px solid ${({ theme }) => theme.publicDesign.borderStrong};
     color: ${({ theme }) => theme.colors.gray12};
-    font: 800 0.75em/1 ui-monospace, monospace;
+    font: 800 0.75em/1 var(--aq-font-mono);
     vertical-align: -0.08em;
     cursor: pointer;
     user-select: none;
@@ -468,7 +468,7 @@ export const LiveEditorBody = styled.div<{
       border: 1px solid ${EDITOR_SYNTAX_COLORS.codeLangBadgeBorder};
       background: ${EDITOR_SYNTAX_COLORS.codeLangBadgeSurface};
       color: ${EDITOR_SYNTAX_COLORS.codeLangBadgeText};
-      font: 700 10px/1.35 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font: 700 10px/1.35 var(--aq-font-mono);
       letter-spacing: 0.04em;
       text-transform: uppercase;
       pointer-events: none;
@@ -489,7 +489,7 @@ export const LiveEditorBody = styled.div<{
 
   .cm-live-fenced-code {
     color: ${EDITOR_SYNTAX_COLORS.codeBlockLineText};
-    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 0.9em;
     line-height: 1.65;
   }

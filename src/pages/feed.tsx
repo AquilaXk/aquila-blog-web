@@ -1,6 +1,7 @@
 import type { GetServerSideProps, GetServerSidePropsContext } from "next"
 import { CONFIG } from "site.config"
 import { getFeedPostsPage } from "src/apis/backend/posts"
+import { isPublicSurfaceHost } from "src/libs/publicSurfaceUrl"
 import {
   buildRssFeedXml,
   collectRssFeedPosts,
@@ -15,7 +16,11 @@ const RSS_FAILURE_RETRY_AFTER_SECONDS = "300"
 
 export const createFeedServerSideProps =
   (loadPage: RssFeedPostPageLoader = getFeedPostsPage): GetServerSideProps =>
-  async ({ res }: GetServerSidePropsContext) => {
+  async ({ req, res }: GetServerSidePropsContext) => {
+    const requestHost = req?.headers?.host
+    if (isPublicSurfaceHost("company", requestHost) || isPublicSurfaceHost("product", requestHost)) {
+      return { notFound: true }
+    }
     try {
       const posts = await collectRssFeedPosts(loadPage)
       const rssXml = buildRssFeedXml(posts, {

@@ -123,7 +123,7 @@ export const FindReplaceCheckbox = styled.label`
 export const FindReplaceStatus = styled.output`
   margin: 0.15em 0.2em 0.15em auto;
   color: ${({ theme }) => theme.colors.gray10};
-  font: 600 11px/1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 600 11px/1.3 var(--aq-font-mono);
   font-variant-numeric: tabular-nums;
 `
 

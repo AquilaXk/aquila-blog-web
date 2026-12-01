@@ -109,7 +109,7 @@ export const QuickSearchDialog = styled.div`
     border-radius: 0.25rem;
     background: var(--aq-surface-subtle);
     color: var(--aq-muted);
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 0.75rem;
     letter-spacing: 0.08em;
     line-height: 1;
@@ -303,7 +303,7 @@ export const QuickSearchDialog = styled.div`
       border: 0;
       background: var(--aq-surface);
       box-shadow: 0 0 0 1px var(--aq-border);
-      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-family: var(--aq-font-mono);
       font-size: 0.68rem;
       font-weight: 600;
       color: var(--aq-muted);

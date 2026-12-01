@@ -48,7 +48,7 @@ export const control = {
 } as const
 
 export const editorialLabel = {
-  fontFamily: `"SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace`,
+  fontFamily: "var(--aq-font-mono)",
   fontSize: "11px",
   fontWeight: 760,
   letterSpacing: "0.08em",

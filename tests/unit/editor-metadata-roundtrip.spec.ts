@@ -44,7 +44,7 @@ test.describe("editor metadata body preservation", () => {
     expect(composeEditorContent(parsed.body, parsed.tags, parsed)).toBe(saved)
   })
 
-  test("preserves arbitrary Obsidian YAML frontmatter when whitelist is lifted", () => {
+  test("preserves arbitrary YAML frontmatter when whitelist is lifted", () => {
     const body = "This is the body content."
     const customLines = ["author: Aquila", "date: 2026-09-22", "draft: false"]
     const frontmatter = `---\n${customLines.join("\n")}\ntags: ["test"]\n---\n\n${body}`

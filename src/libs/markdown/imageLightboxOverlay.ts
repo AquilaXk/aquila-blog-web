@@ -5,6 +5,7 @@
  */
 import { boxShadowColor, overlayScrim } from "src/design-system/tokens"
 import { acquireBodyScrollLock } from "src/libs/utils/bodyScrollLock"
+import { zIndexes } from "src/styles/zIndexes"
 import {
   LUCIDE_CLOSE_SVG,
   LUCIDE_ROTATE_CCW_SVG,
@@ -104,7 +105,7 @@ export const openImageLightboxOverlay = (
   overlay.setAttribute("aria-label", altText)
   overlay.style.position = "fixed"
   overlay.style.inset = "0"
-  overlay.style.zIndex = "180"
+  overlay.style.zIndex = String(zIndexes.lightbox)
   overlay.style.background = overlayScrim.adminStrong
   overlay.style.display = "grid"
   overlay.style.alignItems = "center"

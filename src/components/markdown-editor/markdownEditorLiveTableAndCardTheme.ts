@@ -128,7 +128,7 @@ export const liveTableAndCardThemeSpec: Record<string, ThemeStyleBlock> = {
   ".cm-live-bookmark-desc": { fontSize: "0.85em", opacity: 0.8, lineHeight: "1.42" },
   ".cm-live-bookmark-url": {
     fontSize: "0.76em",
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    fontFamily: "var(--aq-font-mono)",
     color: EDITOR_SYNTAX_COLORS.cardSubtleText,
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -490,7 +490,7 @@ export const liveTableAndCardThemeSpec: Record<string, ThemeStyleBlock> = {
     borderBottom: `1px solid ${EDITOR_SYNTAX_COLORS.mermaidHeaderBorder}`,
     backgroundColor: EDITOR_SYNTAX_COLORS.mermaidHeaderBg,
     color: EDITOR_SYNTAX_COLORS.mermaidHeaderText,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    fontFamily: "var(--aq-font-mono)",
     fontSize: "10.5px",
     fontWeight: "650",
     letterSpacing: "0.03em",
@@ -525,7 +525,7 @@ export const liveTableAndCardThemeSpec: Record<string, ThemeStyleBlock> = {
     margin: "0",
     fontSize: "12.5px",
     lineHeight: "1.55",
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    fontFamily: "var(--aq-font-mono)",
     whiteSpace: "pre-wrap",
   },
 }

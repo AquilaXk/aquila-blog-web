@@ -110,7 +110,7 @@ export const markdownRendererRootCardStyles = (theme: Theme) => css`
   .aq-embed-copy small {
     margin-bottom: 5px;
     color: var(--aq-muted, ${ theme.colors.gray11});
-    font: 700 10px / 1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font: 700 10px / 1.4 var(--aq-font-mono);
     letter-spacing: 0;
     text-transform: uppercase;
   }
@@ -137,7 +137,7 @@ export const markdownRendererRootCardStyles = (theme: Theme) => css`
     max-width: 240px;
     overflow: hidden;
     color: ${ theme.colors.gray9};
-    font: 600 10px / 1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font: 600 10px / 1.4 var(--aq-font-mono);
     text-overflow: ellipsis;
     white-space: nowrap;
   }

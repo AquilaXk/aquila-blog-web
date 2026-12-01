@@ -13,7 +13,7 @@ const sanitizeSegment = (value) =>
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "") || "unknown"
 
-const threadToken = sanitizeSegment(process.env.CODEX_THREAD_ID || `pid-${process.pid}`)
+const threadToken = sanitizeSegment(process.env.AQUILA_TEST_THREAD_ID || `pid-${process.pid}`)
 const requestedRuntimeMetricsPath = process.env.PLAYWRIGHT_PERF_RUNTIME_METRICS_PATH?.trim()
 const runtimeMetricsPath = requestedRuntimeMetricsPath
   ? path.resolve(frontRoot, requestedRuntimeMetricsPath)

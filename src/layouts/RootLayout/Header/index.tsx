@@ -6,6 +6,7 @@ import NavBar from "./NavBar"
 import Logo from "./Logo"
 import styled from "@emotion/styled"
 import { useEffect, useRef } from "react"
+import { zIndexes } from "src/styles/zIndexes"
 
 type Props = {
   fullWidth: boolean
@@ -108,7 +109,7 @@ const Header: React.FC<Props> = ({ fullWidth, blogTitle }) => {
 export default Header
 
 const StyledWrapper = styled.header`
-  z-index: 50;
+  z-index: ${zIndexes.header};
   position: sticky;
   top: 0;
   padding-top: env(safe-area-inset-top, 0px);

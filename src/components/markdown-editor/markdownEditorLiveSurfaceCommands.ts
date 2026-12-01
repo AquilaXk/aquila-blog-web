@@ -244,7 +244,7 @@ export const liveSurfaceTheme = EditorView.theme({
     borderBottomRightRadius: "8px",
   },
   ".cm-live-table code, .cm-live-callout code, .cm-live-toggle-block code": {
-    fontFamily: "var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)",
+    fontFamily: "var(--aq-font-mono)",
     fontSize: "0.86em",
     color: EDITOR_SYNTAX_COLORS.inlineCodeText,
     backgroundColor: EDITOR_SYNTAX_COLORS.inlineCodeSurface,

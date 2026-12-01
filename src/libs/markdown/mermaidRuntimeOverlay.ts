@@ -8,6 +8,7 @@ import { getClientStoredLanguage } from "src/libs/language"
 import { sanitizeMermaidSvg } from "src/libs/markdown/sanitizeMermaidSvg"
 import { attachInteractiveDiagramPanZoom, installToolbarRovingFocus } from "src/libs/markdown/mermaidPanZoom"
 import { acquireBodyScrollLock } from "src/libs/utils/bodyScrollLock"
+import { zIndexes } from "src/styles/zIndexes"
 
 export const LUCIDE_ZOOM_OUT_SVG = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="8" x2="14" y1="11" y2="11"/></svg>'
 export const LUCIDE_ZOOM_IN_SVG = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg>'
@@ -388,7 +389,7 @@ export const openMermaidOverlay = (
   overlay.setAttribute("aria-label", overlayT.mermaidOverlayAria)
   overlay.style.position = "fixed"
   overlay.style.inset = "0"
-  overlay.style.zIndex = "180"
+  overlay.style.zIndex = String(zIndexes.lightbox)
   overlay.style.background = overlayScrim.diagram
   overlay.style.display = "grid"
   overlay.style.alignItems = "center"

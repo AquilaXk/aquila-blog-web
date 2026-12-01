@@ -280,7 +280,7 @@ test.describe("Issue #258 Track A — Viewer lag & rendering optimizations", () 
   })
 })
 
-test.describe("Issue #258 Track B — Obsidian Live Editor bug fixes & performance", () => {
+test.describe("Issue #258 Track B — Live Editor bug fixes & performance", () => {
   test("AC-4: Widget eq() ignores document offset shifts for Task, Wikilink, and Mermaid widgets", () => {
     const taskA = new MarkdownTaskWidget(false, 10, 16)
     const taskB = new MarkdownTaskWidget(false, 42, 48)

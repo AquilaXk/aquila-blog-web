@@ -226,7 +226,7 @@ test.describe("admin profile state contract", () => {
     expect(source.split("\n").length).toBeLessThan(1950)
   })
 
-  test("profile 작업공간은 Ghost/Medusa 2단 설정 스튜디오 헤더와 동기화 상태를 사용한다", () => {
+  test("profile 작업공간은 2단 설정 스튜디오 헤더와 동기화 상태를 사용한다", () => {
     const source = readFileSync(
       path.resolve(__dirname, "../src/routes/Admin/AdminProfileWorkspaceSections.tsx"),
       "utf8"

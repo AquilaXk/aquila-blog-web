@@ -85,7 +85,7 @@ export const BlockMenuItemButton = styled.button`
     border-radius: 5px;
     border: 0;
     background: ${({ theme }) => theme.colors.gray3};
-    font: 700 10.5px/1 ui-monospace, SFMono-Regular, monospace;
+    font: 700 10.5px/1 var(--aq-font-mono);
     color: ${({ theme }) => theme.colors.gray12};
     flex-shrink: 0;
   }

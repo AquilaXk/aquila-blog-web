@@ -38,8 +38,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     background: #0f1728;
     border-bottom: 1px solid #27334a;
     color: #7895c9;
-    font: 600 11px / 1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-      "Courier New", monospace;
+    font: 600 11px / 1 var(--aq-font-mono);
   }
 
   .aq-code-title {
@@ -200,8 +199,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     border-top: 1px solid #27334a;
     background: #131d32;
     color: #93b4eb;
-    font: 600 12px / 1.3 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-      "Courier New", monospace;
+    font: 600 12px / 1.3 var(--aq-font-mono);
     cursor: pointer;
     transition: background-color 0.16s ease, color 0.16s ease;
   }
@@ -257,8 +255,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     display: block;
     font-size: ${articleTypographyScale.codeFontSize};
     line-height: ${articleTypographyScale.codeLineHeight};
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New",
-      monospace;
+    font-family: var(--aq-font-mono);
   }
 
   .aq-pretty-pre code {
