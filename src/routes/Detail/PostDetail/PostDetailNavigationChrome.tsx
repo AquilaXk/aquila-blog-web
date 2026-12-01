@@ -118,7 +118,7 @@ const AdjacentCardLink = styled(Link)`
     align-items: center;
     gap: 0.32rem;
     color: var(--aq-muted);
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;

@@ -85,7 +85,7 @@ const SeriesItemLink = styled(Link, {
     flex-shrink: 0;
     min-width: 1.5rem;
     color: var(--aq-muted);
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 0.78rem;
     font-variant-numeric: tabular-nums;
   }

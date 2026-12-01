@@ -90,7 +90,8 @@ test.describe("frontend security headers", () => {
     expect(hasScriptHashOrNonce(directives.get("script-src"))).toBe(true)
     // Emotion critical/runtime styles still require style-src unsafe-inline.
     expect(directives.get("style-src")).toEqual(expect.arrayContaining(["'self'", "'unsafe-inline'"]))
-    expect(directives.get("img-src")).toEqual(
+    const imgSrc = directives.get("img-src") ?? []
+    expect(imgSrc).toEqual(
       expect.arrayContaining([
         "'self'",
         "data:",
@@ -99,8 +100,38 @@ test.describe("frontend security headers", () => {
         "https://avatars.githubusercontent.com",
       ]),
     )
-    expect(directives.get("img-src")).not.toContain("https:")
-    expect(directives.get("img-src")).not.toContain("http:")
+    expect(imgSrc).not.toContain("https:")
+    expect(imgSrc).not.toContain("http:")
+    expect(imgSrc).not.toContain("https://s3-us-west-2.amazonaws.com")
+    const allowedStaticImgSources = new Set([
+      "'self'",
+      "data:",
+      "blob:",
+      "https://*.aquilaxk.site",
+      "https://lh5.googleusercontent.com",
+      "https://avatars.githubusercontent.com",
+    ])
+    const configuredImgOrigins = new Set(
+      [
+        process.env.NEXT_PUBLIC_SITE_URL,
+        process.env.NEXT_PUBLIC_BACKEND_URL,
+        process.env.NEXT_PUBLIC_MONITORING_EMBED_URL,
+        process.env.NEXT_PUBLIC_GRAFANA_EMBED_URL,
+        process.env.NEXT_PUBLIC_LOGS_EMBED_URL,
+        process.env.NEXT_PUBLIC_GRAFANA_LOGS_EMBED_URL,
+        process.env.NEXT_PUBLIC_PROMETHEUS_URL,
+        process.env.UPTIME_KUMA_PROXY_ORIGIN,
+      ]
+        .filter((value): value is string => Boolean(value?.trim()))
+        .map((value) => new URL(value).origin),
+    )
+    for (const source of imgSrc) {
+      const isLocalDevOrigin = source === "http://localhost:8080" || source === "http://127.0.0.1:8080"
+      expect(
+        allowedStaticImgSources.has(source) || configuredImgOrigins.has(source) || isLocalDevOrigin,
+        `unexpected img-src host: ${source}`,
+      ).toBe(true)
+    }
     expect(directives.get("connect-src")).toEqual(
       expect.arrayContaining([
         "'self'",

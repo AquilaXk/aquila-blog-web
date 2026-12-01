@@ -5,6 +5,7 @@ import type { GetServerSidePropsContext } from "next"
 import { CONFIG } from "../../site.config"
 import { buildContentSecurityPolicy } from "../../src/libs/security/contentSecurityPolicy"
 import { openImageLightboxOverlay } from "../../src/libs/markdown/imageLightboxOverlay"
+import { openMermaidOverlay } from "../../src/libs/markdown/mermaidRuntimeOverlay"
 import { inferLinkProvider } from "../../src/libs/unfurl/extractMeta"
 import { createFeedServerSideProps } from "../../src/pages/feed"
 import { zIndexes } from "../../src/styles/zIndexes"
@@ -33,10 +34,15 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
       "src/libs/markdown/components/MarkdownRendererRootCodeStyles.ts",
       "src/libs/markdown/components/MarkdownRendererRootTableToggleStyles.ts",
       "src/libs/markdown/contentTypography.ts",
+      "src/routes/Detail/PostDetail/PostDetailNavigationChrome.tsx",
+      "src/routes/Detail/PostDetail/PostDetailSection.styles.ts",
+      "src/routes/Detail/PostDetail/PostDetailSeriesCard.tsx",
+      "src/routes/Detail/PostDetail/PostHeader.styles.ts",
     ]) {
       const source = readRepoFile(relPath)
       expect(source, relPath).toContain("var(--aq-font-mono)")
       expect(source, relPath).not.toContain("var(--font-mono")
+      expect(source, relPath).not.toContain("SFMono-Regular")
     }
   })
 
@@ -45,11 +51,6 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
     expect(headerSource).toContain('from "src/styles/zIndexes"')
     expect(headerSource).toContain("z-index: ${zIndexes.header};")
     expect(headerSource).not.toContain("z-index: 50;")
-
-    const mermaidOverlaySource = readRepoFile("src/libs/markdown/mermaidRuntimeOverlay.ts")
-    expect(mermaidOverlaySource).toContain('from "src/styles/zIndexes"')
-    expect(mermaidOverlaySource).toContain("overlay.style.zIndex = String(zIndexes.lightbox)")
-    expect(mermaidOverlaySource).not.toContain('overlay.style.zIndex = "180"')
 
     const origDocDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document")
     const appended: Array<{ style: Record<string, unknown>; remove: () => void }> = []
@@ -73,6 +74,7 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
           ;(node.children as unknown[]).push(child)
           return child
         },
+        querySelector: () => null,
         querySelectorAll: () => [],
         focus: () => undefined,
         remove: () => {
@@ -103,7 +105,7 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
         },
       })
 
-      const close = openImageLightboxOverlay({
+      const closeLightbox = openImageLightboxOverlay({
         src: "https://cdn.aquilaxk.site/sample.png",
         alt: "Sample diagram",
       })
@@ -111,7 +113,19 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
       expect(appended[0].style.zIndex).toBe(String(zIndexes.lightbox))
       expect(Number(appended[0].style.zIndex)).toBeGreaterThan(zIndexes.publishModal)
       expect(Number(appended[0].style.zIndex)).toBeGreaterThan(zIndexes.editorGuide)
-      close?.()
+      closeLightbox?.()
+      expect(appended).toHaveLength(0)
+
+      const closeMermaid = openMermaidOverlay(
+        '<svg viewBox="0 0 100 40"><rect width="100" height="40" /></svg>',
+        null,
+        "graph LR\nA-->B"
+      )
+      expect(appended).toHaveLength(1)
+      expect(appended[0].style.zIndex).toBe(String(zIndexes.lightbox))
+      expect(Number(appended[0].style.zIndex)).toBeGreaterThan(zIndexes.publishModal)
+      expect(Number(appended[0].style.zIndex)).toBeGreaterThan(zIndexes.editorGuide)
+      closeMermaid?.()
       expect(appended).toHaveLength(0)
     } finally {
       if (origDocDescriptor) {
@@ -131,7 +145,16 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
     const productHost = CONFIG.surfaces.product.url.replace(/^https?:\/\//, "")
     const blogHost = CONFIG.link.replace(/^https?:\/\//, "")
 
-    for (const blockedHost of [companyHost, productHost, `${productHost}, edge.internal`]) {
+    for (const blockedHost of [
+      companyHost,
+      `${companyHost}:443`,
+      `${companyHost}.`,
+      `${companyHost}.:443`,
+      productHost,
+      `${productHost}:443`,
+      `${productHost}.`,
+      `${productHost}, edge.internal`,
+    ]) {
       let called = false
       const getServerSideProps = createFeedServerSideProps(async () => {
         called = true

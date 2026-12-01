@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { existsSync, readFileSync } from "fs"
 import path from "path"
+import { CONFIG } from "../site.config"
 import { resolveStaticAdminProfileSeed } from "../src/libs/server/postDetailPage"
 import {
   mockAvatarAsset,
@@ -513,4 +514,67 @@ test.describe("core smoke public shell", () => {
   expect(likeRequestCount).toBe(0)
   expect(runtimeErrors).toEqual([])
 })
+
+  test("공개 홈 런타임에서 --aq-font-mono·헤더 z-index 정본과 Footer /feed 직접 링크가 적용된다", async ({
+    page,
+    request,
+  }) => {
+    await mockFeedEndpoints(page)
+    await page.goto("/", { waitUntil: "domcontentloaded" })
+
+    const runtimeShell = await page.evaluate(() => {
+      const rootStyle = window.getComputedStyle(document.documentElement)
+      const header = document.querySelector<HTMLElement>('header[data-ui="app-header"]')
+      const rssLink = document.querySelector<HTMLAnchorElement>('footer a[href="/feed"]')
+      return {
+        aqFontMono: rootStyle.getPropertyValue("--aq-font-mono").trim(),
+        fontMono: rootStyle.getPropertyValue("--font-mono").trim(),
+        headerZIndex: header ? window.getComputedStyle(header).zIndex : null,
+        rssHref: rssLink?.getAttribute("href") ?? null,
+        rssAriaLabel: rssLink?.getAttribute("aria-label") ?? null,
+      }
+    })
+
+    expect(runtimeShell.aqFontMono).toContain("ui-monospace")
+    expect(runtimeShell.fontMono).toContain("ui-monospace")
+    expect(runtimeShell.headerZIndex).toBe("30")
+    expect(runtimeShell.rssHref).toBe("/feed")
+    expect(runtimeShell.rssAriaLabel).toBeTruthy()
+
+    const companyHost = CONFIG.surfaces.company.url.replace(/^https?:\/\//, "")
+    const productHost = CONFIG.surfaces.product.url.replace(/^https?:\/\//, "")
+    const blockedCompanyRes = await request.get("/feed", {
+      headers: { host: `${companyHost}:443` },
+    })
+    expect(blockedCompanyRes.status()).toBe(404)
+
+    const blockedProductRes = await request.get("/feed", {
+      headers: { host: `${productHost}.` },
+    })
+    expect(blockedProductRes.status()).toBe(404)
+
+    const spaFeedDataRequests: string[] = []
+    let fullDocFeedNavigation = false
+    await page.route("**/_next/data/**/feed.json*", async (route) => {
+      spaFeedDataRequests.push(route.request().url())
+      await route.abort()
+    })
+    await page.route("**/feed", async (route) => {
+      if (route.request().isNavigationRequest() && route.request().resourceType() === "document") {
+        fullDocFeedNavigation = true
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/rss+xml; charset=utf-8",
+        body: '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>AquilaLog</title></channel></rss>',
+      })
+    })
+
+    await Promise.all([
+      page.waitForURL(/\/feed$/),
+      page.locator('footer a[href="/feed"]').click(),
+    ])
+    expect(fullDocFeedNavigation).toBe(true)
+    expect(spaFeedDataRequests).toEqual([])
+  })
 })

@@ -215,7 +215,16 @@ test.describe("RSS feed contract", () => {
     const companyHost = CONFIG.surfaces.company.url.replace(/^https?:\/\//, "")
     const productHost = CONFIG.surfaces.product.url.replace(/^https?:\/\//, "")
 
-    for (const host of [companyHost, productHost, `${companyHost.toUpperCase()}, proxy.internal`]) {
+    for (const host of [
+      companyHost,
+      `${companyHost}:443`,
+      `${companyHost}.`,
+      `${companyHost}.:443`,
+      productHost,
+      `${productHost}:443`,
+      `${productHost}.`,
+      `${companyHost.toUpperCase()}, proxy.internal`,
+    ]) {
       let loaderCalled = false
       const getServerSideProps = createFeedServerSideProps(async () => {
         loaderCalled = true

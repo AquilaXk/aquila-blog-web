@@ -20,9 +20,14 @@ test.describe("공개 표면 canonical 해석", () => {
     expect(resolvePublicSurfaceUrl("product", productHost)).toBe(PRODUCT_URL)
   })
 
-  test("대문자·포트·중복 헤더가 섞인 호스트도 같은 표면으로 정규화된다", () => {
+  test("대문자·포트·FQDN 점·중복 헤더가 섞인 호스트도 같은 표면으로 정규화된다", () => {
     expect(resolvePublicSurfaceUrl("company", companyHost.toUpperCase())).toBe(COMPANY_URL)
+    expect(resolvePublicSurfaceUrl("company", `${companyHost}:443`)).toBe(COMPANY_URL)
+    expect(resolvePublicSurfaceUrl("company", `${companyHost}.`)).toBe(COMPANY_URL)
+    expect(resolvePublicSurfaceUrl("company", `${companyHost}.:443`)).toBe(COMPANY_URL)
     expect(resolvePublicSurfaceUrl("company", ` ${companyHost} , evil.example `)).toBe(COMPANY_URL)
+    expect(resolvePublicSurfaceUrl("company", `${blogHost}:443`)).toBe(`${CONFIG.link}/company`)
+    expect(resolvePublicSurfaceUrl("company", `${blogHost}.`)).toBe(`${CONFIG.link}/company`)
   })
 
   test("블로그 호스트에서는 라우트 경로 자신이 공개 URL이다", () => {
@@ -35,12 +40,15 @@ test.describe("공개 표면 canonical 해석", () => {
     expect(resolvePublicSurfaceUrl("product", "localhost:3000")).toBe("http://localhost:3000/easysubway")
   })
 
-  test("모르는 호스트는 canonical로 승격되지 않는다", () => {
+  test("모르는 호스트와 잘못된 포트는 canonical로 승격되지 않는다", () => {
     // Host 헤더는 신뢰 경계 밖이다. 위조된 값이 canonical/OG로 나가면 우리 페이지가 남의 호스트를
     // 정본으로 광고한다.
     for (const forged of [
       "evil.example",
       `${companyHost}.evil.example`,
+      `${companyHost}..`,
+      `${companyHost}:0`,
+      `${companyHost}:99999`,
       "www.aquilaxk.site\nX-Injected: 1",
       "",
       undefined,
@@ -50,10 +58,17 @@ test.describe("공개 표면 canonical 해석", () => {
     }
   })
 
-  test("전용 호스트 판정은 다른 표면과 블로그 호스트를 구분한다", () => {
+  test("전용 호스트 판정은 다른 표면과 블로그 호스트를 구분하고 기본 포트·FQDN 점 우회를 막는다", () => {
     expect(isPublicSurfaceHost("company", companyHost)).toBe(true)
+    expect(isPublicSurfaceHost("company", `${companyHost}:443`)).toBe(true)
+    expect(isPublicSurfaceHost("company", `${companyHost}:80`)).toBe(true)
+    expect(isPublicSurfaceHost("company", `${companyHost}.`)).toBe(true)
+    expect(isPublicSurfaceHost("company", `${companyHost}.:443`)).toBe(true)
+    expect(isPublicSurfaceHost("company", `${companyHost}:99999`)).toBe(false)
     expect(isPublicSurfaceHost("company", productHost)).toBe(false)
     expect(isPublicSurfaceHost("product", productHost)).toBe(true)
+    expect(isPublicSurfaceHost("product", `${productHost}:443`)).toBe(true)
+    expect(isPublicSurfaceHost("product", `${productHost}.`)).toBe(true)
     expect(isPublicSurfaceHost("product", blogHost)).toBe(false)
     expect(isPublicSurfaceHost("company", "127.0.0.1:3100")).toBe(false)
   })
@@ -64,7 +79,9 @@ test.describe("공개 표면 canonical 해석", () => {
     expect(isStandaloneSurfacePathname("/posts/1")).toBe(false)
 
     expect(resolveCompanySubpageUrl("/download", companyHost)).toBe(`${COMPANY_URL}/download`)
+    expect(resolveCompanySubpageUrl("/download", `${companyHost}:443`)).toBe(`${COMPANY_URL}/download`)
     expect(resolveCompanySubpageUrl("/download", blogHost)).toBe(`${CONFIG.link}/download`)
+    expect(resolveCompanySubpageUrl("/download", `${blogHost}:443`)).toBe(`${CONFIG.link}/download`)
     expect(resolveCompanySubpageUrl("/download", "127.0.0.1:3100")).toBe(
       "http://127.0.0.1:3100/download"
     )

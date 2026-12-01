@@ -31,7 +31,7 @@ export const StyledWrapper = styled.header`
     gap: 0.42rem;
     margin-bottom: 0.5rem;
     color: var(--aq-muted);
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.4;

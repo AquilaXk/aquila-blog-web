@@ -279,7 +279,7 @@ export const RelatedSection = styled.section`
 
   .relatedMeta {
     color: var(--aq-muted);
-    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-family: var(--aq-font-mono);
     font-size: 12px;
     line-height: 1.4;
     font-weight: 600;
