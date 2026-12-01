@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import type { GetServerSidePropsContext } from "next"
 import { CONFIG } from "../../site.config"
+import { planBubbleLinkApply } from "../../src/components/markdown-editor/MarkdownEditorBubbleLinkPopover"
+import {
+  findMarkdownLinkAtOffset,
+  matchesSuppressedLinkSelection,
+} from "../../src/components/markdown-editor/markdownEditorLinkUtils"
 import { buildContentSecurityPolicy } from "../../src/libs/security/contentSecurityPolicy"
 import { openImageLightboxOverlay } from "../../src/libs/markdown/imageLightboxOverlay"
 import { openMermaidOverlay } from "../../src/libs/markdown/mermaidRuntimeOverlay"
@@ -205,5 +210,25 @@ test.describe("P0 hygiene, tokens, z-index and RSS feed contracts", () => {
     expect(inferLinkProvider("https://youtu.be/dQw4w9WgXcQ")).toBe("YouTube")
     expect(inferLinkProvider("https://docs.example.org/guide")).toBe("Docs.Example.Org")
     expect(inferLinkProvider("not-a-url")).toBe("")
+  })
+
+  test("matchesSuppressedLinkSelection prevents immediate link popover reopen at applied link end offset", () => {
+    const initial = "TargetWord and more."
+    const applied = planBubbleLinkApply(initial, { from: 0, to: "TargetWord".length }, "example.com/guide", "ko")
+    expect(applied.ok).toBe(true)
+    if (!applied.ok) return
+
+    const nextValue = `${applied.plan.replacement}${initial.slice(applied.plan.rangeEnd)}`
+    expect(nextValue).toBe("[TargetWord](https://example.com/guide) and more.")
+    expect(applied.plan.selectionStart).toBe(applied.plan.selectionEnd)
+
+    const linkAtEnd = findMarkdownLinkAtOffset(nextValue, applied.plan.selectionStart)
+    expect(linkAtEnd).not.toBeNull()
+    expect(linkAtEnd?.to).toBe(applied.plan.selectionStart)
+
+    const suppressed = { from: applied.plan.selectionStart, to: applied.plan.selectionEnd }
+    expect(matchesSuppressedLinkSelection(suppressed, applied.plan.selectionStart, applied.plan.selectionEnd)).toBe(true)
+    expect(matchesSuppressedLinkSelection(suppressed, applied.plan.selectionStart - 1, applied.plan.selectionEnd - 1)).toBe(false)
+    expect(matchesSuppressedLinkSelection(null, applied.plan.selectionStart, applied.plan.selectionEnd)).toBe(false)
   })
 })

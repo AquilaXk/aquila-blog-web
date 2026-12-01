@@ -165,6 +165,12 @@ export const readVisualViewportBounds = () => {
   }
 }
 
+export const matchesSuppressedLinkSelection = (
+  suppressed: { from: number; to: number } | null,
+  from: number,
+  to: number
+): boolean => suppressed !== null && suppressed.from === from && suppressed.to === to
+
 export const clampBoxToVisualViewport = (
   top: number,
   left: number,

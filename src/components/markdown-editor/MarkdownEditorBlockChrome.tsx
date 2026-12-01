@@ -19,7 +19,7 @@ import type { MarkdownFormatShortcut } from "./markdownEditorKeyboardModel"
 import type { MarkdownEditorLineCommand } from "./markdownEditorLineCommandsModel"
 import type { MarkdownEditorListCommand } from "./markdownEditorListCommandsModel"
 import { MarkdownEditorBubbleLinkPopover, parseMarkdownLinkSelection } from "./MarkdownEditorBubbleLinkPopover"
-import { findMarkdownLinkAtOffset } from "./markdownEditorLinkUtils"
+import { findMarkdownLinkAtOffset, matchesSuppressedLinkSelection } from "./markdownEditorLinkUtils"
 import {
   EditorIconBold,
   EditorIconGripSixDots,
@@ -144,6 +144,7 @@ export const MarkdownEditorBlockChrome = ({
   const gutterHandleRef = useRef<HTMLButtonElement | null>(null)
   const prevValueRef = useRef(value)
   const lastLinkNonceRef = useRef(linkPopoverTriggerNonce)
+  const suppressedLinkSelectionRef = useRef<{ from: number; to: number } | null>(null)
   const liveRefs = useRef({
     value,
     selection,
@@ -160,7 +161,13 @@ export const MarkdownEditorBlockChrome = ({
   }
 
   useEffect(() => {
-    setIsDismissed(false)
+    const keepDismissed = matchesSuppressedLinkSelection(
+      suppressedLinkSelectionRef.current,
+      selection.from,
+      selection.to
+    )
+    suppressedLinkSelectionRef.current = null
+    setIsDismissed(keepDismissed)
     setIsBlockMenuOpen(false)
     setIsLinkPopoverOpen(false)
     setIsColorPopoverOpen(false)
@@ -572,7 +579,11 @@ export const MarkdownEditorBlockChrome = ({
           value={value}
           selection={activeCursorLink && !canShowBubble ? { from: activeCursorLink.from, to: activeCursorLink.to } : selection}
           autoFocus={isLinkPopoverOpen}
-          onApplyPlan={onTriggerSlashCommand}
+          onApplyPlan={(plan) => {
+            suppressedLinkSelectionRef.current = { from: plan.selectionStart, to: plan.selectionEnd }
+            setIsDismissed(true)
+            onTriggerSlashCommand(plan)
+          }}
           onClose={() => {
             setIsLinkPopoverOpen(false)
             if (activeCursorLink) setIsDismissed(true)
