@@ -13,26 +13,13 @@ const SITE_URL = INJECTED_SITE_URL || PRODUCTION_SITE_URL
 const COMPANY_SITE_URL = "https://www.aquilaxk.site"
 const PRODUCT_SITE_URL = "https://easysubway.aquilaxk.site"
 const CONTACT_EMAIL = "aquila@aquilaxk.site"
-/**
- * @param {string | undefined} value
- * @param {boolean} [defaultValue]
- */
-const parseBoolean = (value, defaultValue = false) => {
-  if (typeof value !== "string") return defaultValue
-  return value.toLowerCase() === "true"
-}
 
 const CONFIG = {
   // profile setting (required)
   profile: {
     name: "aquilaXk",
-    image: "/images/default-profile.svg",
-    role: "backend developer",
-    bio: "백엔드 아키텍처와 운영 트러블슈팅을 기록합니다.",
     email: "aquilaxk10@gmail.com",
-    linkedin: "",
     github: "aquilaXk",
-    instagram: "",
   },
   projects: [
     {
@@ -44,17 +31,7 @@ const CONFIG = {
   blog: {
     title: "AquilaLog",
     description: "비밀스러운 지식들을 탐구하는데 목적을 두고 있습니다",
-    homeIntroTitle: "비밀스러운 IT 공작소",
     homeIntroDescription: "비밀스러운 지식들을 탐구하는데 목적을 두고 있습니다",
-    scheme: "light", // 'light' | 'dark' | 'system'
-  },
-
-  auth: {
-    socialProviders: {
-      kakao: { enabled: true },
-      google: { enabled: parseBoolean(process.env.NEXT_PUBLIC_AUTH_SOCIAL_GOOGLE_ENABLED, false) },
-      github: { enabled: parseBoolean(process.env.NEXT_PUBLIC_AUTH_SOCIAL_GITHUB_ENABLED, false) },
-    },
   },
 
   // 홈서버 단일 이미지가 함께 서빙하는 공개 표면들. `link`(블로그)와 나란한 정본 URL 표이며,
@@ -103,7 +80,6 @@ const CONFIG = {
   // 빌드 인자로 넘어온 것이어야 한다. 호스팅 provider 환경변수를 두 번째 판정 소스로 두면
   // 운영이 아닌 빌드에서 GA와 web-vitals가 조용히 켜진다.
   isProd: INJECTED_SITE_URL === PRODUCTION_SITE_URL,
-  revalidateTime: 3600, // revalidate time for [slug], index
 }
 
 module.exports = { CONFIG }

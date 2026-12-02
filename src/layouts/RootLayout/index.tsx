@@ -134,26 +134,9 @@ const RootLayout = ({
       event.preventDefault()
     }
 
-    const originalConsoleError = window.console.error.bind(window.console)
-    const filteredConsoleError: typeof window.console.error = (...args) => {
-      if (
-        args.some(
-          (arg) =>
-            isNavigationCancelledError(arg) ||
-            isRequestCancelledError(arg) ||
-            isBenignRouteCancellationMessage(arg)
-        )
-      ) {
-        return
-      }
-      originalConsoleError(...args)
-    }
-
-    window.console.error = filteredConsoleError
     window.addEventListener("unhandledrejection", handleUnhandledRejection)
     window.addEventListener("error", handleWindowError)
     return () => {
-      window.console.error = originalConsoleError
       window.removeEventListener("unhandledrejection", handleUnhandledRejection)
       window.removeEventListener("error", handleWindowError)
     }

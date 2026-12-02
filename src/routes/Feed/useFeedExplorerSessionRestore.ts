@@ -52,7 +52,7 @@ type UseFeedExplorerSessionRestoreOptions = {
   q: string
   router: NextRouter
   setQ: Dispatch<SetStateAction<string>>
-  setSortMode?: Dispatch<SetStateAction<FeedSortMode>>
+  setSortMode?: (nextSort: FeedSortMode) => void
   sortMode: FeedSortMode
 }
 

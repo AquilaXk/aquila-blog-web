@@ -49,8 +49,11 @@ let katexLoadPromise: Promise<KatexRuntime | null> | null = null
 const getKatex = (): KatexRuntime | null => {
   if (cachedKatex) return cachedKatex
   if (!katexLoadPromise && typeof window !== "undefined") {
-    katexLoadPromise = import("katex")
-      .then((mod) => (cachedKatex = mod.default || mod))
+    katexLoadPromise = Promise.all([
+      import("katex"),
+      import("../../libs/markdown/KatexStylesheet").catch(() => null),
+    ])
+      .then(([mod]) => (cachedKatex = mod.default || mod))
       .catch(() => null)
   }
   return null

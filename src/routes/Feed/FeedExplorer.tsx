@@ -77,7 +77,6 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
 }) => {
   const { t } = useLanguage()
   const [q, setQ] = useState("")
-  const [sortMode, setSortMode] = useState<FeedSortMode>("latest")
   const [sortOpen, setSortOpen] = useState(false)
   const [sortActiveIndex, setSortActiveIndex] = useState(0)
   const [isComposing, setIsComposing] = useState(false)
@@ -87,90 +86,86 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
   const sortMenuRef = useRef<HTMLDivElement | null>(null)
   const sortTriggerRef = useRef<HTMLButtonElement | null>(null)
   const sortListboxRef = useRef<HTMLDivElement | null>(null)
-  const lastSyncedAsPathRef = useRef<string | null>(null)
-  const skipUrlSyncUntilMatchedRef = useRef<{ q: string; sort: FeedSortMode } | null>(null)
+  const lastCommittedRouteQRef = useRef<string | null>(null)
   const currentTag = normalizeOptionalTagQuery(
     typeof router.query.tag === "string" ? router.query.tag : undefined
   )
+  const rawRouteQ = typeof router.query.q === "string" ? router.query.q : ""
+  const routeQ = normalizeKeywordQuery(rawRouteQ)
+  const rawRouteSort = typeof router.query.sort === "string" ? router.query.sort.trim() : ""
+  const sortMode: FeedSortMode =
+    rawRouteSort === "views" || rawRouteSort === "likes" ? rawRouteSort : "latest"
   const debouncedQ = useDebouncedValue(q, isComposing)
   const normalizedQuery = normalizeKeywordQuery(debouncedQ)
 
+  const replaceExploreRouteQuery = useCallback(
+    ({
+      nextQ = normalizedQuery,
+      nextSort = sortMode,
+      nextTag = currentTag,
+    }: {
+      nextQ?: string
+      nextSort?: FeedSortMode
+      nextTag?: string | undefined
+    } = {}) => {
+      if (!router.isReady) return
+      const desiredQ = normalizeKeywordQuery(nextQ) || undefined
+      const desiredSort = nextSort === "latest" ? undefined : nextSort
+      const hasRedundantQ = "q" in router.query && !desiredQ
+      const hasRedundantSort = "sort" in router.query && !desiredSort
+      const hasDeprecatedCategory = "category" in router.query
+      const tagChanged = nextTag !== currentTag
+
+      if (
+        routeQ === (desiredQ ?? "") &&
+        sortMode === nextSort &&
+        !hasRedundantQ &&
+        !hasRedundantSort &&
+        !hasDeprecatedCategory &&
+        !tagChanged
+      ) {
+        return
+      }
+
+      lastCommittedRouteQRef.current = desiredQ ?? ""
+      const {
+        category: _deprecatedCategory,
+        q: _prevQ,
+        sort: _prevSort,
+        tag: _prevTag,
+        ...restQuery
+      } = router.query
+
+      startTransition(() => {
+        void replaceShallowRoutePreservingScroll(router, {
+          pathname: "/",
+          query: {
+            ...restQuery,
+            ...(nextTag ? { tag: nextTag } : {}),
+            ...(desiredQ ? { q: desiredQ } : {}),
+            ...(desiredSort ? { sort: desiredSort } : {}),
+          },
+        })
+      })
+    },
+    [currentTag, normalizedQuery, routeQ, router, sortMode]
+  )
+
   useEffect(() => {
-    if (!router.isReady || lastSyncedAsPathRef.current === router.asPath) return
-    const isSubsequentRouteSync = lastSyncedAsPathRef.current !== null
-    lastSyncedAsPathRef.current = router.asPath
-    const queryQ = typeof router.query.q === "string" ? router.query.q.trim() : ""
-    const querySort = typeof router.query.sort === "string" ? router.query.sort.trim() : ""
-    const hasQueryQ = "q" in router.query
-    const nextSortMode: FeedSortMode | null =
-      querySort === "latest" || querySort === "views" || querySort === "likes" ? querySort : null
-
-    const normalizedQueryQ = normalizeKeywordQuery(queryQ)
-    const normalizedInputQ = normalizeKeywordQuery(q)
-    const shouldSyncQ = (hasQueryQ || isSubsequentRouteSync) && normalizedInputQ !== normalizedQueryQ
-    const targetQ = shouldSyncQ ? normalizedQueryQ : normalizedInputQ
-    const targetSort = nextSortMode ?? (isSubsequentRouteSync ? "latest" : sortMode)
-
-    if (targetQ !== normalizedQuery || targetSort !== sortMode) {
-      skipUrlSyncUntilMatchedRef.current = { q: targetQ, sort: targetSort }
+    if (!router.isReady) return
+    if (lastCommittedRouteQRef.current === routeQ) return
+    lastCommittedRouteQRef.current = routeQ
+    if (normalizeKeywordQuery(q) !== routeQ) {
+      setQ(rawRouteQ.trim())
     }
-
-    if (shouldSyncQ) {
-      setQ(queryQ)
-    }
-    if (nextSortMode) {
-      setSortMode(nextSortMode)
-    } else if (isSubsequentRouteSync) {
-      setSortMode("latest")
-    }
-  }, [normalizedQuery, q, router.asPath, router.isReady, router.query, sortMode])
+  }, [q, rawRouteQ, routeQ, router.isReady])
 
   useEffect(() => {
     if (!router.isReady || isComposing) return
     const settledInputQuery = normalizeKeywordQuery(q)
     if (settledInputQuery !== normalizedQuery) return
-
-    const pendingRouteSync = skipUrlSyncUntilMatchedRef.current
-    if (pendingRouteSync) {
-      if (normalizedQuery === pendingRouteSync.q && sortMode === pendingRouteSync.sort) {
-        skipUrlSyncUntilMatchedRef.current = null
-      } else {
-        return
-      }
-    }
-
-    const rawRouteQ = typeof router.query.q === "string" ? router.query.q : ""
-    const routeQ = normalizeKeywordQuery(rawRouteQ)
-    const rawRouteSort = typeof router.query.sort === "string" ? router.query.sort.trim() : ""
-    const routeSort: FeedSortMode =
-      rawRouteSort === "views" || rawRouteSort === "likes" ? rawRouteSort : "latest"
-    const desiredQ = normalizedQuery || undefined
-    const desiredSort = sortMode === "latest" ? undefined : sortMode
-    const hasRedundantQ = "q" in router.query && !desiredQ
-    const hasRedundantSort = "sort" in router.query && !desiredSort
-
-    if (routeQ === (desiredQ ?? "") && routeSort === sortMode && !hasRedundantQ && !hasRedundantSort) {
-      return
-    }
-
-    const {
-      category: _deprecatedCategory,
-      q: _prevQ,
-      sort: _prevSort,
-      ...restQuery
-    } = router.query
-
-    startTransition(() => {
-      void replaceShallowRoutePreservingScroll(router, {
-        pathname: "/",
-        query: {
-          ...restQuery,
-          q: desiredQ,
-          sort: desiredSort,
-        },
-      })
-    })
-  }, [isComposing, normalizedQuery, q, router, sortMode])
+    replaceExploreRouteQuery({ nextQ: normalizedQuery })
+  }, [isComposing, normalizedQuery, q, replaceExploreRouteQuery, router.isReady])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -202,6 +197,12 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
     sortMode,
     enabled: router.isReady,
   })
+  const handleRestoreSortMode = useCallback(
+    (nextSort: FeedSortMode) => {
+      replaceExploreRouteQuery({ nextSort })
+    },
+    [replaceExploreRouteQuery]
+  )
   const { hasRestoredScrollRef, restoreScrollY, restoreStateRef } = useFeedExplorerSessionRestore({
     currentTag,
     fetchNextPage,
@@ -213,7 +214,7 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
     q,
     router,
     setQ,
-    setSortMode,
+    setSortMode: handleRestoreSortMode,
     sortMode,
   })
   useEffect(() => {
@@ -327,29 +328,14 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
   )
 
   const handleClearFilters = useCallback(() => {
-    skipUrlSyncUntilMatchedRef.current = null
+    lastCommittedRouteQRef.current = ""
     setQ("")
-    setSortMode("latest")
-    const hasRouteFilterParams = Boolean(
-      currentTag || router.query.q || router.query.sort || router.query.category
-    )
-    if (!hasRouteFilterParams) return
-    const {
-      category: _deprecatedCategory,
-      q: _queryKeyword,
-      sort: _querySort,
-      ...restQuery
-    } = router.query
-    startTransition(() => {
-      void replaceShallowRoutePreservingScroll(router, {
-        pathname: "/",
-        query: {
-          ...restQuery,
-          tag: undefined,
-        },
-      })
+    replaceExploreRouteQuery({
+      nextQ: "",
+      nextSort: "latest",
+      nextTag: undefined,
     })
-  }, [currentTag, router])
+  }, [replaceExploreRouteQuery])
   const currentSortLabel = resolveSortOptionLabel(sortMode, t)
 
   const handleSortSelect = useCallback(
@@ -360,11 +346,11 @@ const FeedExplorer: React.FC<FeedExplorerProps> = ({
           hasRestoredScrollRef.current = true
         }
         window.scrollTo({ top: 0, behavior: "auto" })
+        replaceExploreRouteQuery({ nextSort: value })
       }
-      setSortMode(value)
       closeSortMenu(true)
     },
-    [closeSortMenu, hasRestoredScrollRef, restoreStateRef, sortMode]
+    [closeSortMenu, hasRestoredScrollRef, replaceExploreRouteQuery, restoreStateRef, sortMode]
   )
 
   const openSortMenu = useCallback((activeIndex: number) => {

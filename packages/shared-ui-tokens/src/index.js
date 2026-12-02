@@ -10,7 +10,7 @@ const uiTokens = {
     rail: {
       chipMaxWidthPx: 1200,
       desktopMinWidthPx: 1201,
-      widthPx: 184,
+      widthPx: 220,
     },
     tags: {
       chipRepresentativeLimit: 6,

@@ -12,6 +12,7 @@ import { replaceShallowRoutePreservingScroll } from "src/libs/router"
 import { useLanguage } from "src/libs/language"
 import {
   FEED_TAG_RAIL_DESKTOP_MIN_PX,
+  FEED_TAG_RAIL_WIDTH_PX,
   FEED_TAG_REPRESENTATIVE_CHIP_LIMIT,
   FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT,
   MOBILE_TOUCH_TARGET_MIN_PX,
@@ -231,9 +232,9 @@ const StyledWrapper = styled.div`
 
   .desktopPanel {
     display: none;
-    width: 220px;
-    min-width: 220px;
-    max-width: 220px;
+    width: ${FEED_TAG_RAIL_WIDTH_PX}px;
+    min-width: ${FEED_TAG_RAIL_WIDTH_PX}px;
+    max-width: ${FEED_TAG_RAIL_WIDTH_PX}px;
     align-self: flex-start;
     border: 0;
     border-right: 1px solid var(--aq-border);

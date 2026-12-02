@@ -9,9 +9,9 @@ import {
   useMemo,
   useRef,
 } from "react"
+import dynamic from "next/dynamic"
 import ReactMarkdown from "react-markdown"
 import rehypeKatex from "rehype-katex"
-import "katex/dist/katex.min.css"
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import { resolveMarkdownRenderModel } from "src/libs/markdown/rendering"
@@ -55,6 +55,9 @@ const REMARK_PLUGINS_DEFAULT: RemarkPluginList = [remarkGfm]
 const REMARK_PLUGINS_MATH: RemarkPluginList = [remarkGfm, remarkMath]
 const REHYPE_PLUGINS_DEFAULT: never[] = []
 const REHYPE_PLUGINS_MATH = [rehypeKatex]
+const DynamicKatexStylesheet = dynamic(() =>
+  import("src/libs/markdown/KatexStylesheet").then((mod) => mod.KatexStylesheet)
+)
 
 const MarkdownRendererComponent: FC<MarkdownRendererProps> = ({
   content,
@@ -168,18 +171,30 @@ const MarkdownRendererComponent: FC<MarkdownRendererProps> = ({
   }
 
   const editableDataValue = editableImages ? "true" : undefined
+  const documentHasMath = useMemo(() => {
+    if (resolvedContentHtml) {
+      return resolvedContentHtml.includes("katex")
+    }
+    return (
+      hasValidMarkdownMath(normalizedContent) ||
+      footnotes.some((footnote) => hasValidMarkdownMath(footnote.content))
+    )
+  }, [footnotes, normalizedContent, resolvedContentHtml])
 
   if (resolvedContentHtml) {
     return (
-      <MarkdownRendererRoot
-        ref={rootRef}
-        className="aq-markdown"
-        data-editable={editableDataValue}
-        data-force-scheme={forceScheme}
-        onClick={handleRootClick}
-        onKeyDown={handleRootKeyDown}
-        dangerouslySetInnerHTML={{ __html: resolvedContentHtml }}
-      />
+      <>
+        {documentHasMath ? <DynamicKatexStylesheet /> : null}
+        <MarkdownRendererRoot
+          ref={rootRef}
+          className="aq-markdown"
+          data-editable={editableDataValue}
+          data-force-scheme={forceScheme}
+          onClick={handleRootClick}
+          onKeyDown={handleRootKeyDown}
+          dangerouslySetInnerHTML={{ __html: resolvedContentHtml }}
+        />
+      </>
     )
   }
 
@@ -196,6 +211,7 @@ const MarkdownRendererComponent: FC<MarkdownRendererProps> = ({
       onClick={handleRootClick}
       onKeyDown={handleRootKeyDown}
     >
+      {documentHasMath ? <DynamicKatexStylesheet /> : null}
       {segments.map((segment, index) =>
         renderMarkdownSegment({
           segment,

@@ -51,5 +51,7 @@
 
 | Date | Target | Command or device | Result | Linked issue |
 | --- | --- | --- | --- | --- |
-| 2026-06-20 | browser emulation matrix | `yarn test:e2e:release-ui-qa` | pass, 7 tests | none |
-| 2026-06-20 | existing smoke matrix | `yarn test:e2e:smoke` | pass, 60 tests | none |
+| 2026-12-02 | browser emulation matrix | `yarn test:e2e:release-ui-qa` | pass, 7 tests | none |
+| 2026-12-02 | existing smoke matrix | `yarn test:e2e:smoke` | pass, 128 tests | none |
+| 2026-12-02 | accessibility and adaptivity guards | `yarn test:e2e:a11y` | pass, 19 tests | none |
+| 2026-12-02 | layout surface budget | `yarn playwright test e2e/perf-layout.spec.ts` | pass, 6 tests | none |

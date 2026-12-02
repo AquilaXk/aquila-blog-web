@@ -6,7 +6,6 @@
  */
 import { EditorView, WidgetType } from "@codemirror/view"
 import { Transaction } from "@codemirror/state"
-import "katex/dist/katex.min.css"
 import { renderSerializedMermaidSvg } from "../../libs/markdown/mermaidRuntimeConfig"
 import { sanitizeRenderableMermaidSource } from "../../libs/markdown/mermaidRuntimeSanitize"
 import { sanitizeMermaidSvg } from "../../libs/markdown/sanitizeMermaidSvg"

@@ -10,7 +10,13 @@ let katexPromise: Promise<KatexModule["default"]> | null = null
 
 const loadKatex = () => {
   if (!katexPromise) {
-    katexPromise = import("katex").then((module) => module.default)
+    const stylesheetPromise =
+      typeof window !== "undefined"
+        ? import("src/libs/markdown/KatexStylesheet").catch(() => null)
+        : Promise.resolve(null)
+    katexPromise = Promise.all([import("katex"), stylesheetPromise]).then(
+      ([module]) => module.default
+    )
   }
 
   return katexPromise

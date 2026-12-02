@@ -50,7 +50,7 @@ export const FEED_TAG_RAIL_DESKTOP_MIN_PX = asFiniteNumber(
   railTokens.desktopMinWidthPx,
   FEED_TAG_RAIL_DESKTOP_MIN_DEFAULT_PX
 )
-export const FEED_TAG_RAIL_WIDTH_PX = asFiniteNumber(railTokens.widthPx, 184)
+export const FEED_TAG_RAIL_WIDTH_PX = asFiniteNumber(railTokens.widthPx, 220)
 export const FEED_TAG_REPRESENTATIVE_CHIP_LIMIT = asFiniteNumber(
   tagTokens.chipRepresentativeLimit,
   FEED_TAG_REPRESENTATIVE_CHIP_DEFAULT

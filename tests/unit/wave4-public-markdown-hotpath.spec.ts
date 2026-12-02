@@ -38,6 +38,8 @@ import {
   normalizeShallowRouteValue,
   normalizeUnicode,
 } from "../../src/libs/query/normalize"
+import { uiTokens } from "@shared/ui-tokens"
+import { FEED_TAG_RAIL_WIDTH_PX } from "../../src/routes/Feed/feedUiTokens"
 import type { TPost } from "../../src/types"
 
 const ROOT_DIR = path.resolve(__dirname, "../..")
@@ -279,7 +281,9 @@ test.describe("wave4 Track A public routes, responsive hardening, deslop, and ho
 
     const tagListTsx = readRepoFile("src/routes/Feed/TagList.tsx")
     expect(tagListTsx).toContain("@media (pointer: coarse)")
-    expect(tagListTsx).toContain("min-width: 220px;")
+    expect(uiTokens.feed.rail.widthPx).toBe(220)
+    expect(FEED_TAG_RAIL_WIDTH_PX).toBe(220)
+    expect(tagListTsx).toContain("min-width: ${FEED_TAG_RAIL_WIDTH_PX}px;")
 
     const aboutStyles = readRepoFile("src/routes/About/AboutPage.styles.ts")
     expect(aboutStyles).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);")

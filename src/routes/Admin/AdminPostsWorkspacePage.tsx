@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { NextPage } from "next"
 import { useRouter } from "next/router"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invalidatePublicPostReadCaches } from "src/apis/backend/posts"
 import { apiFetch } from "src/apis/backend/client"
 import { getPreferredScrollBehavior } from "src/design-system/motion"
@@ -22,7 +22,6 @@ import {
   type ListSort,
   type ListState,
   type PageDto,
-  type PostListScope,
   type PostStatusFilter,
   type PostWriteResult,
   type WorkspaceConfirmState,
@@ -60,12 +59,14 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
   const hasInitialListState = initialSnapshot.listState !== null
   const hasInitialFacetCounts = initialSnapshot.facetCounts != null
 
-  const [listScope, setListScope] = useState<PostListScope>("active")
-  const [listStatus, setListStatus] = useState<PostStatusFilter>("all")
-  const [listKw, setListKw] = useState("")
-  const [listPage, setListPage] = useState(DEFAULT_PAGE)
-  const [listPageSize, setListPageSize] = useState(DEFAULT_PAGE_SIZE)
-  const [listSort, setListSort] = useState<ListSort>(DEFAULT_SORT)
+  const {
+    scope: listScope,
+    status: listStatus,
+    kw: listKw,
+    page: listPage,
+    pageSize: listPageSize,
+    sort: listSort,
+  } = useMemo(() => parsePostsWorkspaceQueryParams(router.query), [router.query])
   const [listState, setListState] = useState<ListState>(() => initialSnapshot.listState || { rows: [], total: 0, loadedAt: "" })
   const [facetCounts, setFacetCounts] = useState<AdminPostsFacetCounts | null>(() => initialSnapshot.facetCounts ?? null)
   const [isListLoading, setIsListLoading] = useState(!hasInitialListState)
@@ -183,7 +184,7 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
     [bulkActions, showToast]
   )
 
-  // URL 쿼리와 양방향 동기화
+  // URL 쿼리를 단일 정본으로 갱신한다.
   const syncUrlQuery = useCallback(
     (next: { status?: PostStatusFilter; page?: string; pageSize?: string; kw?: string; sort?: ListSort }) => {
       if (!router.isReady) return
@@ -192,7 +193,7 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
         status: nextStatus,
         page: next.page ?? listPage,
         pageSize: next.pageSize ?? listPageSize,
-        kw: next.kw ?? listKw,
+        kw: (next.kw ?? listKw).trim(),
         sort: next.sort ?? listSort,
         scope: nextStatus === "deleted" ? "deleted" : "active",
       })
@@ -200,17 +201,6 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
     },
     [listKw, listPage, listPageSize, listSort, listStatus, router]
   )
-
-  useEffect(() => {
-    if (!router.isReady) return
-    const parsed = parsePostsWorkspaceQueryParams(router.query)
-    setListScope((prev) => (prev !== parsed.scope ? parsed.scope : prev))
-    setListStatus((prev) => (prev !== parsed.status ? parsed.status : prev))
-    setListPage((prev) => (prev !== parsed.page ? parsed.page : prev))
-    setListPageSize((prev) => (prev !== parsed.pageSize ? parsed.pageSize : prev))
-    setListKw((prev) => (prev !== parsed.kw ? parsed.kw : prev))
-    setListSort((prev) => (prev !== parsed.sort ? parsed.sort : prev))
-  }, [router.isReady, router.query])
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -389,41 +379,49 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
     []
   )
 
-  const handleStatusFilterChange = useCallback((nextStatus: PostStatusFilter) => {
-    setListStatus(nextStatus)
-    setListPage(DEFAULT_PAGE)
-    setListScope(nextStatus === "deleted" ? "deleted" : "active")
-    syncUrlQuery({ status: nextStatus, page: DEFAULT_PAGE })
-  }, [syncUrlQuery])
+  const handleStatusFilterChange = useCallback(
+    (nextStatus: PostStatusFilter) => {
+      syncUrlQuery({ status: nextStatus, page: DEFAULT_PAGE })
+    },
+    [syncUrlQuery]
+  )
 
-  const handleSortChange = useCallback((nextSort: ListSort) => {
-    setListSort(nextSort)
-    setListPage(DEFAULT_PAGE)
-    syncUrlQuery({ sort: nextSort, page: DEFAULT_PAGE })
-  }, [syncUrlQuery])
+  const handleSortChange = useCallback(
+    (nextSort: ListSort) => {
+      syncUrlQuery({ sort: nextSort, page: DEFAULT_PAGE })
+    },
+    [syncUrlQuery]
+  )
 
-  const handlePageChange = useCallback((nextPage: string) => {
-    setListPage(nextPage)
-    syncUrlQuery({ page: nextPage })
-  }, [syncUrlQuery])
+  const handlePageChange = useCallback(
+    (nextPage: string) => {
+      syncUrlQuery({ page: nextPage })
+    },
+    [syncUrlQuery]
+  )
 
-  const handlePageSizeChange = useCallback((nextSize: string) => {
-    setListPageSize(nextSize)
-    setListPage(DEFAULT_PAGE)
-    syncUrlQuery({ pageSize: nextSize, page: DEFAULT_PAGE })
-  }, [syncUrlQuery])
+  const handlePageSizeChange = useCallback(
+    (nextSize: string) => {
+      syncUrlQuery({ pageSize: nextSize, page: DEFAULT_PAGE })
+    },
+    [syncUrlQuery]
+  )
 
-  const handleKeywordChange = useCallback((nextKw: string) => {
-    setListKw(nextKw)
-    setListPage(DEFAULT_PAGE)
-    syncUrlQuery({ kw: nextKw, page: DEFAULT_PAGE })
-  }, [syncUrlQuery])
+  const handleKeywordChange = useCallback(
+    (nextKw: string) => {
+      syncUrlQuery({ kw: nextKw, page: DEFAULT_PAGE })
+    },
+    [syncUrlQuery]
+  )
 
   useEffect(() => {
     if (listState.rows.length === 0 && listState.total > 0 && (Number.parseInt(listPage, 10) || 1) > 1) {
-      setListPage(String(Math.max(1, Math.ceil(listState.total / (Number.parseInt(listPageSize, 10) || 10)))))
+      const lastPage = String(Math.max(1, Math.ceil(listState.total / (Number.parseInt(listPageSize, 10) || 10))))
+      if (lastPage !== listPage) {
+        syncUrlQuery({ page: lastPage })
+      }
     }
-  }, [listPage, listPageSize, listState.rows.length, listState.total])
+  }, [listPage, listPageSize, listState.rows.length, listState.total, syncUrlQuery])
 
   const handleToastAction = useCallback(async () => {
     if (!toast?.action) return
@@ -466,11 +464,6 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
   }, [bulkActions, confirmState, performDeletePost, performHardDeletePost])
 
   const handleResetFilters = useCallback(() => {
-    setListScope("active")
-    setListStatus("all")
-    setListKw("")
-    setListSort(DEFAULT_SORT)
-    setListPage(DEFAULT_PAGE)
     syncUrlQuery({ status: "all", kw: "", sort: DEFAULT_SORT, page: DEFAULT_PAGE })
   }, [syncUrlQuery])
 
