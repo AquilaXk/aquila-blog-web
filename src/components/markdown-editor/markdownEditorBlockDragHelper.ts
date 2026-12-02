@@ -214,7 +214,7 @@ export const useMarkdownEditorBlockDrag = ({
 }
 
 const BLOCK_CHROME_FLOATING_TARGET_SELECTOR =
-  '[data-testid="markdown-block-gutter-handle"], [data-testid="markdown-block-gutter-plus"], [data-testid="markdown-selection-bubble"], [data-testid="markdown-bubble-link-popover"], [role="menu"], [role="dialog"]'
+  '[data-testid="markdown-block-gutter-handle"], [data-testid="markdown-block-gutter-plus"], [data-testid="markdown-selection-bubble"], [data-testid="markdown-bubble-link-popover"], [role="menu"], dialog[open], [role="dialog"]'
 
 export const shouldIgnoreBlockChromeHoverTarget = (target: EventTarget | null): boolean => {
   if (!target) return false

@@ -10,7 +10,11 @@ import { zIndexes } from "src/styles/zIndexes"
 import { focusVisibleRing } from "./focusRing"
 import { modalSafeAreaPadding } from "./safeArea"
 import { boxShadowColor } from "./tokens"
-import { useModalFocusTrap } from "./useModalFocusTrap"
+import {
+  requestNativeDialogClose,
+  shouldForwardNativeDialogProp,
+  useNativeModalDialog,
+} from "./useNativeModalDialog"
 
 export type ConfirmDialogTone = "default" | "danger"
 
@@ -42,65 +46,72 @@ export const ConfirmDialog = ({
   onCancel,
 }: ConfirmDialogProps) => {
   const { t } = useLanguage()
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const cancelButtonRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const resolvedCancelLabel = cancelLabel ?? t("dialogCancel")
 
-  const { handleKeyDown } = useModalFocusTrap({
+  useNativeModalDialog({
     open,
+    dialogRef,
     onClose: onCancel,
-    containerRef: dialogRef,
-    initialFocusRef: cancelButtonRef,
-    lockScroll: true,
   })
 
   if (!open) return null
 
   return (
-    <ConfirmBackdrop role="presentation" onClick={onCancel}>
-      <ConfirmPanel
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={handleKeyDown}
-      >
-        <strong id={titleId}>{title}</strong>
-        <Description id={descriptionId}>{description}</Description>
-        <ActionRow $actionRowBackground={actionRowBackground}>
-          <GhostButton ref={cancelButtonRef} type="button" onClick={onCancel}>
-            {resolvedCancelLabel}
-          </GhostButton>
-          <ConfirmButton type="button" data-tone={confirmTone} onClick={onConfirm}>
-            {confirmLabel}
-          </ConfirmButton>
-        </ActionRow>
-      </ConfirmPanel>
-    </ConfirmBackdrop>
+    <ConfirmPanel
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      {...({ closedby: "any" } as Record<string, string>)}
+    >
+      <strong id={titleId}>{title}</strong>
+      <Description id={descriptionId}>{description}</Description>
+      <ActionRow $actionRowBackground={actionRowBackground}>
+        <GhostButton
+          type="button"
+          autoFocus
+          onClick={() => requestNativeDialogClose(dialogRef.current, onCancel)}
+        >
+          {resolvedCancelLabel}
+        </GhostButton>
+        <ConfirmButton type="button" data-tone={confirmTone} onClick={onConfirm}>
+          {confirmLabel}
+        </ConfirmButton>
+      </ActionRow>
+    </ConfirmPanel>
   )
 }
 
-const ConfirmBackdrop = styled.div`
-  position: fixed;
-  inset: 0;
+const ConfirmPanel = styled("dialog", {
+  shouldForwardProp: shouldForwardNativeDialogProp,
+})`
+  width: min(28rem, calc(100vw - 2rem));
+  max-width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  margin: auto;
   z-index: ${zIndexes.confirmDialog};
-  display: grid;
-  place-items: center;
-  ${modalSafeAreaPadding}
-  background: color-mix(in srgb, ${({ theme }) => theme.colors.gray12} 42%, transparent);
-`
-
-const ConfirmPanel = styled.div`
-  width: min(28rem, 100%);
-  display: grid;
   gap: 1rem;
   padding: 1.5rem;
   border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.colors.gray6};
   background: ${({ theme }) => theme.colors.gray1};
+  color: ${({ theme }) => theme.colors.gray12};
   box-shadow: 0 10px 28px ${boxShadowColor.modalElevated};
+  overscroll-behavior: contain;
+
+  &[open],
+  &:modal {
+    display: grid;
+    overscroll-behavior: contain;
+  }
+
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    ${modalSafeAreaPadding}
+    background: color-mix(in srgb, ${({ theme }) => theme.colors.gray12} 42%, transparent);
+  }
 
   > strong {
     font-size: 1.125rem;

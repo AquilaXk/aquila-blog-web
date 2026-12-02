@@ -1,7 +1,10 @@
 import {
   type HighlightedLineLookup,
-  inferPrismLanguageFromSource,
+  hasPrismLanguageLoaded,
   highlightCodeToHtml,
+  inferPrismLanguageFromSource,
+  isPrismLanguageLoadable,
+  prefetchPrismLanguages,
   renderImmediateCodeToHtml,
 } from "src/libs/markdown/prismRuntime"
 import { parseCodeLineBitset } from "src/libs/markdown/renderingCodeModel"
@@ -141,6 +144,18 @@ export const shouldRescanPrismOnRemovedNodes = (removedNodes: Iterable<Node>): b
   return false
 }
 
+export const syncCodeBlockHighlightState = (
+  codeBlock: Element,
+  state: "pending" | "ready"
+) => {
+  const wrapper = typeof codeBlock.closest === "function" ? codeBlock.closest(".aq-code-block") : null
+  if (!wrapper) return
+  wrapper.setAttribute("data-highlight-state", state)
+  if (state === "ready" && typeof wrapper.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    wrapper.dispatchEvent(new CustomEvent("aq:highlight-ready"))
+  }
+}
+
 export const createPrismEffectRuntime = ({
   root,
   isDisposed,
@@ -181,6 +196,40 @@ export const createPrismEffectRuntime = ({
     return false
   }
 
+  const hasImmediateHighlightWork = () => {
+    const blocks = root.querySelectorAll<HTMLElement>("pre > code")
+    for (const block of blocks) {
+      if (isMermaidCodeBlock(block)) continue
+      if (!block.querySelector("[data-line]")) return true
+      if (!blockHasSyntaxMarkup(block)) {
+        const rawLanguage = extractLanguage(block)
+        const source = extractCodeSource(block)
+        const resolved = isGenericLanguage(rawLanguage)
+          ? inferPrismLanguageFromSource(source)
+          : rawLanguage
+        if (hasPrismLanguageLoaded(resolved)) return true
+      }
+    }
+    return false
+  }
+
+  const collectPendingNonStaticBlocks = (): Array<{ block: HTMLElement; language: string }> => {
+    const result: Array<{ block: HTMLElement; language: string }> = []
+    const blocks = root.querySelectorAll<HTMLElement>("pre > code")
+    for (const block of blocks) {
+      if (isMermaidCodeBlock(block) || blockHasSyntaxMarkup(block)) continue
+      const rawLanguage = extractLanguage(block)
+      const source = extractCodeSource(block)
+      const resolved = isGenericLanguage(rawLanguage)
+        ? inferPrismLanguageFromSource(source)
+        : rawLanguage
+      if (isPrismLanguageLoadable(resolved) && !hasPrismLanguageLoaded(resolved)) {
+        result.push({ block, language: resolved })
+      }
+    }
+    return result
+  }
+
   const highlightCodeBlocks = async (codeBlocks: HTMLElement[]) => {
     if (!codeBlocks.length) return
 
@@ -204,9 +253,10 @@ export const createPrismEffectRuntime = ({
         inferred !== "mermaid" &&
         (!hasSyntaxMarkup || !hasLineWrappers)
       const alreadyHighlighted =
+        hasLineWrappers &&
         block.dataset.prismLanguage === inferred &&
         block.dataset.prismSource === source &&
-        hasLineWrappers
+        (hasSyntaxMarkup || !isPrismLanguageLoadable(inferred))
 
       if (shouldHighlight && !alreadyHighlighted) {
         languageByBlock.push({ block, language: inferred, source })
@@ -253,11 +303,17 @@ export const createPrismEffectRuntime = ({
       }
       if (immediate.highlighted) {
         block.dataset.prismHighlighted = "true"
+        syncCodeBlockHighlightState(block, "ready")
         continue
       }
+      if (!isPrismLanguageLoadable(immediate.language)) {
+        syncCodeBlockHighlightState(block, "ready")
+        continue
+      }
+      syncCodeBlockHighlightState(block, "pending")
       asyncCandidates.push({
         block,
-        language,
+        language: immediate.language,
         source: cleanSource,
         highlightedLines,
         wordHighlightPatterns,
@@ -307,6 +363,7 @@ export const createPrismEffectRuntime = ({
       if (result.highlighted) {
         block.dataset.prismHighlighted = "true"
       }
+      syncCodeBlockHighlightState(block, "ready")
     }
   }
 
@@ -358,6 +415,9 @@ export const createPrismEffectRuntime = ({
     queueBlock,
     collectTargetBlocks,
     hasCodeBlockMissingLineWrappers,
+    hasImmediateHighlightWork,
+    collectPendingNonStaticBlocks,
+    prefetchLanguages: prefetchPrismLanguages,
     highlightCodeBlocks,
     handleMutationRecords,
   }

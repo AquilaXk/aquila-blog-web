@@ -220,29 +220,29 @@ export const EditorFloatingMiniToc = styled.button`
   align-items: flex-start;
   gap: 8px;
   padding: 12px 10px;
-  border: 1px solid transparent;
+  border: 1px solid ${adminBorderSubtle};
   border-radius: 12px;
-  background: transparent;
+  background: color-mix(in srgb, ${adminSurface} 88%, transparent);
   cursor: pointer;
   ${focusVisibleRing}
 
   &[data-writing-focus="hidden"] {
-    opacity: 0.48;
+    opacity: 0.65;
   }
 
   @media (hover: hover) {
     &:hover {
       opacity: 1;
-      border-color: ${({ theme }) => theme.publicDesign.border};
-      background: ${({ theme }) => theme.publicDesign.surfaceElevated};
+      border-color: ${adminBorderStrong};
+      background: ${adminSurface};
       box-shadow: 0 6px 18px ${boxShadowColor.subtleHover};
     }
   }
 
   &:focus-visible {
     opacity: 1;
-    border-color: ${({ theme }) => theme.publicDesign.border};
-    background: ${({ theme }) => theme.publicDesign.surfaceElevated};
+    border-color: ${adminBorderStrong};
+    background: ${adminSurface};
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -260,16 +260,16 @@ export const EditorFloatingMiniToc = styled.button`
 
 export const EditorFloatingMiniTocTick = styled.span<{ $level: number; $active?: boolean }>`
   display: block;
-  height: 2px;
+  height: ${({ $active }) => ($active ? "3px" : "2.5px")};
   border-radius: 999px;
   width: ${({ $level, $active }) => {
-    if ($active) return "20px"
-    if ($level <= 1) return "15px"
+    if ($active) return "24px"
+    if ($level <= 1) return "16px"
     if ($level === 2) return "12px"
-    return "8px"
+    return "9px"
   }};
   background: ${({ theme, $active }) =>
-    $active ? adminTeal : theme.colors.gray7};
+    $active ? adminTeal : theme.colors.gray9};
 `
 
 export const EditorToggleIconWrap = styled.span`
@@ -302,10 +302,10 @@ export const EditorOutlineSummaryBar = styled.div`
   padding: 0 2px 10px;
   margin-bottom: 10px;
   border: 0;
-  border-bottom: 1px solid ${adminBorderSubtle};
+  border-bottom: 1px solid ${adminBorder};
   border-radius: 0;
   background: transparent;
-  color: ${adminTextMuted};
+  color: ${adminTextSecondary};
   font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 `
@@ -339,11 +339,11 @@ export const EditorOutlineTree = styled.div`
     &::before {
       content: "";
       position: absolute;
-      left: -6px;
+      left: -7px;
       top: 5px;
       bottom: 5px;
-      width: 2px;
-      border-radius: 1px;
+      width: 3px;
+      border-radius: 1.5px;
       background: ${adminTeal};
     }
   }

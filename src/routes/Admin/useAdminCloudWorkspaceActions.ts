@@ -49,7 +49,7 @@ type DeleteConfirmState = {
 
 export type CloudToastState =
   | {
-      tone: "success" | "error"
+      tone: "success" | "error" | "warning"
       text: string
     }
   | null

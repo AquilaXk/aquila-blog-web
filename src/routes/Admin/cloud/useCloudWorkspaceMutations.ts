@@ -92,7 +92,7 @@ export const useCloudWorkspaceMutations = ({
   setKnownFolders: Dispatch<SetStateAction<string[]>>
   setCreatedFolders: Dispatch<SetStateAction<string[]>>
   setIsMutationPending: (v: boolean) => void
-  setToast: Dispatch<SetStateAction<{ tone: "success" | "error"; text: string } | null>>
+  setToast: Dispatch<SetStateAction<{ tone: "success" | "error" | "warning"; text: string } | null>>
 }) => {
   const removeDeletedFilesFromCloudCaches = useCallback(
     (deletedIds: Set<number>) => {

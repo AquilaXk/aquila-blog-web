@@ -45,12 +45,14 @@ import {
 } from "./AdminCloudWorkspace.styles"
 import { CloudFileDetailDrawer } from "./AdminCloudWorkspaceDetailDrawer"
 import {
+  CLOUD_BULK_DOWNLOAD_LIMIT,
   CLOUD_FILTERS,
   CLOUD_SORT_OPTIONS,
   type CloudSortMode,
   formatCloudFileSize,
   getCloudSummary,
   isCloudSearchPending,
+  resolveCloudBulkDownloadPlan,
   resolveCloudEmptyTitle,
   shouldShowCloudEmptyLoading,
 } from "./AdminCloudWorkspaceModel"
@@ -274,8 +276,16 @@ const AdminCloudWorkspacePage = () => {
       const f = filesById.get(id)
       return f ? [f] : []
     })
-    targets.slice(0, 10).forEach((file) => triggerFileDownload(file))
-  }, [checkedFileIds, filesById])
+    const { downloadTargets, limitNotice } = resolveCloudBulkDownloadPlan(
+      targets,
+      language,
+      CLOUD_BULK_DOWNLOAD_LIMIT
+    )
+    downloadTargets.forEach((file) => triggerFileDownload(file))
+    if (limitNotice) {
+      setToast({ tone: "warning", text: limitNotice })
+    }
+  }, [checkedFileIds, filesById, language, setToast])
 
   return (
     <CloudMain>

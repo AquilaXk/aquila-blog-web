@@ -236,46 +236,71 @@ export const markdownRendererRootBaseStyles = (theme: Theme) => css`
   }
 
   .aq-footnote-popover {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 8px);
-    transform: translateX(-50%) translateY(4px);
-    min-width: 160px;
-    max-width: min(280px, calc(100vw - 32px));
-    padding: 8px 11px;
+    min-width: 12rem;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 0.625rem 0.75rem;
     border: 1px solid ${theme.colors.gray6};
-    background: ${theme.publicDesign.surfaceElevated};
+    border-radius: 0.5rem;
+    background: ${theme.publicDesign.readableSurface};
     color: ${theme.colors.gray12};
-    font-size: 12.5px;
+    font-size: 0.8125rem;
     font-weight: 400;
     line-height: 1.5;
     white-space: normal;
+    text-align: left;
     box-shadow: 0 2px 8px ${boxShadowColor.cardHover};
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
-    z-index: 25;
   }
 
-  .aq-footnote-reference:hover .aq-footnote-popover,
-  .aq-footnote-reference:focus-within .aq-footnote-popover {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  @media (max-width: 768px) {
-    .aq-footnote-popover {
-      left: 0;
-      right: auto;
-      transform: translateY(4px);
-      max-width: min(260px, calc(100vw - 32px));
+  @supports not selector(:popover-open) {
+    .aq-footnote-popover:not(.\:popover-open) {
+      display: none;
     }
+  }
 
-    .aq-footnote-reference:hover .aq-footnote-popover,
-    .aq-footnote-reference:focus-within .aq-footnote-popover {
-      transform: translateY(0);
+  .aq-footnote-popover:is(:popover-open, .\:popover-open) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .aq-footnote-popover-text {
+    color: ${theme.colors.gray12};
+  }
+
+  .aq-footnote-popover-jump {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: ${theme.publicDesign.accent};
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+  }
+
+  @supports (position-area: block-start) {
+    .aq-footnote-popover {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+      position-area: block-start;
+      position-try-fallbacks: flip-block;
+    }
+  }
+
+  @supports not (position-area: block-start) {
+    .aq-footnote-popover {
+      position: fixed;
+      inset: auto 1rem 1rem 1rem;
+      margin: 0;
+      width: auto;
+      max-width: min(26rem, calc(100vw - 2rem));
+      margin-inline: auto;
     }
   }
 
@@ -388,6 +413,48 @@ export const markdownRendererRootBaseStyles = (theme: Theme) => css`
       display: inline-flex;
       align-items: center;
       justify-content: center;
+    }
+  }
+
+  @media print {
+    color: black;
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+
+    .aq-heading-anchor,
+    .aq-footnote-popover {
+      display: none !important;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      break-after: avoid;
+      page-break-after: avoid;
+      color: black;
+    }
+
+    blockquote,
+    figure,
+    .aq-image-frame,
+    .aq-callout,
+    table,
+    pre,
+    .aq-code-block,
+    .aq-toggle,
+    .aq-bookmark-card,
+    .aq-embed-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    a[href^="http"]:not(.aq-heading-anchor):not([data-footnote-ref]):not([data-footnote-backref]):not(.aq-bookmark-card a):not(.aq-file-card a)::after {
+      content: " (" attr(href) ")";
+      font-size: 0.82em;
+      color: ${theme.colors.gray11};
+      word-break: break-all;
     }
   }
 `

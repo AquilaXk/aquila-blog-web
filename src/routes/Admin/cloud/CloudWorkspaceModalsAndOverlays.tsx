@@ -201,9 +201,13 @@ export const CloudWorkspaceModalsAndOverlays = ({
               ? isEn
                 ? "Action failed"
                 : "작업 실패"
-              : isEn
-                ? "Done"
-                : "작업 완료"}
+              : toast.tone === "warning"
+                ? isEn
+                  ? "Download limit"
+                  : "다운로드 제한 안내"
+                : isEn
+                  ? "Done"
+                  : "작업 완료"}
           </strong>
           <span>{toast.text}</span>
           <button type="button" onClick={onClearToast}>

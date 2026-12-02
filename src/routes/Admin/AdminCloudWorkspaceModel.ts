@@ -489,3 +489,40 @@ export const preferClientFilenameForUploadedFile = (uploaded: CloudFile, clientF
 
 export const isAbortLikeError = (error: unknown) =>
   error instanceof DOMException && (error.name === "AbortError" || error.name === "TimeoutError")
+
+export const CLOUD_BULK_DOWNLOAD_LIMIT = 10
+
+export interface CloudBulkDownloadPlan<T> {
+  downloadTargets: T[]
+  totalCount: number
+  excludedCount: number
+  limitNotice: string | null
+}
+
+export const resolveCloudBulkDownloadPlan = <T>(
+  targets: readonly T[],
+  language: "ko" | "en",
+  maxCount: number = CLOUD_BULK_DOWNLOAD_LIMIT
+): CloudBulkDownloadPlan<T> => {
+  const safeMax = Math.max(1, maxCount)
+  const downloadTargets = targets.slice(0, safeMax)
+  const excludedCount = Math.max(0, targets.length - downloadTargets.length)
+  if (excludedCount === 0) {
+    return {
+      downloadTargets,
+      totalCount: targets.length,
+      excludedCount: 0,
+      limitNotice: null,
+    }
+  }
+  const limitNotice =
+    language === "en"
+      ? `Up to ${safeMax} files can be downloaded at once. ${excludedCount} remaining ${excludedCount === 1 ? "file was" : "files were"} excluded.`
+      : `최대 ${safeMax}건까지 한 번에 다운로드되며 나머지 ${excludedCount}건은 제외되었습니다.`
+  return {
+    downloadTargets,
+    totalCount: targets.length,
+    excludedCount,
+    limitNotice,
+  }
+}

@@ -196,6 +196,35 @@ export const Global = () => {
             scroll-behavior: auto !important;
           }
         }
+
+        @media print {
+          html,
+          body {
+            background: white !important;
+            background-image: none !important;
+            color: black !important;
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 0 !important;
+          }
+
+          main#main-content {
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+          }
+
+          [data-ui="app-header"],
+          [data-ui="mobile-nav-menu"],
+          footer,
+          dialog,
+          a[href="#main-content"],
+          .aq-toast-region {
+            display: none !important;
+          }
+        }
       `}
     />
   )

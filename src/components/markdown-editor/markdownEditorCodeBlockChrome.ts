@@ -8,29 +8,59 @@ import { getCodeChromeLabels } from "./markdownEditorWidgetLabels"
 
 export const LIVE_CODE_HEADER_STYLES = `
   .cm-live-code-fence-open.cm-live-code-has-header {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    min-height: 30px;
-    padding-top: 6px;
-    padding-bottom: 4px;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 36px;
+    padding: 6px 14px;
+    background: ${EDITOR_SYNTAX_COLORS.codeLangBadgeSurface};
+    border-bottom: 1px solid ${EDITOR_SYNTAX_COLORS.codeBlockLineBorder};
+  }
+  .cm-live-code-fence-open.cm-live-code-has-header .cm-widgetBuffer,
+  .cm-live-code-fence-open.cm-live-code-has-header > span[contenteditable="false"]:empty {
+    display: none;
+  }
+  .cm-live-code-fence-open.cm-live-code-has-header .cm-live-fenced-code {
+    display: block;
+    width: 100%;
   }
   .cm-live-code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  .cm-live-code-header-left,
+  .cm-live-code-header-right {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-left: auto;
+    gap: 8px;
+    min-width: 0;
+  }
+  .cm-live-code-lang-label {
+    color: ${EDITOR_SYNTAX_COLORS.codeBlockLineMuted};
+    font: 700 10px/1 var(--aq-font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    user-select: none;
   }
   .cm-live-code-lang-select,
   .cm-live-code-copy-btn {
-    height: 22px;
-    padding: 0 7px;
+    height: 24px;
+    padding: 0 8px;
     border-radius: 5px;
     border: 1px solid ${EDITOR_SYNTAX_COLORS.codeLangBadgeBorder};
-    background: ${EDITOR_SYNTAX_COLORS.codeLangBadgeSurface};
+    background: ${EDITOR_SYNTAX_COLORS.codeBlockLineSurface};
     color: ${EDITOR_SYNTAX_COLORS.codeLangBadgeText};
     font: 600 11px/1.2 var(--aq-font-mono);
     cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .cm-live-code-copy-btn[data-copied="true"] {
+    color: ${EDITOR_SYNTAX_COLORS.codeTokString};
+    border-color: ${EDITOR_SYNTAX_COLORS.codeTokString};
   }
   .cm-live-code-lang-select:focus-visible,
   .cm-live-code-copy-btn:focus-visible {
@@ -40,8 +70,9 @@ export const LIVE_CODE_HEADER_STYLES = `
   @media (pointer: coarse) {
     .cm-live-code-lang-select,
     .cm-live-code-copy-btn {
-      min-height: 32px;
-      padding: 0 10px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
       font-size: 12px;
     }
   }
@@ -105,11 +136,19 @@ export class MarkdownCodeBlockHeaderWidget extends WidgetType {
   }
 
   toDOM(view: EditorView) {
-    const labels = getCodeChromeLabels(resolveEditorViewLanguage(view, this.uiLanguage))
+    const uiLang = resolveEditorViewLanguage(view, this.uiLanguage)
+    const labels = getCodeChromeLabels(uiLang)
     const root = document.createElement("span")
     root.className = "cm-live-code-header"
     root.dataset.testid = "cm-live-code-header"
     root.setAttribute("contenteditable", "false")
+
+    const leftGroup = document.createElement("span")
+    leftGroup.className = "cm-live-code-header-left"
+
+    const langLabel = document.createElement("span")
+    langLabel.className = "cm-live-code-lang-label"
+    langLabel.textContent = uiLang === "en" ? "CODE" : "코드"
 
     const normalizedLang = this.language.trim().toLowerCase()
     const select = document.createElement("select")
@@ -141,6 +180,9 @@ export class MarkdownCodeBlockHeaderWidget extends WidgetType {
       updateFenceLineLanguage(view, root, this.openFrom, select.value)
     })
 
+    const rightGroup = document.createElement("span")
+    rightGroup.className = "cm-live-code-header-right"
+
     const copyBtn = document.createElement("button")
     copyBtn.type = "button"
     copyBtn.className = "cm-live-code-copy-btn"
@@ -160,15 +202,20 @@ export class MarkdownCodeBlockHeaderWidget extends WidgetType {
       void copyTextToClipboard(code).then((ok) => {
         if (!ok) return
         copyBtn.textContent = labels.copiedText
+        copyBtn.dataset.copied = "true"
         if (copiedTimer) clearTimeout(copiedTimer)
         copiedTimer = setTimeout(() => {
           copyBtn.textContent = labels.copyText
+          delete copyBtn.dataset.copied
         }, 1400)
       })
     })
 
-    root.appendChild(select)
-    root.appendChild(copyBtn)
+    leftGroup.appendChild(langLabel)
+    leftGroup.appendChild(select)
+    rightGroup.appendChild(copyBtn)
+    root.appendChild(leftGroup)
+    root.appendChild(rightGroup)
     return root
   }
 

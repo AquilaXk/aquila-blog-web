@@ -118,6 +118,7 @@ test.describe("admin posts workspace link contract", () => {
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioDedicatedEditorSurfaceParts.tsx"), "utf8"),
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioDedicatedPanelParts.tsx"), "utf8"),
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioEditorialStyles.ts"), "utf8"),
+      readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioSurfaceButtons.ts"), "utf8"),
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioGuideModal.tsx"), "utf8"),
     ].join("\n")
     const controllerSource = readFileSync(
@@ -265,7 +266,7 @@ test.describe("admin posts workspace link contract", () => {
     expect(editorFrameStyle).toContain("width: 100%;")
     expect(editorFrameStyle).toContain("max-width: 100%;")
     expect(editorFrameStyle).toContain("overflow-x: hidden;")
-    expect(editorFrameStyle).toContain("overflow-y: auto;")
+    expect(editorFrameStyle).toContain("overflow-y: hidden;")
     expect(editorPartsSource).toContain("letter-spacing: -0.015em;")
     expect(editorPartsSource).toContain("display: flex;")
     expect(editorPartsSource).toContain("gap: 8px;")

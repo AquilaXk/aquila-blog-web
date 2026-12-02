@@ -303,7 +303,7 @@ export const PhotoFallback = styled.div`
   text-align: center;
 `
 
-export const ToastViewport = styled.div<{ "data-tone": "success" | "error" }>`
+export const ToastViewport = styled.div<{ "data-tone": "success" | "error" | "warning" }>`
   position: fixed;
   top: calc(var(--app-header-height, 48px) + 1rem);
   right: max(1rem, env(safe-area-inset-right));
@@ -316,7 +316,11 @@ export const ToastViewport = styled.div<{ "data-tone": "success" | "error" }>`
   padding: 0.78rem 0.9rem;
   border: 1px solid
     ${({ theme, "data-tone": tone }) =>
-      tone === "error" ? theme.colors.statusDangerBorder : theme.colors.statusSuccessBorder};
+      tone === "error"
+        ? theme.colors.statusDangerBorder
+        : tone === "warning"
+          ? theme.colors.orange7
+          : theme.colors.statusSuccessBorder};
   border-radius: 10px;
   background: ${surface};
 

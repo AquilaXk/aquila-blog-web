@@ -6,25 +6,17 @@
 import styled from "@emotion/styled"
 import { srOnlyClassStyles } from "src/design-system/srOnly"
 import { boxShadowColor, control, layoutBreakpoint, overlayScrim } from "src/design-system/tokens"
+import { shouldForwardNativeDialogProp } from "src/design-system/useNativeModalDialog"
 import { zIndexes } from "src/styles/zIndexes"
 
-export const QuickSearchBackdrop = styled.div`
-  position: fixed;
-  inset: 0;
+export const QuickSearchDialog = styled("dialog", {
+  shouldForwardProp: shouldForwardNativeDialogProp,
+})`
+  width: min(calc(100vw - 2rem), 32rem);
+  max-width: 32rem;
+  max-height: calc(100dvh - 3rem);
+  margin: clamp(5rem, 16vh, 8.5rem) auto auto;
   z-index: ${zIndexes.mobileSheet};
-  display: grid;
-  align-items: start;
-  justify-items: center;
-  padding: clamp(5rem, 16vh, 8.5rem) 1rem 1.5rem;
-  background: ${overlayScrim.lightbox};
-
-  @media (max-width: ${layoutBreakpoint.navCompact}px) {
-    padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem 0.75rem;
-  }
-`
-
-export const QuickSearchDialog = styled.div`
-  width: min(100%, 32rem);
   overflow: hidden;
   padding: 0;
   border-radius: 0.75rem;
@@ -32,6 +24,27 @@ export const QuickSearchDialog = styled.div`
   background: var(--aq-surface);
   color: var(--aq-text);
   box-shadow: 0 16px 40px ${boxShadowColor.cardFloating};
+  overscroll-behavior: contain;
+
+  &[open],
+  &:modal {
+    display: flex;
+    flex-direction: column;
+    overscroll-behavior: contain;
+  }
+
+  &::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: ${overlayScrim.lightbox};
+  }
+
+  @media (max-width: ${layoutBreakpoint.navCompact}px) {
+    width: calc(100vw - 1.5rem);
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    margin: max(0.75rem, env(safe-area-inset-top, 0px)) auto auto;
+  }
 
   ${srOnlyClassStyles}
 

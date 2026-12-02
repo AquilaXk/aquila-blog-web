@@ -83,18 +83,41 @@ const GutterHandleButtonBase = styled.button<{ $top: number; $left: number; $dim
   transition: opacity 0.18s ease, background-color 0.15s ease, color 0.15s ease; ${focusVisibleRing}
   &:hover, &:focus-visible { opacity: 1; border: 0; background: ${({ theme }) => theme.colors.gray3}; color: ${({ theme }) => theme.colors.gray12}; }
   &[aria-expanded="true"] { opacity: 1; border: 0; background: ${({ theme }) => theme.colors.gray4}; color: ${({ theme }) => theme.colors.gray12}; }
-  @media (pointer: coarse) { display: none; }
-  @media (max-width: 820px) { display: none; }
+  @media (pointer: coarse), (max-width: 820px) {
+    position: fixed;
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    opacity: 1;
+    z-index: 16;
+    border: 1px solid ${({ theme }) => theme.colors.gray4};
+    border-radius: 10px;
+    background: ${({ theme }) => theme.colors.gray1};
+    box-shadow: 0 2px 10px ${boxShadowColor.subtleHover};
+    &:hover, &:focus-visible, &[aria-expanded="true"] {
+      border: 1px solid ${({ theme }) => theme.colors.gray7};
+    }
+  }
 `
 
 const GutterPlusButton = styled(GutterHandleButtonBase)`
   font: 600 15px/1 var(--aq-font-mono);
+  @media (pointer: coarse), (max-width: 820px) {
+    left: 12px;
+  }
 `
 
 const GutterDragMenuButton = styled(GutterHandleButtonBase)`
   font: 700 11px/1 var(--aq-font-mono); letter-spacing: -1px;
   cursor: grab; touch-action: none; user-select: none;
   &[data-dragging="true"] { cursor: grabbing; opacity: 1; }
+  @media (pointer: coarse), (max-width: 820px) {
+    left: 62px;
+  }
 `
 
 type BlockChromePopover = "none" | "block-menu" | "link" | "color"

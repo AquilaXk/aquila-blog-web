@@ -11,15 +11,12 @@ import { createPortal } from "react-dom"
 import { useRouter } from "next/router"
 import { CONFIG } from "site.config"
 import { getExplorePostsPage, getSearchPostsPage } from "src/apis/backend/posts/PostApiRequests"
-import { useModalFocusTrap } from "src/design-system/useModalFocusTrap"
+import { requestNativeDialogClose, useNativeModalDialog } from "src/design-system/useNativeModalDialog"
 import { useLanguage } from "src/libs/language"
 import { formatDate } from "src/libs/utils"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import type { TPost } from "src/types"
-import {
-  QuickSearchBackdrop,
-  QuickSearchDialog,
-} from "./QuickSearchPalette.styles"
+import { QuickSearchDialog } from "./QuickSearchPalette.styles"
 import {
   splitHighlightSegments,
   tokenizeHighlightTerms,
@@ -117,17 +114,15 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
 
   const paletteId = useId().replace(/:/g, "")
   const listboxId = `${paletteId}-listbox`
-  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const dialogRef = useRef<HTMLDialogElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
 
-  const { handleKeyDown: handleTrapKeyDown } = useModalFocusTrap({
+  useNativeModalDialog({
     open,
+    dialogRef,
     onClose,
-    containerRef: dialogRef,
-    initialFocusRef: inputRef,
     returnFocusRef,
-    lockScroll: true,
   })
 
   const tokens = useMemo(() => tokenizeHighlightTerms(query), [query])
@@ -204,9 +199,8 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
   )
 
   const handlePaletteKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      handleTrapKeyDown(event)
-      if (event.defaultPrevented || isQuickSearchImeComposing(event)) return
+    (event: React.KeyboardEvent<HTMLDialogElement>) => {
+      if (isQuickSearchImeComposing(event)) return
 
       if (event.key === "ArrowDown" && results.length > 0) {
         event.preventDefault()
@@ -236,7 +230,7 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
         }
       }
     },
-    [handleTrapKeyDown, navigateToPost, results, selectedIndex]
+    [navigateToPost, results, selectedIndex]
   )
 
   if (!open || typeof document === "undefined") return null
@@ -326,35 +320,107 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
   }
 
   return createPortal(
-    <QuickSearchBackdrop
-      data-ui="quick-search-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) event.preventDefault()
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
+    <QuickSearchDialog
+      ref={dialogRef}
+      aria-label={copy.aria}
+      data-ui="quick-search-dialog"
+      {...({ closedby: "any" } as Record<string, string>)}
+      onKeyDown={handlePaletteKeyDown}
     >
-      <QuickSearchDialog
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={copy.aria}
-        data-ui="quick-search-dialog"
-        onKeyDown={handlePaletteKeyDown}
-      >
-        <div className="srOnly">
-          <h2>{copy.aria}</h2>
-          <p>{copy.placeholder}</p>
+      <div className="srOnly">
+        <h2>{copy.aria}</h2>
+        <p>{copy.placeholder}</p>
+      </div>
+
+      <div data-slot="command" className="cmdRoot">
+        <div data-slot="command-input-wrapper" className="qsHeader">
+          <span className="qsSearchIcon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m21 21-4.34-4.34" />
+              <circle cx="11" cy="11" r="8" />
+            </svg>
+          </span>
+          <input
+            ref={inputRef}
+            autoFocus
+            data-slot="command-input"
+            className="qsInput"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-expanded={hasListbox}
+            aria-controls={hasListbox ? listboxId : undefined}
+            aria-activedescendant={activeOptionId}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={(event) => {
+              setIsComposing(false)
+              setQuery(event.currentTarget.value)
+            }}
+            placeholder={copy.placeholder}
+            aria-label={copy.aria}
+          />
+          <button
+            type="button"
+            data-slot="command-shortcut"
+            className="qsCloseBtn"
+            onClick={() => requestNativeDialogClose(dialogRef.current, onClose)}
+            aria-label={copy.close}
+          >
+            ESC
+          </button>
         </div>
 
-        <div data-slot="command" className="cmdRoot">
-          <div data-slot="command-input-wrapper" className="qsHeader">
-            <span className="qsSearchIcon" aria-hidden="true">
+        <div data-slot="command-list" className="qsBody" role="region" aria-live="polite">
+          {renderBodyContent()}
+        </div>
+
+        <div data-slot="command-separator" className="qsSeparator" />
+
+        <div className="qsFooter">
+          <div className="qsHints" aria-hidden="true">
+            <span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd>
+              {copy.hintNavigate}
+            </span>
+            <span>
+              <kbd>Enter</kbd>
+              {copy.hintOpen}
+            </span>
+            <span>
+              <kbd>Esc</kbd>
+              {copy.hintClose}
+            </span>
+          </div>
+          {onOpenInFeed ? (
+            <button
+              type="button"
+              className="qsFeedLink"
+              onClick={() => {
+                const current = query.trim()
+                onClose()
+                onOpenInFeed(current)
+              }}
+            >
+              <span>{copy.filterInFeed}</span>
               <svg
                 viewBox="0 0 24 24"
-                width="16"
-                height="16"
+                width="14"
+                height="14"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -363,96 +429,14 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
                 aria-hidden="true"
                 focusable="false"
               >
-                <path d="m21 21-4.34-4.34" />
-                <circle cx="11" cy="11" r="8" />
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
               </svg>
-            </span>
-            <input
-              ref={inputRef}
-              data-slot="command-input"
-              className="qsInput"
-              type="search"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-haspopup="listbox"
-              aria-expanded={hasListbox}
-              aria-controls={hasListbox ? listboxId : undefined}
-              aria-activedescendant={activeOptionId}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onCompositionStart={() => setIsComposing(true)}
-              onCompositionEnd={(event) => {
-                setIsComposing(false)
-                setQuery(event.currentTarget.value)
-              }}
-              placeholder={copy.placeholder}
-              aria-label={copy.aria}
-            />
-            <button
-              type="button"
-              data-slot="command-shortcut"
-              className="qsCloseBtn"
-              onClick={onClose}
-              aria-label={copy.close}
-            >
-              ESC
             </button>
-          </div>
-
-          <div data-slot="command-list" className="qsBody" role="region" aria-live="polite">
-            {renderBodyContent()}
-          </div>
-
-          <div data-slot="command-separator" className="qsSeparator" />
-
-          <div className="qsFooter">
-            <div className="qsHints" aria-hidden="true">
-              <span>
-                <kbd>↑</kbd>
-                <kbd>↓</kbd>
-                {copy.hintNavigate}
-              </span>
-              <span>
-                <kbd>Enter</kbd>
-                {copy.hintOpen}
-              </span>
-              <span>
-                <kbd>Esc</kbd>
-                {copy.hintClose}
-              </span>
-            </div>
-            {onOpenInFeed ? (
-              <button
-                type="button"
-                className="qsFeedLink"
-                onClick={() => {
-                  const current = query.trim()
-                  onClose()
-                  onOpenInFeed(current)
-                }}
-              >
-                <span>{copy.filterInFeed}</span>
-                <svg
-                  viewBox="0 0 24 24"
-                  width="14"
-                  height="14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M5 12h14" />
-                  <path d="m12 5 7 7-7 7" />
-                </svg>
-              </button>
-            ) : null}
-          </div>
+          ) : null}
         </div>
-      </QuickSearchDialog>
-    </QuickSearchBackdrop>,
+      </div>
+    </QuickSearchDialog>,
     document.body
   )
 }

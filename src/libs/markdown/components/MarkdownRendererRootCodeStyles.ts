@@ -8,7 +8,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     overflow-x: auto;
     background: #0f1728;
     border: 1px solid #27334a;
-    box-shadow: none;
+    box-shadow: 0 1px 3px rgba(15, 23, 40, 0.08);
   }
 
   .aq-code-block {
@@ -20,7 +20,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     border-radius: 0.75rem;
     overflow: hidden;
     border: 1px solid #27334a;
-    box-shadow: none;
+    box-shadow: 0 1px 3px rgba(15, 23, 40, 0.08);
     contain: layout style;
   }
 
@@ -37,7 +37,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     padding: 11px 14px;
     background: #0f1728;
     border-bottom: 1px solid #27334a;
-    color: #7895c9;
+    color: #a7bfe6;
     font: 600 11px / 1 var(--aq-font-mono);
   }
 
@@ -88,7 +88,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     border: 1px solid transparent;
     border-radius: 5px;
     background: transparent;
-    color: #8da6d6;
+    color: #a7bfe6;
     font: inherit;
     cursor: pointer;
     transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
@@ -105,7 +105,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     .aq-code-wrap:hover,
     .aq-code-copy:hover {
       color: #dbe7ff;
-      border-color: #334463;
+      border-color: #4b5d7a;
       background: rgba(148, 163, 184, 0.14);
     }
   }
@@ -198,7 +198,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     border: 0;
     border-top: 1px solid #27334a;
     background: #131d32;
-    color: #93b4eb;
+    color: #a7bfe6;
     font: 600 12px / 1.3 var(--aq-font-mono);
     cursor: pointer;
     transition: background-color 0.16s ease, color 0.16s ease;
@@ -242,12 +242,24 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
   .aq-code pre,
   .aq-code code,
   .aq-pretty-pre code,
-  .aq-pretty-pre code > [data-line],
-  figure[data-rehype-pretty-code-figure] pre code,
-  figure[data-rehype-pretty-code-figure] [data-line] {
+  .aq-pretty-pre code > [data-line] {
     white-space: pre;
     overflow-wrap: normal;
     word-break: normal;
+  }
+
+  .aq-code-block[data-highlight-state="pending"] .aq-pretty-pre code {
+    color: #cbd5e1;
+  }
+
+  .aq-code-block[data-highlight-state="ready"] .aq-pretty-pre code {
+    color: #dbe7ff;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .aq-code-block .aq-pretty-pre code {
+      transition: color 0.14s ease;
+    }
   }
 
   .aq-code code,
@@ -278,7 +290,7 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     top: 0;
     width: var(--aq-code-gutter-width);
     text-align: right;
-    color: #8b95a7;
+    color: #94a3b8;
     user-select: none;
   }
 
@@ -296,14 +308,12 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     padding-left: calc(var(--aq-code-gutter-width) + var(--aq-code-gutter-gap) + 0.72rem);
   }
 
-  .aq-pretty-pre code [data-line][data-diff="add"],
-  figure[data-rehype-pretty-code-figure] [data-line][data-diff="add"] {
+  .aq-pretty-pre code [data-line][data-diff="add"] {
     background: rgba(34, 197, 94, 0.16);
     border-left: 2px solid #22c55e;
   }
 
-  .aq-pretty-pre code [data-line][data-diff="remove"],
-  figure[data-rehype-pretty-code-figure] [data-line][data-diff="remove"] {
+  .aq-pretty-pre code [data-line][data-diff="remove"] {
     background: rgba(239, 68, 68, 0.16);
     border-left: 2px solid #ef4444;
   }
@@ -348,64 +358,16 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     margin: 0 -0.05em;
   }
 
-  figure[data-rehype-pretty-code-figure] code,
-  figure[data-rehype-pretty-code-figure] code span {
-    color: var(--shiki-light);
-    background-color: transparent !important;
-  }
-
-  figure[data-rehype-pretty-code-figure] {
-    margin: 1rem 0;
-    max-width: 100%;
-    min-width: 0;
-    border-radius: 0;
-    overflow: hidden;
-    border: 1px solid ${theme.colors.gray6};
-    background: rgba(248, 250, 252, 0.92);
-  }
-
-  figure[data-rehype-pretty-code-figure] pre {
-    margin: 0;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 1rem 1.05rem;
-    background: transparent;
-  }
-
-  figure[data-rehype-pretty-code-figure] pre code {
-    display: block;
-    min-width: max-content;
-  }
-
-  figure[data-rehype-pretty-code-figure] [data-line] {
-    display: block;
-    border-left: 2px solid transparent;
-    padding: 0 0.36rem;
-  }
-
-  figure[data-rehype-pretty-code-figure] [data-highlighted-line] {
-    border-left-color: #3b82f6;
-    background: rgba(59, 130, 246, 0.12);
-  }
-
-  figure[data-rehype-pretty-code-figure] [data-highlighted-chars] {
-    background: rgba(250, 204, 21, 0.24);
-    border-radius: 4px;
-    padding: 0.06em 0.22em;
-  }
-
-
   pre code .token.comment,
   pre code .token.prolog,
   pre code .token.doctype,
   pre code .token.cdata {
-    color: #808b99;
+    color: #98a4b8;
     font-style: italic;
   }
 
   pre code .token.punctuation {
-    color: #a9b7c6;
+    color: #b8c7d9;
   }
 
   pre code .token.property,
@@ -413,12 +375,12 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
   pre code .token.constant,
   pre code .token.symbol,
   pre code .token.deleted {
-    color: #cc7832;
+    color: #e59656;
   }
 
   pre code .token.boolean,
   pre code .token.number {
-    color: #6897bb;
+    color: #7eb2db;
   }
 
   pre code .token.selector,
@@ -427,14 +389,14 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
   pre code .token.char,
   pre code .token.builtin,
   pre code .token.inserted {
-    color: #6aab73;
+    color: #7cc987;
   }
 
   pre code .token.operator,
   pre code .token.entity,
   pre code .token.url,
   pre code .token.variable {
-    color: #9876aa;
+    color: #b896d4;
   }
 
   pre code .token.atrule,
@@ -442,18 +404,18 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
   pre code .token.keyword,
   pre code .token.annotation,
   pre code .token.decorator {
-    color: #cc7832;
+    color: #e59656;
     font-weight: 600;
   }
 
   pre code .token.function,
   pre code .token.class-name {
-    color: #ffc66d;
+    color: #ffd07b;
   }
 
   pre code .token.regex,
   pre code .token.important {
-    color: #bbb529;
+    color: #d6cf49;
   }
 
   @media (max-width: 820px) {
@@ -487,6 +449,73 @@ export const markdownRendererRootCodeStyles = (theme: Theme) => css`
     .aq-code-copy {
       min-width: 44px;
       min-height: 44px;
+    }
+  }
+
+  @media print {
+    .aq-code-wrap,
+    .aq-code-copy,
+    .aq-code-collapse-toggle {
+      display: none !important;
+    }
+
+    .aq-code-block {
+      border-color: ${theme.colors.gray6} !important;
+      background: white !important;
+      box-shadow: none !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .aq-code-toolbar {
+      background: ${theme.colors.gray2} !important;
+      color: black !important;
+      border-bottom-color: ${theme.colors.gray6} !important;
+    }
+
+    .aq-code-lang {
+      background: white !important;
+      color: black !important;
+      border-color: ${theme.colors.gray6} !important;
+    }
+
+    .aq-code-block[data-collapsed="true"] .aq-code-body,
+    .aq-code-body {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+
+    .aq-code-shell {
+      overflow: visible !important;
+      background: white !important;
+    }
+
+    .aq-code-block .aq-code,
+    .aq-code {
+      width: 100% !important;
+      min-width: 0 !important;
+      background: white !important;
+      color: black !important;
+      border-color: ${theme.colors.gray6} !important;
+      white-space: pre-wrap !important;
+      overflow-wrap: anywhere;
+    }
+
+    .aq-pretty-pre code,
+    .aq-pretty-pre code > [data-line] {
+      width: 100% !important;
+      min-width: 0 !important;
+      color: black !important;
+      white-space: pre-wrap !important;
+      overflow-wrap: anywhere;
+    }
+
+    .aq-pretty-pre code [data-line]::before {
+      color: ${theme.colors.gray11} !important;
+    }
+
+    .aq-pretty-pre code .token {
+      color: inherit !important;
     }
   }
 

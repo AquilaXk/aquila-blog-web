@@ -496,10 +496,9 @@ export const PublishNotice = styled.div`
 `
 
 export {
-  EditorGuideBackdrop,
   EditorGuideBody,
+  EditorGuideDialog,
   EditorGuideGrid,
-  EditorGuidePanel,
   EditorGuideRepo,
   EditorHeaderMetaPill,
   EditorHeaderMetaRow,

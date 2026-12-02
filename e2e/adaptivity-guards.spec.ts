@@ -47,8 +47,16 @@ test.describe("adaptivity focus-trap", () => {
 
     await page.keyboard.press("Tab")
     await expect(dialog.getByRole("button", { name: "삭제하기" })).toBeFocused()
-    await page.keyboard.press("Tab")
+    await page.keyboard.press("Shift+Tab")
     await expect(dialog.getByRole("button", { name: "취소" })).toBeFocused()
+    await page.keyboard.press("Tab")
+    await expect(dialog.getByRole("button", { name: "삭제하기" })).toBeFocused()
+    await page.keyboard.press("Tab")
+    const escapedOutsideDialog = await page.evaluate(() => {
+      const active = document.activeElement
+      return Boolean(active && active !== document.body && !active.closest("dialog[open]"))
+    })
+    expect(escapedOutsideDialog).toBe(false)
 
     await page.keyboard.press("Escape")
     await expect(dialog).toHaveCount(0)

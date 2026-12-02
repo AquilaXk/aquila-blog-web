@@ -445,6 +445,7 @@ export const LiveEditorBody = styled.div<{
     color: ${EDITOR_SYNTAX_COLORS.codeBlockLineMuted};
   }
   .cm-line.cm-live-code-body-line { padding-top: 1px; padding-bottom: 1px; }
+  .cm-line.cm-live-code-fence-open.cm-live-code-has-header + .cm-live-code-body-line { padding-top: 8px; }
   .cm-line.cm-live-code-fence-close {
     border-bottom: 1px solid ${EDITOR_SYNTAX_COLORS.codeBlockLineBorder};
     border-bottom-left-radius: 4px;

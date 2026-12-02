@@ -256,7 +256,36 @@ test.describe("Section 3: Reader UX, QuickSearch ARIA/IME, & Navigation Chrome",
       selectionStart = 0
       selectionEnd = 0
       focusCalls = 0
+      open = false
+      returnValue = ""
+      _previousActiveElement: MiniNode | null = null
       sheet = { cssRules: [], insertRule: () => 0 }
+
+      dispatchEvent(event: { type: string; target?: unknown }) {
+        const eventObj = event.target ? event : { ...event, target: this }
+        for (const fn of Array.from(this.listeners.get(event.type) ?? [])) {
+          fn(eventObj)
+        }
+        return true
+      }
+      showModal() {
+        this._previousActiveElement = this.ownerDocument.activeElement
+        this.open = true
+        this.setAttribute("open", "")
+        const autoFocusTarget = this.findFirst((n) => n.hasAttribute("autofocus"))
+        autoFocusTarget?.focus()
+      }
+      close(returnValue?: string) {
+        if (typeof returnValue === "string") this.returnValue = returnValue
+        this.open = false
+        this.removeAttribute("open")
+        this.dispatchEvent({ type: "close", target: this })
+        const restoreTarget = this._previousActiveElement
+        this._previousActiveElement = null
+        if (restoreTarget && restoreTarget.isConnected) {
+          restoreTarget.focus()
+        }
+      }
 
       setSelectionRange(start: number, end: number) {
         this.selectionStart = start

@@ -6,7 +6,7 @@
 import styled from "@emotion/styled"
 import { srOnlyClassStyles } from "src/design-system/srOnly"
 import { breakpoint, control } from "src/design-system/tokens"
-import { mobileTocStyles } from "./PostDetailSection.styles"
+import { mobileTocStyles, MobileSummaryBar, RelatedSection } from "./PostDetailSection.styles"
 
 export const StyledWrapper = styled.div`
   width: 100%;
@@ -475,6 +475,41 @@ export const StyledWrapper = styled.div`
   }
 
   ${mobileTocStyles}
+
+  @media print {
+    background: white !important;
+    color: black !important;
+
+    .detailReadProgress,
+    .postSidebar,
+    .rightRail,
+    .mobileToc,
+    .actions,
+    .likeButton,
+    .shareButton,
+    .shareFeedbackPill,
+    .relatedPrefetchTrigger,
+    button[aria-label="Back to top"],
+    button[aria-label="맨 위로 이동"],
+    nav[aria-label="이전 및 다음 글"],
+    nav[aria-label="Previous and next posts"],
+    .mobileMetaTags,
+    .mobileBackWrap,
+    ${MobileSummaryBar},
+    ${RelatedSection} {
+      display: none !important;
+    }
+
+    .detailLayout,
+    .detailHero,
+    article {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  }
 `
 
 export const BodySection = styled.div`

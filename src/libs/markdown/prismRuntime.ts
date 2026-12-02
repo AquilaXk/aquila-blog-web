@@ -306,6 +306,42 @@ export const loadPrismCore = async () => {
   return prismLoader
 }
 
+const prismLoaderMapKeys = new Set(Object.keys(prismLanguageLoaders))
+const pendingLanguageLoaders = new Map<string, Promise<void>>()
+
+export const isPrismLanguageLoadable = (language: string): boolean => {
+  const normalized = normalizePrismLanguage(language || "")
+  if (!normalized || isGenericLanguage(normalized) || normalized === "mermaid") return false
+  if (prismLoaderMapKeys.has(normalized)) return true
+  const aliases = prismGrammarAliases[normalized]
+  return Boolean(aliases?.some((alias) => prismLoaderMapKeys.has(alias)))
+}
+
+export const hasPrismLanguageLoaded = (language: string): boolean => {
+  const normalized = normalizePrismLanguage(language || "")
+  if (!normalized || isGenericLanguage(normalized) || normalized === "mermaid") return false
+  return Boolean(resolvePrismGrammar(normalized))
+}
+
+export const prefetchPrismLanguages = async (languages: readonly string[]): Promise<void> => {
+  const tasks: Promise<void>[] = []
+  for (const rawLang of languages) {
+    const normalized = normalizePrismLanguage(rawLang || "")
+    if (!isPrismLanguageLoadable(normalized) || hasPrismLanguageLoaded(normalized)) continue
+    let pending = pendingLanguageLoaders.get(normalized)
+    if (!pending) {
+      pending = ensurePrismLanguages([normalized]).finally(() => {
+        pendingLanguageLoaders.delete(normalized)
+      })
+      pendingLanguageLoaders.set(normalized, pending)
+    }
+    tasks.push(pending)
+  }
+  if (tasks.length > 0) {
+    await Promise.all(tasks)
+  }
+}
+
 export const ensurePrismLanguages = async (languages: string[]) => {
   const uniqueLanguages = Array.from(new Set(languages.map(normalizePrismLanguage)))
 

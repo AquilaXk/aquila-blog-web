@@ -2,6 +2,7 @@
 import { CSSProperties, FC, ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { copyTextToClipboard } from "src/libs/clipboard"
 import { type SiteLanguage, useLanguage } from "src/libs/language"
+import { hasPrismLanguageLoaded, isPrismLanguageLoadable } from "src/libs/markdown/prismRuntime"
 import { toLanguageLabel } from "src/libs/markdown/rendering"
 
 export { copyTextToClipboard }
@@ -82,6 +83,7 @@ type PrettyCodeBlockProps = {
   title?: string
   rawCode: string
   highlightLines?: string
+  highlightState?: "pending" | "ready"
   preElement: ReactNode
 }
 
@@ -111,6 +113,7 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
   title,
   rawCode,
   highlightLines,
+  highlightState,
   preElement,
 }) => {
   const { t, language: uiLanguage } = useLanguage()
@@ -124,6 +127,11 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
   const copied = copyState === "copied"
   const copyFailed = copyState === "failed"
   const [voiceOverTick, setVoiceOverTick] = useState(false)
+  const initialHighlightReady =
+    highlightState === "ready" ||
+    (highlightState !== "pending" && (hasPrismLanguageLoaded(language) || !isPrismLanguageLoadable(language)))
+  const [highlightReady, setHighlightReady] = useState(initialHighlightReady)
+  const blockRef = useRef<HTMLDivElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
   const copyResetTimerRef = useRef<number | null>(null)
   const languageLabel = toLanguageLabel(language)
@@ -132,6 +140,23 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
     trimmedTitle.length > 0 && trimmedTitle.toLowerCase() !== languageLabel.toLowerCase()
   const primaryTitle = hasExplicitTitle ? trimmedTitle : languageLabel
   const gutterWidth = useMemo(() => resolveCodeGutterWidth(lineCount), [lineCount])
+
+  useEffect(() => {
+    const nextReady =
+      highlightState === "ready" ||
+      (highlightState !== "pending" &&
+        (hasPrismLanguageLoaded(language) || !isPrismLanguageLoadable(language))) ||
+      hasPrismLanguageLoaded(language)
+    setHighlightReady(nextReady)
+  }, [highlightState, language, rawCode])
+
+  useEffect(() => {
+    const block = blockRef.current
+    if (!block) return
+    const handleReady = () => setHighlightReady(true)
+    block.addEventListener("aq:highlight-ready", handleReady)
+    return () => block.removeEventListener("aq:highlight-ready", handleReady)
+  }, [])
 
   useEffect(() => {
     const shouldCollapse = lineCount > COLLAPSIBLE_CODE_LINE_THRESHOLD
@@ -193,9 +218,11 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
 
   return (
     <div
+      ref={blockRef}
       className="aq-code-block"
       data-collapsed={resolveCollapsedAttr(isCollapsible, isCollapsed)}
       data-highlight-lines={highlightLines || undefined}
+      data-highlight-state={highlightReady ? "ready" : "pending"}
       data-wrap={isWrapped ? "true" : "false"}
       data-scrollable={isScrollable || isWrapped ? "true" : "false"}
       style={{ "--aq-code-gutter-width": gutterWidth } as CSSProperties}

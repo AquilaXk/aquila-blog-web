@@ -125,6 +125,17 @@ const computeBlockMenuFromRects = (
   if (!isBlockMenuOpen || !canShowGutterPlus || gutterTop === null || !containerRect) return null
   const vp = readVisualViewportBounds()
   const menuHeight = Math.min(432, Math.max(200, vp.height - 24))
+  const isCompactViewport =
+    vp.width <= 820 ||
+    (typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches)
+  if (isCompactViewport) {
+    return {
+      top: Math.max(vp.offsetTop + 12, Math.round(vp.bottom - menuHeight - 64)),
+      left: Math.max(vp.offsetLeft + 12, 12),
+    }
+  }
   const rawBelowTop = Math.round(
     Math.max((lineCoords?.bottom ?? 0) + 6, containerRect.top + gutterTop + 26)
   )

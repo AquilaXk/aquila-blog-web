@@ -96,7 +96,7 @@ const handleEditorToolbarArrowKeyDown = (event: ReactKeyboardEvent<HTMLDivElemen
   const key = event.key
   if (key !== "ArrowRight" && key !== "ArrowLeft" && key !== "Home" && key !== "End") return
   const target = event.target instanceof HTMLElement ? event.target : null
-  if (!target || target.tagName !== "BUTTON" || target.closest('[role="menu"], [role="dialog"]')) {
+  if (!target || target.tagName !== "BUTTON" || target.closest('[role="menu"], dialog[open], [role="dialog"]')) {
     return
   }
 
@@ -106,7 +106,7 @@ const handleEditorToolbarArrowKeyDown = (event: ReactKeyboardEvent<HTMLDivElemen
     (btn) =>
       !btn.disabled &&
       btn.getClientRects().length > 0 &&
-      !btn.closest('[role="menu"], [role="dialog"]')
+      !btn.closest('[role="menu"], dialog[open], [role="dialog"]')
   )
   const currentIndex = buttons.indexOf(target as HTMLButtonElement)
   if (currentIndex === -1 || buttons.length === 0) return

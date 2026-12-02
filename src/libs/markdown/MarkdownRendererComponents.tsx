@@ -18,7 +18,7 @@ import type { TranslationKey } from "src/libs/language"
 import type { MarkdownImageWidthCommitPayload } from "src/libs/markdown/MarkdownRenderer.types"
 import { HeadingAnchorButton } from "src/libs/markdown/components/HeadingAnchorButton"
 import PrettyCodeBlock from "src/libs/markdown/components/PrettyCodeBlock"
-import { renderImmediateCodeToHtml } from "src/libs/markdown/prismRuntime"
+import { isPrismLanguageLoadable, renderImmediateCodeToHtml } from "src/libs/markdown/prismRuntime"
 import { MarkdownImageFigure } from "src/libs/markdown/MarkdownRendererImage"
 import {
   MarkdownBlockquote,
@@ -241,6 +241,11 @@ const renderMarkdownPreElement = ({ node, children, className: _className, ...pr
       title={title}
       rawCode={cleanRawCode}
       highlightLines={highlightLines}
+      highlightState={
+        initialCode.highlighted || !isPrismLanguageLoadable(initialCode.language)
+          ? "ready"
+          : "pending"
+      }
       preElement={
         <pre {...props} className="aq-code aq-pretty-pre">
           <code

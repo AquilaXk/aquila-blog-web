@@ -409,7 +409,7 @@ test.describe("Wave-6 Unit 2 live MarkdownEditor surface", () => {
 
     const stylesCombined = srcFile("components", "markdown-editor", "MarkdownEditor.styles.ts") + blockChromeSource
     expect(stylesCombined).toMatch(/@media\s*\(max-width:\s*720px\)[\s\S]*?overflow-x:\s*auto/)
-    expect(blockChromeSource).toMatch(/@media\s*\(pointer:\s*coarse\)\s*\{\s*display:\s*none;\s*\}/)
+    expect(blockChromeSource).toMatch(/@media\s*\(pointer:\s*coarse\)[\s\S]*?min-width:\s*44px[\s\S]*?min-height:\s*44px/)
   })
 
   test("aligns inline DOM scanners, safe anchor href assignment, and nested live-preview highlight/color decorations", () => {

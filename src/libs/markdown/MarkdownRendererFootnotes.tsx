@@ -3,7 +3,17 @@
  * - fuma-nama/fumadocs (MIT License)
  * - lucide-icons/lucide (icons/arrow-up.svg, ISC License, Copyright (c) Lucide Contributors)
  */
-import type { ComponentPropsWithoutRef, ReactNode } from "react"
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type FocusEvent as ReactFocusEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from "react"
 import { useLanguage } from "src/libs/language"
 import type { MarkdownFootnote } from "src/libs/markdown/renderingFootnoteModel"
 import { normalizeSafeMarkdownLinkHref } from "src/libs/markdown/safeMarkdownUrl"
@@ -57,6 +67,26 @@ const extractFootnotePlainTextPreview = (content: string): string => {
   return `${cleaned.slice(0, 217).trimEnd()}...`
 }
 
+type PopoverHostElement = HTMLSpanElement & {
+  showPopover?: (options?: { source?: HTMLElement }) => void
+  hidePopover?: () => void
+  togglePopover?: (options?: boolean | { source?: HTMLElement }) => boolean
+}
+
+const isCoarsePointerDevice = (): boolean =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches
+
+const isPopoverCurrentlyOpen = (popover: PopoverHostElement | null): boolean => {
+  if (!popover) return false
+  try {
+    return typeof popover.matches === "function" && popover.matches(":popover-open")
+  } catch {
+    return popover.classList?.contains(":popover-open") ?? false
+  }
+}
+
 export const MarkdownFootnoteReferenceLink = ({
   children,
   href,
@@ -67,6 +97,88 @@ export const MarkdownFootnoteReferenceLink = ({
 }: MarkdownFootnoteReferenceLinkProps) => {
   const { language } = useLanguage()
   const isEnglish = language === "en" || isEnglishDocLang()
+  const rawInstanceId = useId()
+  const supRef = useRef<HTMLElement | null>(null)
+  const triggerRef = useRef<HTMLAnchorElement | null>(null)
+  const popoverRef = useRef<PopoverHostElement | null>(null)
+  const hideTimerRef = useRef<number | null>(null)
+
+  const cancelCloseTimer = useCallback(() => {
+    if (hideTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(hideTimerRef.current)
+      hideTimerRef.current = null
+    }
+  }, [])
+
+  const openPopover = useCallback(() => {
+    cancelCloseTimer()
+    const popover = popoverRef.current
+    if (!popover || typeof popover.showPopover !== "function") return
+    if (isPopoverCurrentlyOpen(popover)) return
+    const trigger = triggerRef.current ?? undefined
+    try {
+      popover.showPopover(trigger ? { source: trigger } : undefined)
+    } catch {
+      try {
+        popover.showPopover()
+      } catch {
+        // Ignore unsupported runtime environments.
+      }
+    }
+  }, [cancelCloseTimer])
+
+  const closePopover = useCallback(() => {
+    cancelCloseTimer()
+    const popover = popoverRef.current
+    if (!popover || typeof popover.hidePopover !== "function") return
+    if (!isPopoverCurrentlyOpen(popover)) return
+    try {
+      popover.hidePopover()
+    } catch {
+      // Ignore already-closed transitions.
+    }
+  }, [cancelCloseTimer])
+
+  const toggleTouchPopover = useCallback(() => {
+    cancelCloseTimer()
+    const popover = popoverRef.current
+    if (!popover) return
+    if (isPopoverCurrentlyOpen(popover)) {
+      closePopover()
+      return
+    }
+    if (typeof popover.togglePopover === "function") {
+      const trigger = triggerRef.current ?? undefined
+      try {
+        popover.togglePopover(trigger ? { source: trigger } : undefined)
+        return
+      } catch {
+        // Fall back to explicit showPopover.
+      }
+    }
+    openPopover()
+  }, [cancelCloseTimer, closePopover, openPopover])
+
+  const scheduleCloseOnLeave = useCallback(() => {
+    if (typeof window === "undefined" || isCoarsePointerDevice()) return
+    cancelCloseTimer()
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null
+      closePopover()
+    }, 160)
+  }, [cancelCloseTimer, closePopover])
+
+  const handleGroupBlur = useCallback(
+    (event: ReactFocusEvent<HTMLElement>) => {
+      const nextTarget = event.relatedTarget as Node | null
+      if (nextTarget && supRef.current?.contains(nextTarget)) return
+      closePopover()
+    },
+    [closePopover]
+  )
+
+  useEffect(() => () => cancelCloseTimer(), [cancelCloseTimer])
+
   const safeHref = resolveSafeRenderedAnchorHref(href)
   if (!safeHref) {
     return <span>{children}</span>
@@ -88,25 +200,63 @@ export const MarkdownFootnoteReferenceLink = ({
   const plainTextPreview = extractFootnotePlainTextPreview(footnote.content)
   const fallbackSuffix = `${footnote.identifier}-${occurrence}`
   const tooltipId = `aq-footnote-tooltip-${referenceId || fallbackSuffix}`
+  const anchorIdent = `--aq-fn-${rawInstanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`
   const refAriaLabel = isEnglish
     ? `Footnote ${footnote.number} reference ${occurrence}`
     : `각주 ${footnote.number} 참조 ${occurrence}`
 
+  const handleRefClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (plainTextPreview && isCoarsePointerDevice()) {
+      event.preventDefault()
+      toggleTouchPopover()
+      return
+    }
+    closePopover()
+  }
+
   return (
-    <sup className="aq-footnote-reference">
+    <sup ref={supRef} className="aq-footnote-reference">
       <a
         {...props}
+        ref={triggerRef}
         href={safeHref}
         id={referenceId}
         data-footnote-ref
         aria-describedby={plainTextPreview ? tooltipId : "aq-footnote-heading"}
         aria-label={refAriaLabel}
+        style={{ anchorName: anchorIdent } as CSSProperties}
+        onMouseEnter={() => {
+          if (plainTextPreview && !isCoarsePointerDevice()) openPopover()
+        }}
+        onMouseLeave={scheduleCloseOnLeave}
+        onFocus={() => {
+          if (plainTextPreview && !isCoarsePointerDevice()) openPopover()
+        }}
+        onBlur={handleGroupBlur}
+        onClick={handleRefClick}
       >
         {children}
       </a>
       {plainTextPreview ? (
-        <span id={tooltipId} className="aq-footnote-popover" role="tooltip">
-          {plainTextPreview}
+        <span
+          ref={popoverRef}
+          id={tooltipId}
+          className="aq-footnote-popover"
+          role="tooltip"
+          {...({ popover: "auto" } as Record<string, string>)}
+          style={{ positionAnchor: anchorIdent } as CSSProperties}
+          onMouseEnter={cancelCloseTimer}
+          onMouseLeave={scheduleCloseOnLeave}
+          onBlur={handleGroupBlur}
+        >
+          <span className="aq-footnote-popover-text">{plainTextPreview}</span>
+          <a
+            href={safeHref}
+            className="aq-footnote-popover-jump"
+            onClick={() => closePopover()}
+          >
+            {isEnglish ? "Jump to footnote" : "각주 본문으로 이동"}
+          </a>
         </span>
       ) : null}
     </sup>

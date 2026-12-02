@@ -5,7 +5,12 @@ import { useEffect, type RefObject } from "react"
 import { copyTextToClipboard } from "src/libs/clipboard"
 import type { SiteLanguage, TranslationKey } from "src/libs/language"
 import { toLanguageLabel } from "src/libs/markdown/rendering"
-import { extractCodeLineAnnotations } from "src/libs/markdown/prismRuntime"
+import {
+  extractCodeLineAnnotations,
+  hasPrismLanguageLoaded,
+  isPrismLanguageLoadable,
+  renderImmediateCodeToHtml,
+} from "src/libs/markdown/prismRuntime"
 import {
   CODE_COPY_STACK_ICONS_HTML,
   CODE_WORD_WRAP_ICON_SVG,
@@ -120,6 +125,22 @@ const wrapTrustedPreElement = (
   block.dataset.wrap = "false"
   block.dataset.scrollable = "false"
   block.style.setProperty("--aq-code-gutter-width", resolveCodeGutterWidth(lineCount))
+  const alreadyHasMarkup =
+    code.getAttribute("data-prism-highlighted") === "true" ||
+    Boolean(code.querySelector?.("span.token, span[style], span[data-token-type]"))
+  if (!alreadyHasMarkup && (!code.querySelector?.("[data-line]") || hasPrismLanguageLoaded(language))) {
+    const immediate = renderImmediateCodeToHtml({ source: rawSource, language })
+    code.innerHTML = immediate.html
+    code.setAttribute("data-language", immediate.language)
+    code.setAttribute("data-prism-language", immediate.language)
+    if (immediate.hasDiff) code.setAttribute("data-has-diff", "true")
+    if (immediate.highlighted) code.setAttribute("data-prism-highlighted", "true")
+    block.dataset.highlightState =
+      immediate.highlighted || !isPrismLanguageLoadable(immediate.language) ? "ready" : "pending"
+  } else {
+    block.dataset.highlightState =
+      alreadyHasMarkup || !isPrismLanguageLoadable(language) ? "ready" : "pending"
+  }
   if (isCollapsible) {
     block.dataset.collapsed = "true"
   }

@@ -22,10 +22,9 @@ import {
 } from "./adminColorTokens"
 
 export {
-  EditorGuideBackdrop,
   EditorGuideBody,
+  EditorGuideDialog,
   EditorGuideGrid,
-  EditorGuidePanel,
   EditorGuideRepo,
   EditorStudioGuideModal,
 } from "./EditorStudioGuideModal"
@@ -69,6 +68,11 @@ export const EditorStudioStatusBar = styled.footer<{ $sidebarsOpen?: boolean }>`
     white-space: nowrap;
   }
 
+  > span + span {
+    padding-left: 10px;
+    border-left: 1px solid ${adminBorderStrong};
+  }
+
   @media (max-width: 1100px) {
     bottom: ${({ $sidebarsOpen }) => ($sidebarsOpen ? "68px" : "16px")};
     right: 16px;
@@ -85,6 +89,11 @@ export const EditorStudioStatusBar = styled.footer<{ $sidebarsOpen?: boolean }>`
 
     > span:first-of-type {
       display: none;
+    }
+
+    > span:nth-of-type(2) {
+      padding-left: 0;
+      border-left: 0;
     }
   }
 `
@@ -231,12 +240,14 @@ export const EditorOutlineItem = styled.button`
 
   &[data-level="1"] strong { font-weight: 600; font-size: 13px; color: ${adminTextPrimary}; }
   &[data-level="2"] { padding-left: 18px; font-size: 12.5px; }
-  &[data-level="3"] { padding-left: 28px; font-size: 12px; color: ${adminTextMuted}; }
-  &[data-level="4"] { padding-left: 38px; font-size: 11.5px; color: ${adminTextMuted}; }
+  &[data-level="3"] { padding-left: 28px; font-size: 12px; color: ${adminTextSecondary}; }
+  &[data-level="4"] { padding-left: 38px; font-size: 11.5px; color: ${adminTextSecondary}; }
 
   &:focus-visible {
     outline: none;
     box-shadow: ${({ theme }) => adminFocusRing(theme)};
+    background: ${adminSurfaceMuted};
+    color: ${adminTextPrimary};
   }
 
   &[data-active="true"] {

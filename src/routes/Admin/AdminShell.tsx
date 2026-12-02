@@ -10,7 +10,6 @@ import { useRouter } from "next/router"
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import BrandLogoMark from "src/components/branding/BrandMark"
 import ProfileImage from "src/components/ProfileImage"
-import { ConfirmDialog } from "src/design-system/ConfirmDialog"
 import { useModalFocusTrap } from "src/design-system/useModalFocusTrap"
 import { useAdminShellProfile } from "src/hooks/useAdminShellProfile"
 import type { AuthMember } from "src/hooks/useAuthSession"
@@ -64,6 +63,11 @@ const loadCommandPalette = () =>
   import("./AdminCommandPalette").then((mod) => mod.AdminCommandPalette)
 
 const AdminCommandPalette = dynamic(loadCommandPalette, { ssr: false })
+
+const loadConfirmDialog = () =>
+  import("src/design-system/ConfirmDialog").then((mod) => mod.ConfirmDialog)
+
+const LazyConfirmDialog = dynamic(loadConfirmDialog, { ssr: false })
 
 export type { AdminShellSection } from "./AdminShellModel"
 export { performAdminShellLogout } from "./AdminShellModel"
@@ -455,21 +459,23 @@ const AdminShell = ({
         </ContentColumn>
       </StudioCardFrame>
 
-      <ConfirmDialog
-        open={isLogoutConfirmOpen}
-        titleId="admin-shell-logout-title"
-        descriptionId="admin-shell-logout-desc"
-        title={isEn ? "Sign out of Admin Studio?" : "관리자 스튜디오에서 로그아웃할까요?"}
-        description={logoutConfirmDescription}
-        confirmLabel={isEn ? "Sign out" : "로그아웃"}
-        cancelLabel={isEn ? "Cancel" : "취소"}
-        confirmTone="danger"
-        onCancel={() => setIsLogoutConfirmOpen(false)}
-        onConfirm={() => {
-          setIsLogoutConfirmOpen(false)
-          void executeConfirmedLogout()
-        }}
-      />
+      {isLogoutConfirmOpen ? (
+        <LazyConfirmDialog
+          open
+          titleId="admin-shell-logout-title"
+          descriptionId="admin-shell-logout-desc"
+          title={isEn ? "Sign out of Admin Studio?" : "관리자 스튜디오에서 로그아웃할까요?"}
+          description={logoutConfirmDescription}
+          confirmLabel={isEn ? "Sign out" : "로그아웃"}
+          cancelLabel={isEn ? "Cancel" : "취소"}
+          confirmTone="danger"
+          onCancel={() => setIsLogoutConfirmOpen(false)}
+          onConfirm={() => {
+            setIsLogoutConfirmOpen(false)
+            void executeConfirmedLogout()
+          }}
+        />
+      ) : null}
 
       {isPaletteOpen ? (
         <AdminCommandPalette
