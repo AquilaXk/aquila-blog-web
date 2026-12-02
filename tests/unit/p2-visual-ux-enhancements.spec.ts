@@ -190,6 +190,35 @@ test.describe("P2 Visual & UX enhancements unit contract", () => {
     expect(popoverTextMatchEn?.[1]).toBe(describedByEn)
     expect(popoverTextMatchEn?.[2]).toBe("Footnote preview body.")
     expect(popoverTextMatchEn?.[2]).not.toContain("Jump to footnote")
+
+    const richFootnoteHtml = renderStatic(
+      createElement(LanguageProvider, {
+        initialLanguage: "ko",
+        children: createElement(MarkdownFootnoteReferenceLink, {
+          href: "#aq-footnote-2",
+          title: "aq-footnote:20:0:aq-footnote-ref-2-1",
+          marker: "aq-footnote:20:0",
+          footnotes: [
+            {
+              identifier: "rich",
+              number: 2,
+              targetId: "aq-footnote-2",
+              referenceIds: ["aq-footnote-ref-2-1"],
+              content: "**강조** [참고 링크](https://example.com) 및 `DEL` 호출",
+            },
+          ],
+          children: "2",
+        }),
+      })
+    )
+    const describedByRich = richFootnoteHtml.match(/aria-describedby="([^"]+)"/)?.[1] ?? ""
+    const richTextMatch = richFootnoteHtml.match(
+      /<span id="([^"]+)" class="aq-footnote-popover-text">([^<]*)<\/span>/
+    )
+    expect(richFootnoteHtml).toContain('role="note"')
+    expect(richTextMatch?.[1]).toBe(describedByRich)
+    expect(richTextMatch?.[2]).toBe("강조 참고 링크 및 DEL 호출")
+    expect(richTextMatch?.[2]).not.toContain("각주 본문으로 이동")
   })
 
   test("3. Editor Studio code header, HUD dividers, synced shortcuts, mobile handles, and cloud 10-item limit notice", () => {
@@ -199,13 +228,15 @@ test.describe("P2 Visual & UX enhancements unit contract", () => {
     const blockChromeSource = readRepoFile("src/components/markdown-editor/MarkdownEditorBlockChrome.tsx")
 
     expect(codeChromeSource).toContain("justify-content: space-between")
+    expect(codeChromeSource).toContain("flex-wrap: wrap;")
     expect(codeChromeSource).toContain("min-height: 44px")
     expect(codeChromeSource).toContain("font: 600 11px/1.2 var(--aq-font-mono);")
     const coarseBlock = codeChromeSource.match(/@media\s*\(pointer:\s*coarse\)\s*\{[\s\S]*?\n\s*\}\s*`/)?.[0] ?? ""
     expect(coarseBlock).toContain("min-width: 44px;")
     expect(coarseBlock).toContain("min-height: 44px;")
-    expect(coarseBlock).toMatch(/\.cm-live-code-lang-select\s*\{[\s\S]*?font-size:\s*1rem;/)
-    expect(coarseBlock).toContain("font-size: 12px;")
+    expect(coarseBlock).toMatch(
+      /\.cm-live-code-lang-select,\s*\.cm-live-code-copy-btn\s*\{[\s\S]*?font-size:\s*12px;[\s\S]*?\}\s*\.cm-live-code-lang-select\s*\{[\s\S]*?font-size:\s*1rem;/
+    )
     expect(panelPartsSource).toContain("border-left: 1px solid")
     expect(statusHudSource).toContain("EditorStudioStatusBar")
     expect(blockChromeSource).not.toContain("@media (pointer: coarse) { display: none; }")

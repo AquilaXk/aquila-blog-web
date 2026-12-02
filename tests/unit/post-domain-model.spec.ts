@@ -95,6 +95,20 @@ test("FeedExplorer snapshot and restore preserves domain fields and provides bac
   expect(restored.modifiedAt).toBe("2026-09-21T15:00:00Z")
   expect(restored.author?.[0]?.name).toBe("Jane Doe")
   expect(restored.date?.start_date).toBe("2026-09-20")
+
+  const blankAuthorWithFallback = toRestoredPost({
+    ...snapshot,
+    authorName: "   ",
+    author: [{ id: "7", name: "Jane Doe" }],
+  })
+  expect(blankAuthorWithFallback.authorName).toBe("Jane Doe")
+
+  const blankAuthorOnly = toRestoredPost({
+    ...snapshot,
+    authorName: "   ",
+    author: undefined,
+  })
+  expect(blankAuthorOnly.authorName).toBe("")
 })
 
 test("RSS and Sitemap extract correct dates and lastmod from domain post", () => {

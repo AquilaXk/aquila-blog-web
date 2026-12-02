@@ -26,6 +26,7 @@ export const LIVE_CODE_HEADER_STYLES = `
   }
   .cm-live-code-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -38,6 +39,7 @@ export const LIVE_CODE_HEADER_STYLES = `
     align-items: center;
     gap: 8px;
     min-width: 0;
+    max-width: 100%;
   }
   .cm-live-code-lang-label {
     color: ${EDITOR_SYNTAX_COLORS.codeBlockLineMuted};
@@ -48,6 +50,7 @@ export const LIVE_CODE_HEADER_STYLES = `
   }
   .cm-live-code-lang-select,
   .cm-live-code-copy-btn {
+    box-sizing: border-box;
     height: 24px;
     padding: 0 8px;
     border-radius: 5px;
@@ -78,6 +81,8 @@ export const LIVE_CODE_HEADER_STYLES = `
     }
     .cm-live-code-lang-select {
       font-size: 1rem;
+      max-width: 100%;
+      text-overflow: ellipsis;
     }
   }
 `

@@ -138,6 +138,9 @@ test.describe("P2 Visual & UX runtime verification", () => {
     await mobileRef.tap()
     await expect(mobilePopover).toBeVisible()
     await expect(mobilePopover.locator(".aq-footnote-popover-jump")).toHaveText("각주 본문으로 이동")
+    await expect(mobileRef).toHaveAccessibleDescription(
+      "트랜잭션 내부 Redis DEL 호출은 롤백 오염을 유발할 수 있습니다."
+    )
 
     // Light dismiss on outside click
     await mobilePage.locator("h1").first().click({ force: true })
@@ -167,6 +170,9 @@ test.describe("P2 Visual & UX runtime verification", () => {
     await desktopRef.focus()
     await expect(desktopRef).toBeFocused()
     await expect(desktopPopover).toBeVisible()
+    await expect(desktopRef).toHaveAccessibleDescription(
+      "트랜잭션 내부 Redis DEL 호출은 롤백 오염을 유발할 수 있습니다."
+    )
     await expect(desktopRef).toBeFocused()
     await desktopPage.keyboard.press("Escape")
     await expect(desktopPopover).not.toBeVisible()
@@ -239,18 +245,58 @@ test.describe("P2 Visual & UX runtime verification", () => {
     const mobileSelectMetrics = await mobileSelect.evaluate((el) => {
       const style = window.getComputedStyle(el)
       const rect = el.getBoundingClientRect()
+      const header = el.closest(".cm-live-code-header") as HTMLElement | null
+      const copyBtn = header?.querySelector<HTMLElement>(".cm-live-code-copy-btn") ?? null
+      const copyRect = copyBtn?.getBoundingClientRect()
+      const copyStyle = copyBtn ? window.getComputedStyle(copyBtn) : null
       return {
         pointerCoarse: window.matchMedia("(pointer: coarse)").matches,
         fontSizePx: Number.parseFloat(style.fontSize),
         width: rect.width,
         height: rect.height,
+        copyFontSizePx: copyStyle ? Number.parseFloat(copyStyle.fontSize) : 0,
+        copyWidth: copyRect?.width ?? 0,
+        copyHeight: copyRect?.height ?? 0,
+        headerOverflow: header ? header.scrollWidth > header.clientWidth : true,
       }
     })
     expect(mobileSelectMetrics.pointerCoarse).toBe(true)
     expect(mobileSelectMetrics.fontSizePx).toBeGreaterThanOrEqual(16)
     expect(mobileSelectMetrics.width).toBeGreaterThanOrEqual(44)
     expect(mobileSelectMetrics.height).toBeGreaterThanOrEqual(44)
+    expect(mobileSelectMetrics.copyFontSizePx).toBe(12)
+    expect(mobileSelectMetrics.copyWidth).toBeGreaterThanOrEqual(44)
+    expect(mobileSelectMetrics.copyHeight).toBeGreaterThanOrEqual(44)
+    expect(mobileSelectMetrics.headerOverflow).toBe(false)
     await mobileContext.close()
+
+    // Narrow 320px coarse pointer with long custom language wraps cleanly without header overflow
+    const narrowContext = await browser.newContext({
+      viewport: { width: 320, height: 740 },
+      isMobile: true,
+      hasTouch: true,
+    })
+    const narrowPage = await narrowContext.newPage()
+    const longLangMarkdown = "# 아키텍처 메모\n\n```verylongcustomlanguagename\nconst ttlSeconds = 300\n```"
+    await routeAuthenticatedEditor(narrowPage, longLangMarkdown, "Narrow code header check", false)
+    await routeEditorPost(narrowPage, 772, longLangMarkdown)
+    await narrowPage.goto("/admin/editor/772")
+    const narrowHeader = narrowPage.getByTestId("cm-live-code-header").first()
+    await expect(narrowHeader).toBeVisible()
+    const narrowMetrics = await narrowHeader.evaluate((hdr) => {
+      const hdrRect = hdr.getBoundingClientRect()
+      const copyRect = hdr.querySelector(".cm-live-code-copy-btn")?.getBoundingClientRect()
+      return {
+        htmlOverflow: document.documentElement.scrollWidth > window.innerWidth,
+        headerOverflow: hdr.scrollWidth > hdr.clientWidth,
+        copyRight: copyRect?.right ?? 0,
+        headerRight: hdrRect.right,
+      }
+    })
+    expect(narrowMetrics.htmlOverflow).toBe(false)
+    expect(narrowMetrics.headerOverflow).toBe(false)
+    expect(narrowMetrics.copyRight).toBeLessThanOrEqual(narrowMetrics.headerRight + 0.5)
+    await narrowContext.close()
 
     // Cloud > 10 bulk download notice
     const desktopContext = await browser.newContext({ viewport: { width: 1280, height: 840 } })
