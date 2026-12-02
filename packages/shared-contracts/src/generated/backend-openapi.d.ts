@@ -865,6 +865,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/post/api/v1/posts/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSeriesArchive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/post/api/v1/posts/search": {
         parameters: {
             query?: never;
@@ -873,6 +889,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/post/api/v1/posts/search/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchFacets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1855,6 +1887,12 @@ export interface components {
             /** Format: int32 */
             seriesOrder?: number | null;
             canonicalUrl?: string | null;
+            tags?: string[];
+            category?: string[];
+            /** Format: int32 */
+            wordCount?: number;
+            /** Format: int32 */
+            readingMinutes?: number;
         };
         RsDataPostWithContentDto: {
             resultCode?: string;
@@ -2363,6 +2401,7 @@ export interface components {
             likesCount?: number;
             /** Format: int32 */
             hitCount?: number;
+            highlightSnippet?: string | null;
         };
         PublicWikilinkCatalogItemDto: {
             /** Format: int64 */
@@ -2391,10 +2430,53 @@ export interface components {
         };
         PublicSitemapPostsResBody: {
             items?: components["schemas"]["PublicSitemapPostItemDto"][];
+            hasNext?: boolean;
+            nextCursor?: string | null;
+        };
+        PublicSeriesArchiveGroupDto: {
+            seriesName?: string;
+            /** Format: int32 */
+            postCount?: number;
+            /** Format: date-time */
+            latestUpdatedAt?: string;
+            tags?: string[];
+            items?: components["schemas"]["PublicSeriesArchiveItemDto"][];
+        };
+        PublicSeriesArchiveItemDto: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
+            summary?: string;
+            /** Format: int32 */
+            seriesOrder?: number | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            modifiedAt?: string;
+            /** Format: date-time */
+            publishedAt?: string | null;
+        };
+        PublicSeriesArchiveListResBody: {
+            series?: components["schemas"]["PublicSeriesArchiveGroupDto"][];
+            /** Format: int32 */
+            totalSeriesCount?: number;
+            /** Format: int32 */
+            totalPostCount?: number;
         };
         PageDtoFeedPostDto: {
             content?: components["schemas"]["FeedPostDto"][];
             pageable?: components["schemas"]["PageableDto"];
+        };
+        PublicSearchFacetsResBody: {
+            tags?: components["schemas"]["TagCountDto"][];
+            series?: components["schemas"]["PublicSeriesFacetCountDto"][];
+            /** Format: int64 */
+            totalPosts?: number;
+        };
+        PublicSeriesFacetCountDto: {
+            seriesName?: string;
+            /** Format: int64 */
+            count?: number;
         };
         CursorFeedPageDto: {
             content?: components["schemas"]["FeedPostDto"][];
@@ -3035,7 +3117,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 kw?: string;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4108,6 +4190,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -4126,13 +4209,35 @@ export interface operations {
             };
         };
     };
+    getSeriesArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicSeriesArchiveListResBody"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
                 page?: number;
                 pageSize?: number;
                 kw?: string;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                tag?: string;
+                series?: string;
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4147,6 +4252,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageDtoFeedPostDto"];
+                };
+            };
+        };
+    };
+    searchFacets: {
+        parameters: {
+            query?: {
+                kw?: string;
+                tag?: string;
+                series?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicSearchFacetsResBody"];
                 };
             };
         };
@@ -4181,7 +4310,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 kw?: string;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4205,7 +4334,7 @@ export interface operations {
             query?: {
                 page?: number;
                 pageSize?: number;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4229,7 +4358,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 pageSize?: number;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4255,7 +4384,7 @@ export interface operations {
                 pageSize?: number;
                 kw?: string;
                 tag?: string;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4280,7 +4409,7 @@ export interface operations {
                 cursor?: string;
                 pageSize?: number;
                 tag?: string;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4304,7 +4433,7 @@ export interface operations {
             query?: {
                 tag?: string;
                 pageSize?: number;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
             };
             header?: never;
             path?: never;
@@ -4349,7 +4478,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 kw?: string;
-                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT";
+                sort?: "CREATED_AT" | "CREATED_AT_ASC" | "MODIFIED_AT" | "MODIFIED_AT_ASC" | "HIT_COUNT" | "LIKES_COUNT" | "RELEVANCE";
                 status?: string;
             };
             header?: never;
