@@ -7,6 +7,7 @@ import type { StaticAdminProfileSeedSource } from "src/libs/adminProfileSource"
 import { parseLanguagePreference, useLanguage, type SiteLanguage } from "src/libs/language"
 import { buildPostOgImagePath, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "src/libs/og/ogUrl"
 import { isPublicSurfaceHost } from "src/libs/publicSurfaceUrl"
+import { buildSeriesPageJsonLd } from "src/libs/seoJsonLd"
 import { resolveStaticAdminProfileSeed } from "src/libs/server/adminProfile"
 import { registerServerApiFetchMetrics } from "src/libs/server/apiFetchMetrics"
 import { hasServerAuthCookie } from "src/libs/server/authSession"
@@ -120,6 +121,15 @@ const SeriesPage: NextPageWithLayout<SeriesPageProps> = ({
         image={ogImage}
         imageWidth={OG_IMAGE_WIDTH}
         imageHeight={OG_IMAGE_HEIGHT}
+        jsonLd={[
+          buildSeriesPageJsonLd({
+            siteUrl: CONFIG.link,
+            title: pageTitle,
+            description: pageDescription,
+            groups: initialSeriesGroups,
+            language,
+          }),
+        ]}
       />
       <SeriesArchivePageView
         initialSeriesGroups={initialSeriesGroups}

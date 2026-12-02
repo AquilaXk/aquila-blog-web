@@ -90,12 +90,20 @@ class MyDocument extends Document<SurfaceAwareDocumentProps> {
             href="/apple-touch-icon.png"
           ></link>
           {hasBlogFeedAlternate && (
-            <link
-              rel="alternate"
-              type="application/rss+xml"
-              title="RSS 2.0"
-              href="/feed"
-            ></link>
+            <>
+              <link
+                rel="alternate"
+                type="application/rss+xml"
+                title="RSS 2.0"
+                href="/feed"
+              ></link>
+              <link
+                rel="alternate"
+                type="application/feed+json"
+                title="JSON Feed 1.1"
+                href="/feed.json"
+              ></link>
+            </>
           )}
           <meta name="aquila-build-sha" content={AQUILA_BUILD_SHA} />
           {CONFIG.googleSearchConsole.enable === true && (

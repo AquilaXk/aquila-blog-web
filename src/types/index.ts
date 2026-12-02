@@ -41,6 +41,7 @@ export type TPost = {
   actorCanModify?: boolean
   actorCanDelete?: boolean
   scheduledAt?: string | null
+  publishedAt?: string | null
   seriesName?: string | null
   seriesOrder?: number | null
   readingMinutes?: number | null
@@ -68,6 +69,7 @@ export type PostDetail = TPost & {
   content: string
   trustedContentHtml?: TrustedContentHtml
   hasExplicitThumbnail?: boolean
+  tempDraft?: boolean
 }
 
 export type TPosts = TPost[]

@@ -18,11 +18,12 @@ type CollectRssFeedPostsOptions = {
   maxPages?: number
 }
 
-type BuildRssFeedOptions = {
+export type BuildRssFeedOptions = {
   siteUrl: string
   title: string
   description: string
   lang: string
+  selfPath?: string
 }
 
 const toSafePositiveInteger = (value: number | undefined, fallback: number) => {
@@ -30,9 +31,15 @@ const toSafePositiveInteger = (value: number | undefined, fallback: number) => {
   return Math.max(1, Math.trunc(value || fallback))
 }
 
-const normalizeSiteUrl = (siteUrl: string) => siteUrl.replace(/\/+$/, "")
+export const normalizeFeedSiteUrl = (siteUrl: string) => siteUrl.replace(/\/+$/, "")
 
-const toStableDate = (value: string | undefined) => {
+export const normalizeFeedSelfPath = (selfPath?: string, defaultPath = "/feed") => {
+  const trimmed = typeof selfPath === "string" ? selfPath.trim() : ""
+  if (!trimmed) return defaultPath
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`
+}
+
+export const toStableFeedDate = (value: string | null | undefined) => {
   if (typeof value !== "string" || value.trim().length === 0) return null
   const timestamp = Date.parse(value)
   if (!Number.isFinite(timestamp)) return null
@@ -40,14 +47,15 @@ const toStableDate = (value: string | undefined) => {
 }
 
 export const getRssPostDate = (post: TPost) =>
-  toStableDate(post.createdAt) ??
-  toStableDate(post.createdTime) ??
-  toStableDate(post.modifiedAt) ??
-  toStableDate(post.modifiedTime) ??
-  (post.date ? toStableDate(post.date.start_date) : null) ??
+  toStableFeedDate(post.publishedAt) ??
+  toStableFeedDate(post.createdAt) ??
+  toStableFeedDate(post.createdTime) ??
+  toStableFeedDate(post.modifiedAt) ??
+  toStableFeedDate(post.modifiedTime) ??
+  (post.date ? toStableFeedDate(post.date.start_date) : null) ??
   new Date(0)
 
-const isRssVisiblePost = (post: TPost) => {
+export const isRssVisiblePost = (post: TPost) => {
   if (typeof post.published === "boolean" && typeof post.listed === "boolean") {
     return post.published && post.listed
   }
@@ -155,8 +163,8 @@ export const collectRssFeedPosts = async (
 }
 
 export const buildRssFeedXml = (posts: TPost[], options: BuildRssFeedOptions) => {
-  const siteUrl = normalizeSiteUrl(options.siteUrl)
-  const selfFeedUrl = `${siteUrl}/feed`
+  const siteUrl = normalizeFeedSiteUrl(options.siteUrl)
+  const selfFeedUrl = `${siteUrl}${normalizeFeedSelfPath(options.selfPath, "/feed")}`
   const latestPostDate = posts.length > 0 ? getRssPostDate(posts[0]) : new Date(0)
   const items = posts
     .map((post) => {

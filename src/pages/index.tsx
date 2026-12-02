@@ -19,6 +19,7 @@ import { setAdminProfileCache } from "src/hooks/useAdminProfile"
 import { registerServerApiFetchMetrics } from "src/libs/server/apiFetchMetrics"
 import { useLanguage } from "src/libs/language"
 import { buildPostOgImagePath, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "src/libs/og/ogUrl"
+import { buildHomePageJsonLd } from "src/libs/seoJsonLd"
 
 const HOME_ISR_REVALIDATE_SECONDS = 60
 const HOME_DEGRADED_REVALIDATE_SECONDS = 15
@@ -170,6 +171,16 @@ const FeedPage: NextPageWithLayout<FeedPageProps> = ({ initialAdminProfile, init
     image: defaultOgImage,
     imageWidth: OG_IMAGE_WIDTH,
     imageHeight: OG_IMAGE_HEIGHT,
+    jsonLd: [
+      buildHomePageJsonLd({
+        siteUrl: CONFIG.link,
+        title: feedTitle,
+        description: feedDescription,
+        authorName: initialAdminProfile?.nickname || initialAdminProfile?.name || CONFIG.profile.name,
+        authorUrl: `${CONFIG.link.replace(/\/+$/, "")}/about`,
+        language,
+      }),
+    ],
   }
 
   return (

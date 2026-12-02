@@ -17,8 +17,12 @@ const pageRouteClasses = {
   "company/index.tsx": "public",
   "download/index.tsx": "public",
   "easysubway/index.tsx": "public",
+  "feed.json.tsx": "system",
   "feed.tsx": "system",
+  "feed.xml.tsx": "system",
+  "llms.txt.tsx": "system",
   "posts/[id].tsx": "public",
+  "rss.xml.tsx": "system",
   "series.tsx": "public",
   "sitemap.xml.tsx": "system",
 } as const

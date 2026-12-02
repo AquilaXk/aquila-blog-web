@@ -414,6 +414,8 @@ export const getPublicSitemapPosts = async ({
     const id = String(rawId)
     const createdAt = typeof item.createdAt === "string" && item.createdAt.trim() ? item.createdAt.trim() : undefined
     const modifiedAt = typeof item.modifiedAt === "string" && item.modifiedAt.trim() ? item.modifiedAt.trim() : createdAt
+    const publishedAt =
+      typeof item.publishedAt === "string" && item.publishedAt.trim() ? item.publishedAt.trim() : undefined
     mapped.push({
       id,
       slug: id,
@@ -424,6 +426,7 @@ export const getPublicSitemapPosts = async ({
       listed: true,
       createdAt,
       modifiedAt,
+      ...(publishedAt ? { publishedAt } : {}),
       createdTime: createdAt,
       modifiedTime: modifiedAt,
       date: createdAt ? { start_date: createdAt } : undefined,

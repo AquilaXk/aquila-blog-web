@@ -21,11 +21,11 @@ type CollectSitemapPostsOptions = {
   maxPages?: number
 }
 
-type SitemapField = {
+export type SitemapField = {
   loc: string
   lastmod: string
   priority: number
-  changefreq: "daily"
+  changefreq: "daily" | "weekly" | "monthly"
 }
 
 const toSafePositiveInteger = (value: number | undefined, fallback: number) => {
@@ -33,7 +33,7 @@ const toSafePositiveInteger = (value: number | undefined, fallback: number) => {
   return Math.max(1, Math.trunc(value || fallback))
 }
 
-const toStableIsoTimestamp = (value: string | undefined) => {
+const toStableIsoTimestamp = (value: string | null | undefined) => {
   if (typeof value !== "string" || value.trim().length === 0) return null
   const timestamp = Date.parse(value)
   if (!Number.isFinite(timestamp)) return null
@@ -54,6 +54,7 @@ const isSitemapVisiblePost = (post: TPost) => {
 export const getSitemapPostLastmod = (post: TPost) =>
   toStableIsoTimestamp(post.modifiedAt) ??
   toStableIsoTimestamp(post.modifiedTime) ??
+  toStableIsoTimestamp(post.publishedAt) ??
   toStableIsoTimestamp(post.createdAt) ??
   toStableIsoTimestamp(post.createdTime) ??
   (post.date ? toStableIsoTimestamp(post.date.start_date) : null) ??
@@ -168,6 +169,34 @@ export const buildSitemapFields = (
       ),
       priority: 1.0,
       changefreq: "daily",
+    },
+    ...postFields,
+  ]
+}
+
+export const buildBlogSitemapFields = (
+  posts: TPost[],
+  siteUrl: string,
+  fallbackSiteLastmod = "1970-01-01T00:00:00.000Z"
+): SitemapField[] => {
+  const normalizedSiteUrl = siteUrl.replace(/\/+$/, "")
+  const baseFields = buildSitemapFields(posts, normalizedSiteUrl, fallbackSiteLastmod)
+  const [homeField, ...postFields] = baseFields
+  const siteLastmod = homeField?.lastmod ?? "1970-01-01T00:00:00.000Z"
+
+  return [
+    homeField,
+    {
+      loc: `${normalizedSiteUrl}/about`,
+      lastmod: siteLastmod,
+      priority: 0.6,
+      changefreq: "monthly",
+    },
+    {
+      loc: `${normalizedSiteUrl}/series`,
+      lastmod: siteLastmod,
+      priority: 0.8,
+      changefreq: "weekly",
     },
     ...postFields,
   ]

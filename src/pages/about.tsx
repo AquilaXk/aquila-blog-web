@@ -6,7 +6,7 @@
  */
 import { GetServerSideProps } from "next"
 import { CONFIG } from "site.config"
-import MetaConfig from "src/components/MetaConfig"
+import MetaConfig, { resolveMetadataImageUrl } from "src/components/MetaConfig"
 import ProfileImage from "src/components/ProfileImage"
 import { AdminProfile, useAdminProfile } from "src/hooks/useAdminProfile"
 import { NextPageWithLayout } from "../types"
@@ -26,6 +26,7 @@ import { appendSsrDebugTiming, isSsrDebugEnabled, timed } from "src/libs/server/
 import { withSsrMetrics } from "src/libs/server/withSsrMetrics"
 import { resolveRenderableProfileLinkHref } from "src/libs/utils/profileCardLinks"
 import { parseLanguagePreference, useLanguage, type SiteLanguage } from "src/libs/language"
+import { buildAboutPageJsonLd } from "src/libs/seoJsonLd"
 
 export const getServerSideProps: GetServerSideProps = withSsrMetrics("public", async ({ req, res }) => {
   const ssrStartedAt = performance.now()
@@ -160,12 +161,27 @@ const AboutPage: NextPageWithLayout<AboutPageProps> = ({ initialAdminProfile, in
     }
   })
   const timelineItems = (timelineSection?.items || []).map(parseTimelineItem)
+  const aboutSameAs = [...contactLinks, ...serviceLinks]
+    .map((item) => item.safeHref)
+    .filter((href) => href.startsWith("https://") || href.startsWith("http://"))
   const meta = {
     title: `About - ${blogTitle}`,
     description: displayBio,
     type: "website",
     url: `${CONFIG.link}/about`,
     locale: isEn ? "en_US" : "ko_KR",
+    jsonLd: [
+      buildAboutPageJsonLd({
+        siteUrl: CONFIG.link,
+        title: `About - ${blogTitle}`,
+        description: displayBio,
+        personName: displayName,
+        jobTitle: displayRole || undefined,
+        imageUrl: resolveMetadataImageUrl(profileImageSrc, CONFIG.link) || undefined,
+        sameAs: aboutSameAs,
+        language,
+      }),
+    ],
   }
 
   const renderSocialGlyph = (label: string, href: string) => {

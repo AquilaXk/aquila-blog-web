@@ -1,5 +1,6 @@
 // 참조 구현: satnaing/astro-paper (MIT) & timlrx/tailwind-nextjs-starter-blog (MIT) — 수동/본문 이미지 우선 + 동적 OG 이미지 폴백
 import { CONFIG } from "site.config"
+import type { SiteLanguage } from "src/libs/language"
 import { extractFirstPostContentImageUrl } from "src/libs/markdown/extractFirstContentImageUrl"
 import {
   resolveMetadataImageUrl,
@@ -30,7 +31,7 @@ const resolvePrimaryPostType = (type: TPost["type"]): string => {
   return trimmed.length > 0 ? trimmed : "Post"
 }
 
-const toIsoDate = (value: string | undefined) => {
+const toIsoDate = (value: string | null | undefined) => {
   if (!value) return undefined
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
@@ -63,37 +64,68 @@ const normalizeAuthorName = (post: TPost) =>
   post.author?.find((author) => author.name.trim().length > 0)?.name.trim() ||
   "익명"
 
+const normalizeBlogPostingTags = (tags?: string[]) =>
+  Array.isArray(tags)
+    ? tags.map((tag) => tag.trim()).filter((tag) => tag.length > 0).slice(0, 10)
+    : []
+
 const buildBlogPostingJsonLd = ({
   post,
   canonicalUrl,
   publishedDate,
   modifiedDate,
   image,
+  language,
 }: {
   post: TPost
   canonicalUrl: string
   publishedDate?: string
   modifiedDate?: string
   image: string
-}): JsonLdObject => ({
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: post.title,
-  description: post.summary || "",
-  url: canonicalUrl,
-  mainEntityOfPage: canonicalUrl,
-  ...(publishedDate ? { datePublished: publishedDate } : {}),
-  ...(modifiedDate ? { dateModified: modifiedDate } : {}),
-  ...(image ? { image: [image] } : {}),
-  author: {
-    "@type": "Person",
-    name: normalizeAuthorName(post),
-  },
-  publisher: {
-    "@type": "Organization",
-    name: SITE_TITLE,
-  },
-})
+  language: SiteLanguage
+}): JsonLdObject => {
+  const keywords = normalizeBlogPostingTags(post.tags)
+  const primarySection = post.category?.find((entry) => entry.trim().length > 0)?.trim()
+  const seriesName = post.seriesName?.trim()
+  const readingMinutes =
+    typeof post.readingMinutes === "number" && Number.isFinite(post.readingMinutes) && post.readingMinutes > 0
+      ? Math.max(1, Math.trunc(post.readingMinutes))
+      : undefined
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.summary || "",
+    url: canonicalUrl,
+    mainEntityOfPage: canonicalUrl,
+    inLanguage: language === "en" ? "en-US" : "ko-KR",
+    ...(publishedDate ? { datePublished: publishedDate } : {}),
+    ...(modifiedDate ? { dateModified: modifiedDate } : {}),
+    ...(image ? { image: [image] } : {}),
+    ...(keywords.length > 0 ? { keywords } : {}),
+    ...(primarySection ? { articleSection: primarySection } : {}),
+    ...(readingMinutes ? { timeRequired: `PT${readingMinutes}M` } : {}),
+    ...(seriesName
+      ? {
+          isPartOf: {
+            "@type": "CreativeWorkSeries",
+            name: seriesName,
+          },
+        }
+      : {}),
+    author: {
+      "@type": "Person",
+      name: normalizeAuthorName(post),
+      url: `${SITE_URL}/about`,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_TITLE,
+      url: SITE_URL,
+    },
+  }
+}
 
 const buildBreadcrumbJsonLd = (
   post: TPost,
@@ -119,13 +151,19 @@ const buildBreadcrumbJsonLd = (
 
 export { normalizeExternalCanonicalUrl }
 
-export const buildPostDetailMetadata = (post: TPost): MetaConfigProps => {
+export const buildPostDetailMetadata = (
+  post: TPost,
+  { language = "ko" }: { language?: SiteLanguage } = {}
+): MetaConfigProps => {
   const canonicalPath = toCanonicalPostPath(post.id)
   const selfCanonicalUrl = `${SITE_URL}${canonicalPath}`
   const externalCanonicalUrl = normalizeExternalCanonicalUrl(post.canonicalUrl)
   const canonicalUrl = externalCanonicalUrl || selfCanonicalUrl
   const publishedDate =
-    toIsoDate(post.createdAt) ?? toIsoDate(post.createdTime) ?? toIsoDate(post.date?.start_date)
+    toIsoDate(post.publishedAt) ??
+    toIsoDate(post.createdAt) ??
+    toIsoDate(post.createdTime) ??
+    toIsoDate(post.date?.start_date)
   const modifiedDate =
     toIsoDate(post.modifiedAt) ?? toIsoDate(post.modifiedTime) ?? publishedDate
   const image = normalizePostImage(post)
@@ -147,6 +185,7 @@ export const buildPostDetailMetadata = (post: TPost): MetaConfigProps => {
         publishedDate,
         modifiedDate,
         image,
+        language,
       }),
       buildBreadcrumbJsonLd(post, selfCanonicalUrl),
     ],

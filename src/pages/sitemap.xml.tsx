@@ -2,7 +2,7 @@ import { GetServerSideProps } from "next"
 import { CONFIG } from "site.config"
 import { isPublicSurfaceHost } from "src/libs/publicSurfaceUrl"
 import {
-  buildSitemapFields,
+  buildBlogSitemapFields,
   buildSitemapXml,
   collectSitemapPosts,
   SITEMAP_XML_CONTENT_TYPE,
@@ -23,7 +23,7 @@ export const getServerSideProps: GetServerSideProps = withSsrMetrics("system", a
 
   try {
     const posts = await collectSitemapPosts()
-    const fields = buildSitemapFields(posts, CONFIG.link, `${CONFIG.since}-01-01T00:00:00.000Z`)
+    const fields = buildBlogSitemapFields(posts, CONFIG.link, `${CONFIG.since}-01-01T00:00:00.000Z`)
     const xml = buildSitemapXml(fields)
 
     ctx.res.statusCode = 200

@@ -22,10 +22,20 @@ const PostDetailLoadingFallback = dynamic(() =>
   import("src/routes/Detail/PostDetailFallbackStates").then((mod) => mod.PostDetailLoadingFallback)
 )
 
-export const getServerSideProps: GetServerSideProps = withSsrMetrics("public", async ({ params, res, req }) => {
-  const postId = params?.id as string
-  return await buildCanonicalPostDetailServerProps(postId, res, req)
-})
+type PostDetailRouteProps = Record<string, unknown>
+
+export const getServerSideProps: GetServerSideProps = withSsrMetrics<PostDetailRouteProps>(
+  "public",
+  async ({ params, res, req }) => {
+    const postId = params?.id as string
+    if (typeof postId === "string" && postId.endsWith(".md")) {
+      const { servePostMarkdownResponse } = await import("src/libs/server/postMarkdownResponse")
+      await servePostMarkdownResponse(postId.slice(0, -3), req, res)
+      return { props: {} }
+    }
+    return await buildCanonicalPostDetailServerProps(postId, res, req)
+  }
+)
 
 type CanonicalPostPageProps = {
   initialInternalLinkTargets?: Record<string, string>
@@ -54,7 +64,7 @@ const CanonicalPostPage: NextPageWithLayout<CanonicalPostPageProps> = ({ initial
   if (!post) return <CustomError />
 
   const meta = {
-    ...buildPostDetailMetadata(post),
+    ...buildPostDetailMetadata(post, { language }),
     locale: language === "en" ? "en_US" : "ko_KR",
   }
 

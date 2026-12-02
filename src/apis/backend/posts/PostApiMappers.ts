@@ -241,6 +241,7 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
     modifiedTime: post.modifiedAt,
     fullWidth: false,
     ...(typeof post.scheduledAt === "string" && post.scheduledAt ? { scheduledAt: post.scheduledAt } : {}),
+    ...(typeof post.publishedAt === "string" && post.publishedAt.trim() ? { publishedAt: post.publishedAt.trim() } : {}),
     ...(typeof post.seriesName === "string" && post.seriesName ? { seriesName: post.seriesName } : {}),
     ...(typeof post.seriesOrder === "number" ? { seriesOrder: post.seriesOrder } : {}),
     ...(typeof post.readingMinutes === "number" && Number.isFinite(post.readingMinutes) && post.readingMinutes > 0
@@ -315,6 +316,7 @@ export const mapPostDetail = async (
       published: post.published,
       listed: post.listed,
       scheduledAt: post.scheduledAt ?? null,
+      publishedAt: post.publishedAt ?? null,
       seriesName: post.seriesName ?? null,
       seriesOrder: post.seriesOrder ?? null,
       canonicalUrl: post.canonicalUrl ?? null,
@@ -324,6 +326,7 @@ export const mapPostDetail = async (
     content: normalizedContent,
     ...(trustedContentHtml ? { trustedContentHtml } : {}),
     hasExplicitThumbnail,
+    ...(post.tempDraft === true ? { tempDraft: true } : {}),
     modifiedTime: post.modifiedAt,
     likesCount: post.likesCount ?? 0,
     hitCount: post.hitCount ?? 0,
