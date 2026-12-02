@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
-import { mapPostDto } from "../../src/apis/backend/posts/PostApiMappers"
-import type { ApiPostDto } from "../../src/apis/backend/posts/PostApiDtos"
+import { mapPostDetail, mapPostDto } from "../../src/apis/backend/posts/PostApiMappers"
+import type { ApiPostDto, ApiPostWithContentDto } from "../../src/apis/backend/posts/PostApiDtos"
 import {
   toSnapshotPost,
   toRestoredPost,
@@ -114,4 +114,54 @@ test("RSS and Sitemap extract correct dates and lastmod from domain post", () =>
 
   const sitemapLastmod = getSitemapPostLastmod(domainPost)
   expect(sitemapLastmod).toBe("2026-09-02T12:00:00.000Z")
+})
+
+test("mapPostDetail prioritizes PostWithContentDto tags, category, wordCount, readingMinutes, and canonical authorProfileImageUrl with rolling fallback", async () => {
+  const serverDto: ApiPostWithContentDto = {
+    id: 501,
+    createdAt: "2026-10-01T00:00:00Z",
+    modifiedAt: "2026-10-02T00:00:00Z",
+    authorId: 1,
+    authorName: "Aquila",
+    authorUsername: "aquila",
+    authorProfileImageUrl: "https://cdn.example.com/canonical-avatar.webp",
+    authorProfileImageDirectUrl: "https://cdn.example.com/deprecated-direct.webp",
+    title: "Track C-2 DTO Priority",
+    content: "---\ntags: [fallback-tag]\ncategory: LegacyCat\n---\nBody text with six sample words",
+    summary: "Summary",
+    summarySource: "MANUAL",
+    tags: ["openapi", "cache"],
+    category: ["Platform"],
+    wordCount: 420,
+    readingMinutes: 4,
+    published: true,
+    listed: true,
+    likesCount: 0,
+    hitCount: 0,
+  }
+
+  const mapped = await mapPostDetail(serverDto, { allowTrustedContentHtml: false })
+  expect(mapped.tags).toEqual(["openapi", "cache"])
+  expect(mapped.category).toEqual(["folder::Platform"])
+  expect(mapped.wordCount).toBe(420)
+  expect(mapped.readingMinutes).toBe(4)
+  expect(mapped.authorProfileImgUrl).toBe("https://cdn.example.com/canonical-avatar.webp")
+
+  const deprecatedOnly = await mapPostDetail(
+    {
+      ...serverDto,
+      authorProfileImageUrl: undefined,
+      authorProfileImageDirectUrl: "https://cdn.example.com/deprecated-direct.webp",
+      tags: undefined,
+      category: undefined,
+      wordCount: undefined,
+      readingMinutes: undefined,
+    },
+    { allowTrustedContentHtml: false }
+  )
+  expect(deprecatedOnly.authorProfileImgUrl).toBeUndefined()
+  expect(deprecatedOnly.tags).toEqual(["fallback-tag"])
+  expect(deprecatedOnly.category).toEqual(["folder::LegacyCat"])
+  expect(deprecatedOnly.wordCount).toBe(6)
+  expect(deprecatedOnly.readingMinutes).toBe(1)
 })

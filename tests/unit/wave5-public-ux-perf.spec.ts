@@ -6,13 +6,10 @@ import { normalizeSoftBreakChildren } from "../../src/libs/markdown/MarkdownRend
 import { countHtmlTags } from "../../src/libs/markdown/renderingHtmlModel"
 import { syncResponsiveTables } from "../../src/libs/markdown/hooks/useResponsiveTableEffect"
 import { selectUniqueRelatedPosts } from "../../src/routes/Detail/PostDetail/PostDetailRelatedSection"
+import { INITIAL_RAIL_UI_STATE } from "../../src/routes/Detail/PostDetail"
 import {
-  RAIL_UI_DETAILED_TOC,
-  RAIL_UI_RIGHT_ACTIVE,
-} from "../../src/routes/Detail/PostDetail"
-import {
-  TAG_EXPAND_CHIP,
-  TAG_EXPAND_DESKTOP,
+  INITIAL_TAG_EXPAND_STATE,
+  toggleTagExpandTarget,
 } from "../../src/routes/Feed/TagList"
 import type { TPost } from "../../src/types"
 
@@ -107,14 +104,21 @@ test.describe("wave-5 public UX, responsive layout, and hot-path optimizations",
     expect(querySelectorAllCalls).toBe(0)
   })
 
-  test("bitmask constants for PostDetail rail UI and TagList expand state are distinct powers of two", () => {
-    expect(RAIL_UI_DETAILED_TOC).toBe(1)
-    expect(RAIL_UI_RIGHT_ACTIVE).toBe(4)
-    expect(RAIL_UI_DETAILED_TOC & RAIL_UI_RIGHT_ACTIVE).toBe(0)
+  test("explicit UI state models for PostDetail rail UI and TagList expand state toggle independently", () => {
+    expect(INITIAL_RAIL_UI_STATE).toEqual({
+      showDetailedToc: false,
+      rightHybridRailActive: false,
+    })
 
-    expect(TAG_EXPAND_DESKTOP).toBe(1)
-    expect(TAG_EXPAND_CHIP).toBe(2)
-    expect(TAG_EXPAND_DESKTOP & TAG_EXPAND_CHIP).toBe(0)
+    expect(INITIAL_TAG_EXPAND_STATE).toEqual({
+      desktop: false,
+      chip: false,
+    })
+    const desktopExpanded = toggleTagExpandTarget(INITIAL_TAG_EXPAND_STATE, "desktop")
+    expect(desktopExpanded).toEqual({ desktop: true, chip: false })
+    const bothExpanded = toggleTagExpandTarget(desktopExpanded, "chip")
+    expect(bothExpanded).toEqual({ desktop: true, chip: true })
+    expect(toggleTagExpandTarget(bothExpanded, "desktop")).toEqual({ desktop: false, chip: true })
   })
 
   test("enforces Wave-5 public UX, responsive touch targets, hover guards, and hot-path contracts", () => {
@@ -139,7 +143,7 @@ test.describe("wave-5 public UX, responsive layout, and hot-path optimizations",
 
     const postDetailIndex = readRepoFile("src/routes/Detail/PostDetail/index.tsx")
     expect(postDetailIndex).toContain("tocScrollLockRef")
-    expect(postDetailIndex).toContain("railUiMask")
+    expect(postDetailIndex).toContain("railUiState")
 
     const postDetailMobileToc = readRepoFile(
       "src/routes/Detail/PostDetail/PostDetailMobileToc.tsx"

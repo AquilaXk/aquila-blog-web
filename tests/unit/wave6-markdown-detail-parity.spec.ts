@@ -42,8 +42,8 @@ import {
 import { buildPostDetailMetadata } from "../../src/routes/Detail/PostDetail/postDetailMetadataModel"
 import MetaConfig, { type MetaConfigProps } from "../../src/components/MetaConfig"
 import {
-  FloatingActionRail,
   MobileSummaryActions,
+  PostLayoutSidebar,
 } from "../../src/routes/Detail/PostDetail/PostDetailActionSections"
 import { selectUniqueRelatedPosts } from "../../src/routes/Detail/PostDetail/PostDetailRelatedSection"
 import { createTheme } from "../../src/styles/theme"
@@ -523,15 +523,32 @@ test.describe("wave 6 public markdown parity, sanitization, and PostDetail stabi
             children: createElement(
               Fragment,
               null,
-              createElement(FloatingActionRail, {
-                key: "floating-rail",
-                railRef: { current: null },
-                innerRef: { current: null },
-                active: false,
-                showFloatingLike: true,
+              createElement(PostLayoutSidebar, {
+                key: "sidebar",
+                authorName: "Tester",
+                authorImageSrc: "",
+                viewText: "10 VIEWS",
+                tags: [],
+                isPostType: true,
                 likesCount: 7,
+                liked: false,
+                likePending: false,
                 shareFeedback,
                 onSharePost: () => {},
+                previousPost: null,
+                nextPost: null,
+                railRef: { current: null },
+                innerRef: { current: null },
+                listRef: { current: null },
+                buttonRefsById: { current: new Map() },
+                active: false,
+                showStickyToc: false,
+                visibleTocItems: [],
+                activeTocId: "",
+                hasDepth4Toc: false,
+                showDetailedToc: false,
+                onToggleDetailed: () => {},
+                onNavigate: () => {},
               }),
               createElement(MobileSummaryActions, {
                 key: "mobile-actions",

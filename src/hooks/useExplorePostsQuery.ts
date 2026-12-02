@@ -5,7 +5,7 @@ import {
   getExplorePostsPage,
   getFeedPostsCursorPage,
   getSearchPostsPage,
-} from "src/apis/backend/posts"
+} from "src/apis/backend/posts/PostApiRequests"
 import type { FeedSortMode } from "src/apis/backend/posts/PostApiDtos"
 import { FEED_EXPLORE_PAGE_SIZE } from "src/constants/feed"
 import { queryKey } from "src/constants/queryKey"

@@ -20,8 +20,23 @@ import {
 
 type TagEntry = [string, number]
 
-export const TAG_EXPAND_DESKTOP = 1
-export const TAG_EXPAND_CHIP = 1 << 1
+export type TagExpandState = {
+  desktop: boolean
+  chip: boolean
+}
+
+export const INITIAL_TAG_EXPAND_STATE: TagExpandState = {
+  desktop: false,
+  chip: false,
+}
+
+export const toggleTagExpandTarget = (
+  state: TagExpandState,
+  target: keyof TagExpandState
+): TagExpandState => ({
+  ...state,
+  [target]: !state[target],
+})
 
 export const toRepresentativeTagEntries = (
   tagEntries: TagEntry[],
@@ -49,9 +64,9 @@ const TagList: React.FC = () => {
   const currentTag = normalizeOptionalTagQuery(
     typeof router.query.tag === "string" ? router.query.tag : undefined
   )
-  const [expandMask, setExpandMask] = useState(0)
-  const desktopExpanded = (expandMask & TAG_EXPAND_DESKTOP) !== 0
-  const chipExpanded = (expandMask & TAG_EXPAND_CHIP) !== 0
+  const [expandState, setExpandState] = useState<TagExpandState>(INITIAL_TAG_EXPAND_STATE)
+  const desktopExpanded = expandState.desktop
+  const chipExpanded = expandState.chip
   const totalPostCount = usePostsTotalCountQuery()
   const { tagEntries } = useTagsQuery()
   const allCount = totalPostCount
@@ -162,7 +177,7 @@ const TagList: React.FC = () => {
               type="button"
               className="toggleButton"
               aria-expanded={desktopExpanded}
-              onClick={() => setExpandMask((prev) => prev ^ TAG_EXPAND_DESKTOP)}
+              onClick={() => setExpandState((prev) => toggleTagExpandTarget(prev, "desktop"))}
             >
               {desktopExpanded ? t("foldTags") : `${t("moreTags")} (+${hiddenDesktopTagCount})`}
             </button>
@@ -205,7 +220,7 @@ const TagList: React.FC = () => {
             type="button"
             className="chipToggle"
             aria-expanded={chipExpanded}
-            onClick={() => setExpandMask((prev) => prev ^ TAG_EXPAND_CHIP)}
+            onClick={() => setExpandState((prev) => toggleTagExpandTarget(prev, "chip"))}
           >
             <span className="name">{chipExpanded ? t("foldTags") : t("moreTags")}</span>
             {!chipExpanded && <span className="count">(+{hiddenChipTagCount})</span>}

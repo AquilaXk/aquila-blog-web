@@ -2,14 +2,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { NextPage } from "next"
 import { useRouter } from "next/router"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { apiFetch } from "src/apis/backend/client"
-import { toUserFacingMessage } from "src/apis/backend/errorClassification"
 import { getPreferredScrollBehavior } from "src/design-system/motion"
 import useAuthSession from "src/hooks/useAuthSession"
 import type { DashboardSnapshotPayload } from "src/routes/Admin/AdminDashboardWorkspaceModel"
 import {
-  ACTION_META,
   CHECK_REQUIRED_STATUS_LABEL,
   CONNECTION_UNAVAILABLE_STATUS_LABEL,
   DATA_EMPTY_STATUS_LABEL,
@@ -17,7 +15,6 @@ import {
   RESULTS_FILTER_STORAGE_KEY,
   SECTION_IDS,
   SYSTEM_HEALTH_QUERY_KEY,
-  buildExecutionSummary,
   formatInstant,
   getDiagnosticFallbackStatusLabel,
   getFreshnessMeta,
@@ -25,20 +22,16 @@ import {
   isOperationalStatusMissing,
   normalizeOperationalStatusLabel,
   type DiagnosticTab,
-  type ExecutionEntry,
   type ExecutionResultFilter,
-  type JsonValue,
   type SectionKey,
   type SystemHealthPayload,
 } from "src/routes/Admin/AdminToolsWorkspaceModel"
 import {
   EMPTY_INITIAL_SNAPSHOT,
   type AdminToolsPageProps,
-  type AuthSecurityEvent,
-  type TaskQueueDiagnostics,
-  type UploadedFileCleanupDiagnostics,
 } from "src/routes/Admin/AdminToolsWorkspacePageState"
 import { AdminToolsWorkspaceSections } from "src/routes/Admin/AdminToolsWorkspaceSections"
+import { useAdminToolsDiagnosticsActions } from "src/routes/Admin/useAdminToolsDiagnosticsActions"
 
 export type ExecutionDiagnosticTab = "cleanup" | "auth"
 
@@ -56,32 +49,7 @@ const AdminToolsPage: NextPage<AdminToolsPageProps> = ({
       : me || initialMember
 
   const [loadingKey, setLoadingKey] = useState("")
-  const [isQueueFetching, setIsQueueFetching] = useState(false)
-  const [isCleanupFetching, setIsCleanupFetching] = useState(false)
-  const [isAuthFetching, setIsAuthFetching] = useState(false)
-  const [executions, setExecutions] = useState<ExecutionEntry[]>([])
-  const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null)
   const [resultsFilter, setResultsFilter] = useState<ExecutionResultFilter>("all")
-  const [taskQueueDiagnostics, setTaskQueueDiagnostics] = useState<TaskQueueDiagnostics | null>(
-    initialSnapshot.taskQueueDiagnostics
-  )
-  const [taskQueueDiagnosticsError, setTaskQueueDiagnosticsError] = useState("")
-  const [taskQueueCheckedAt, setTaskQueueCheckedAt] = useState<string | null>(
-    initialSnapshot.taskQueueCheckedAt
-  )
-  const [cleanupDiagnostics, setCleanupDiagnostics] =
-    useState<UploadedFileCleanupDiagnostics | null>(initialSnapshot.cleanupDiagnostics)
-  const [cleanupDiagnosticsError, setCleanupDiagnosticsError] = useState("")
-  const [cleanupCheckedAt, setCleanupCheckedAt] = useState<string | null>(
-    initialSnapshot.cleanupCheckedAt
-  )
-  const [authSecurityEvents, setAuthSecurityEvents] = useState<AuthSecurityEvent[]>(
-    initialSnapshot.authSecurityEvents
-  )
-  const [authSecurityEventsError, setAuthSecurityEventsError] = useState("")
-  const [authSecurityCheckedAt, setAuthSecurityCheckedAt] = useState<string | null>(
-    initialSnapshot.authSecurityCheckedAt
-  )
   const [systemHealthCheckedAt, setSystemHealthCheckedAt] = useState<string | null>(
     initialSnapshot.systemHealthFetchedAt
   )
@@ -92,6 +60,38 @@ const AdminToolsPage: NextPage<AdminToolsPageProps> = ({
     return "cleanup"
   })
   const [freshnessClock, setFreshnessClock] = useState<number | null>(null)
+  const {
+    isQueueFetching,
+    isCleanupFetching,
+    isAuthFetching,
+    executions,
+    selectedExecutionId,
+    setSelectedExecutionId,
+    taskQueueDiagnostics,
+    taskQueueDiagnosticsError,
+    taskQueueCheckedAt,
+    cleanupDiagnostics,
+    cleanupDiagnosticsError,
+    cleanupCheckedAt,
+    authSecurityEvents,
+    authSecurityEventsError,
+    authSecurityCheckedAt,
+    executeAction,
+    fetchTaskQueueDiagnostics,
+    fetchCleanupDiagnostics,
+    fetchAuthSecurityEvents,
+  } = useAdminToolsDiagnosticsActions({
+    isAdmin: Boolean(sessionMember?.isAdmin),
+    isQueueDiagnosticsOpen,
+    activeExecutionTab,
+    initialTaskQueueDiagnostics: initialSnapshot.taskQueueDiagnostics,
+    initialTaskQueueCheckedAt: initialSnapshot.taskQueueCheckedAt,
+    initialCleanupDiagnostics: initialSnapshot.cleanupDiagnostics,
+    initialCleanupCheckedAt: initialSnapshot.cleanupCheckedAt,
+    initialAuthSecurityEvents: initialSnapshot.authSecurityEvents,
+    initialAuthSecurityCheckedAt: initialSnapshot.authSecurityCheckedAt,
+    setLoadingKey,
+  })
 
   useEffect(() => {
     const queryTab = Array.isArray(router.query.tab) ? router.query.tab[0] : router.query.tab
@@ -163,214 +163,6 @@ const AdminToolsPage: NextPage<AdminToolsPageProps> = ({
       queryFn: () => apiFetch<SystemHealthPayload>("/system/api/v1/adm/health?fresh=true"),
       staleTime: HEALTH_CACHE_MS,
     })
-
-  const pushExecution = useCallback(
-    (key: string, status: "success" | "error", payload: JsonValue, startedAt: string) => {
-      const meta = ACTION_META[key] || {
-        label: key,
-        domain: "execution" as const,
-        tone: "read" as const,
-      }
-      const entry: ExecutionEntry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-        key,
-        source: meta.label,
-        domain: meta.domain,
-        tone: meta.tone,
-        status,
-        startedAt,
-        completedAt: new Date().toISOString(),
-        summary: buildExecutionSummary(key, status, payload),
-        payload,
-      }
-
-      setExecutions((prev) => [entry, ...prev].slice(0, 5))
-      setSelectedExecutionId(entry.id)
-    },
-    []
-  )
-
-  const executeAction = useCallback(
-    async <T extends JsonValue>(
-      key: string,
-      fn: () => Promise<T>,
-      options?: {
-        onSuccess?: (data: T) => void
-        onError?: (message: string) => void
-      }
-    ) => {
-      const startedAt = new Date().toISOString()
-
-      try {
-        setLoadingKey(key)
-        const data = await fn()
-        options?.onSuccess?.(data)
-        pushExecution(key, "success", data, startedAt)
-        return data
-      } catch (error) {
-        const message = toUserFacingMessage(error)
-        options?.onError?.(message)
-        pushExecution(key, "error", { error: message }, startedAt)
-        return null
-      } finally {
-        setLoadingKey("")
-      }
-    },
-    [pushExecution]
-  )
-
-  const fetchTaskQueueDiagnostics = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      setIsQueueFetching(true)
-      try {
-        if (opts?.silent) {
-          try {
-            const diagnostics = await apiFetch<TaskQueueDiagnostics>("/system/api/v1/adm/tasks")
-            setTaskQueueDiagnosticsError("")
-            setTaskQueueDiagnostics(diagnostics)
-            setTaskQueueCheckedAt(new Date().toISOString())
-          } catch (error) {
-            setTaskQueueDiagnosticsError(toUserFacingMessage(error))
-          }
-          return
-        }
-        await executeAction(
-          "taskQueueStatus",
-          () => apiFetch<TaskQueueDiagnostics>("/system/api/v1/adm/tasks"),
-          {
-            onSuccess: (diagnostics) => {
-              setTaskQueueDiagnosticsError("")
-              setTaskQueueDiagnostics(diagnostics)
-              setTaskQueueCheckedAt(new Date().toISOString())
-            },
-            onError: (message) => {
-              setTaskQueueDiagnosticsError(message)
-            },
-          }
-        )
-      } finally {
-        setIsQueueFetching(false)
-      }
-    },
-    [executeAction]
-  )
-
-  const fetchCleanupDiagnostics = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      setIsCleanupFetching(true)
-      try {
-        if (opts?.silent) {
-          try {
-            const diagnostics = await apiFetch<UploadedFileCleanupDiagnostics>(
-              "/system/api/v1/adm/storage/cleanup"
-            )
-            setCleanupDiagnosticsError("")
-            setCleanupDiagnostics(diagnostics)
-            setCleanupCheckedAt(new Date().toISOString())
-          } catch (error) {
-            setCleanupDiagnosticsError(toUserFacingMessage(error))
-          }
-          return
-        }
-        await executeAction(
-          "cleanupStatus",
-          () => apiFetch<UploadedFileCleanupDiagnostics>("/system/api/v1/adm/storage/cleanup"),
-          {
-            onSuccess: (diagnostics) => {
-              setCleanupDiagnosticsError("")
-              setCleanupDiagnostics(diagnostics)
-              setCleanupCheckedAt(new Date().toISOString())
-            },
-            onError: (message) => {
-              setCleanupDiagnosticsError(message)
-            },
-          }
-        )
-      } finally {
-        setIsCleanupFetching(false)
-      }
-    },
-    [executeAction]
-  )
-
-  const fetchAuthSecurityEvents = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      setIsAuthFetching(true)
-      try {
-        if (opts?.silent) {
-          try {
-            const events = await apiFetch<AuthSecurityEvent[]>(
-              "/system/api/v1/adm/auth/security-events?limit=30"
-            )
-            setAuthSecurityEventsError("")
-            setAuthSecurityEvents(events)
-            setAuthSecurityCheckedAt(new Date().toISOString())
-          } catch (error) {
-            setAuthSecurityEventsError(toUserFacingMessage(error))
-          }
-          return
-        }
-        await executeAction(
-          "authSecurityEvents",
-          () => apiFetch<AuthSecurityEvent[]>("/system/api/v1/adm/auth/security-events?limit=30"),
-          {
-            onSuccess: (events) => {
-              setAuthSecurityEventsError("")
-              setAuthSecurityEvents(events)
-              setAuthSecurityCheckedAt(new Date().toISOString())
-            },
-            onError: (message) => {
-              setAuthSecurityEventsError(message)
-            },
-          }
-        )
-      } finally {
-        setIsAuthFetching(false)
-      }
-    },
-    [executeAction]
-  )
-
-  const autoLoadedTabsRef = useRef({
-    queue: Boolean(initialSnapshot.taskQueueDiagnostics),
-    cleanup: Boolean(initialSnapshot.cleanupDiagnostics),
-    auth: Boolean(initialSnapshot.authSecurityCheckedAt || initialSnapshot.authSecurityEvents.length),
-  })
-
-  useEffect(() => {
-    if (!sessionMember?.isAdmin || !isQueueDiagnosticsOpen) return
-    if (taskQueueDiagnostics || autoLoadedTabsRef.current.queue) return
-    autoLoadedTabsRef.current.queue = true
-    void fetchTaskQueueDiagnostics({ silent: true })
-  }, [
-    fetchTaskQueueDiagnostics,
-    isQueueDiagnosticsOpen,
-    sessionMember?.isAdmin,
-    taskQueueDiagnostics,
-  ])
-
-  useEffect(() => {
-    if (!sessionMember?.isAdmin) return
-    if (activeExecutionTab === "cleanup") {
-      if (cleanupDiagnostics || autoLoadedTabsRef.current.cleanup) return
-      autoLoadedTabsRef.current.cleanup = true
-      void fetchCleanupDiagnostics({ silent: true })
-      return
-    }
-    if (authSecurityCheckedAt || authSecurityEvents.length > 0 || autoLoadedTabsRef.current.auth) {
-      return
-    }
-    autoLoadedTabsRef.current.auth = true
-    void fetchAuthSecurityEvents({ silent: true })
-  }, [
-    activeExecutionTab,
-    authSecurityCheckedAt,
-    authSecurityEvents.length,
-    cleanupDiagnostics,
-    fetchAuthSecurityEvents,
-    fetchCleanupDiagnostics,
-    sessionMember?.isAdmin,
-  ])
 
   useEffect(() => {
     if (typeof window === "undefined") return

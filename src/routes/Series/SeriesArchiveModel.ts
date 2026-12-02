@@ -1,4 +1,10 @@
-import { getFeedPostsPage, type ExplorePostsPage } from "src/apis/backend/posts"
+import { ApiError } from "src/apis/backend/client"
+import { getFeedPostsPage } from "src/apis/backend/posts/PostApiRequests"
+import type { ExplorePostsPage } from "src/apis/backend/posts/PostApiDtos"
+import {
+  getPublicSeriesArchive,
+  type PublicSeriesArchiveResponse,
+} from "src/apis/backend/posts/PostApiSeriesArchiveRequests"
 import { splitCategoryDisplay } from "src/libs/utils"
 import type { TPost } from "src/types"
 
@@ -192,4 +198,135 @@ export const collectPublicSeriesPosts = async (
   }
 
   return posts
+}
+
+export type SeriesArchiveLoader = (signal?: AbortSignal) => Promise<PublicSeriesArchiveResponse>
+
+const isRollingDeployMissingSeriesEndpoint = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.status === 405 || error.status === 501)
+
+const normalizeSeriesArchiveTags = (rawTags: readonly string[] | undefined): string[] => {
+  if (!Array.isArray(rawTags) || rawTags.length === 0) return []
+  const seen = new Set<string>()
+  const tags: string[] = []
+  for (const rawTag of rawTags) {
+    const trimmed = typeof rawTag === "string" ? rawTag.trim() : ""
+    if (!trimmed || trimmed.toLowerCase() === "pinned") continue
+    const label = splitCategoryDisplay(trimmed).label.trim()
+    if (!label || label.toLowerCase() === "pinned" || seen.has(label)) continue
+    seen.add(label)
+    tags.push(label)
+    if (tags.length >= SERIES_ARCHIVE_MAX_TAGS) break
+  }
+  return tags
+}
+
+export const mapPublicSeriesArchiveGroups = (
+  response: PublicSeriesArchiveResponse
+): SeriesArchiveGroup[] => {
+  const rawGroups = Array.isArray(response?.series) ? response.series : []
+  const seenNames = new Set<string>()
+  const groups: SeriesArchiveGroup[] = []
+
+  for (const rawGroup of rawGroups) {
+    const name = typeof rawGroup?.seriesName === "string" ? rawGroup.seriesName.trim() : ""
+    if (!name || seenNames.has(name)) continue
+    seenNames.add(name)
+
+    const rawItems = Array.isArray(rawGroup.items) ? rawGroup.items : []
+    const seenIds = new Set<string>()
+    const items: SeriesArchiveItem[] = []
+    let latestUpdatedTs = toTimestamp(rawGroup.latestUpdatedAt)
+    let latestUpdatedAt = typeof rawGroup.latestUpdatedAt === "string" ? rawGroup.latestUpdatedAt.trim() : ""
+
+    for (const rawItem of rawItems) {
+      const rawId = rawItem?.id
+      if (typeof rawId !== "number" || !Number.isInteger(rawId) || rawId <= 0) continue
+      const id = String(rawId)
+      if (seenIds.has(id)) continue
+      seenIds.add(id)
+
+      const createdAt =
+        typeof rawItem.createdAt === "string" && rawItem.createdAt.trim()
+          ? rawItem.createdAt.trim()
+          : typeof rawItem.publishedAt === "string" && rawItem.publishedAt.trim()
+            ? rawItem.publishedAt.trim()
+            : ""
+      const modifiedAt =
+        typeof rawItem.modifiedAt === "string" && rawItem.modifiedAt.trim()
+          ? rawItem.modifiedAt.trim()
+          : createdAt
+      const seriesOrder =
+        typeof rawItem.seriesOrder === "number" &&
+        Number.isInteger(rawItem.seriesOrder) &&
+        rawItem.seriesOrder >= 1
+          ? rawItem.seriesOrder
+          : null
+
+      items.push({
+        id,
+        title: (typeof rawItem.title === "string" ? rawItem.title.trim() : "") || id,
+        summary: typeof rawItem.summary === "string" ? rawItem.summary.trim() : "",
+        seriesOrder,
+        createdAt,
+        modifiedAt,
+      })
+
+      const effectiveUpdatedAt = modifiedAt || createdAt
+      const updatedTs = toTimestamp(effectiveUpdatedAt)
+      if (updatedTs >= latestUpdatedTs && effectiveUpdatedAt) {
+        latestUpdatedTs = updatedTs
+        latestUpdatedAt = effectiveUpdatedAt
+      }
+    }
+
+    if (items.length === 0) continue
+    items.sort(compareSeriesItems)
+
+    const postCount =
+      typeof rawGroup.postCount === "number" &&
+      Number.isInteger(rawGroup.postCount) &&
+      rawGroup.postCount >= items.length
+        ? rawGroup.postCount
+        : items.length
+
+    groups.push({
+      name,
+      anchorId: encodeURIComponent(name),
+      postCount,
+      latestUpdatedAt,
+      tags: normalizeSeriesArchiveTags(rawGroup.tags),
+      items,
+    })
+  }
+
+  groups.sort((a, b) => {
+    const timeDiff = toTimestamp(b.latestUpdatedAt) - toTimestamp(a.latestUpdatedAt)
+    if (timeDiff !== 0) return timeDiff
+    if (b.postCount !== a.postCount) return b.postCount - a.postCount
+    return KO_COLLATOR.compare(a.name, b.name)
+  })
+
+  return groups
+}
+
+export const loadPublicSeriesArchiveGroups = async ({
+  loadSeriesArchive = getPublicSeriesArchive,
+  loadFeedPage = getFeedPostsPage,
+  signal,
+}: {
+  loadSeriesArchive?: SeriesArchiveLoader
+  loadFeedPage?: SeriesFeedPageLoader
+  signal?: AbortSignal
+} = {}): Promise<SeriesArchiveGroup[]> => {
+  try {
+    const archive = await loadSeriesArchive(signal)
+    return mapPublicSeriesArchiveGroups(archive)
+  } catch (error) {
+    if (!isRollingDeployMissingSeriesEndpoint(error)) {
+      throw error
+    }
+    const posts = await collectPublicSeriesPosts(loadFeedPage, signal)
+    return buildSeriesArchiveGroups(posts)
+  }
 }

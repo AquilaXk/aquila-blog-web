@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import React from "react"
 import type { NextApiRequest, NextApiResponse } from "next"
+import { ApiError } from "src/apis/backend/client"
 import { mapPostDetail } from "src/apis/backend/posts/PostApiMappers"
 import MetaConfig, { resolveOpenGraphLocale } from "src/components/MetaConfig"
 import {
@@ -28,6 +29,7 @@ import { toRepresentativeTagEntries } from "src/routes/Feed/TagList"
 import {
   buildSeriesArchiveGroups,
   collectPublicSeriesPosts,
+  loadPublicSeriesArchiveGroups,
   SERIES_ARCHIVE_MAX_PAGES,
 } from "src/routes/Series/SeriesArchiveModel"
 import type { TPost } from "src/types"
@@ -329,6 +331,87 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     )
     expect(detailPageSource).toContain("queryKey.postSeries(postDetail.id, postDetail.seriesName)")
     expect(detailIndexSource).not.toMatch(/PostDetailSeriesLookupCard[\s\S]{0,160}ssr:\s*false/)
+
+    let fallbackCalls = 0
+    const primaryGroups = await loadPublicSeriesArchiveGroups({
+      loadSeriesArchive: async () => ({
+        series: [
+          {
+            seriesName: "분산 시스템",
+            postCount: 2,
+            latestUpdatedAt: "2026-11-25T10:00:00Z",
+            tags: ["Raft", "Consensus"],
+            items: [
+              {
+                id: 11,
+                title: "1편: 합의 기초",
+                summary: "요약 1",
+                seriesOrder: 1,
+                createdAt: "2026-11-20T00:00:00Z",
+                modifiedAt: "2026-11-21T00:00:00Z",
+              },
+              {
+                id: 12,
+                title: "2편: 로그 복제",
+                summary: "요약 2",
+                seriesOrder: 2,
+                createdAt: "2026-11-24T00:00:00Z",
+                modifiedAt: "2026-11-25T10:00:00Z",
+              },
+            ],
+          },
+        ],
+        totalSeriesCount: 1,
+        totalPostCount: 2,
+      }),
+      loadFeedPage: async () => {
+        fallbackCalls += 1
+        return { posts: [], totalCount: 0, pageNumber: 1, pageSize: 30, hasNext: false }
+      },
+    })
+    expect(fallbackCalls).toBe(0)
+    expect(primaryGroups).toHaveLength(1)
+    expect(primaryGroups[0]).toMatchObject({
+      name: "분산 시스템",
+      anchorId: encodeURIComponent("분산 시스템"),
+      postCount: 2,
+      tags: ["Raft", "Consensus"],
+    })
+    expect(primaryGroups[0]?.items.map((item) => item.id)).toEqual(["11", "12"])
+
+    const fallbackGroups = await loadPublicSeriesArchiveGroups({
+      loadSeriesArchive: async () => {
+        throw new ApiError(404, "/post/api/v1/posts/series", "Not Found")
+      },
+      loadFeedPage: async () => ({
+        posts: [
+          makePost({
+            id: "88",
+            title: "롤링 배포 폴백 편",
+            seriesName: "레거시 시리즈",
+            seriesOrder: 1,
+          }),
+        ],
+        totalCount: 1,
+        pageNumber: 1,
+        pageSize: 30,
+        hasNext: false,
+      }),
+    })
+    expect(fallbackGroups.map((group) => group.name)).toEqual(["레거시 시리즈"])
+
+    await expect(
+      loadPublicSeriesArchiveGroups({
+        loadSeriesArchive: async () => {
+          throw new ApiError(500, "/post/api/v1/posts/series", "Server Error")
+        },
+        loadFeedPage: async () => {
+          fallbackCalls += 1
+          return { posts: [], totalCount: 0, pageNumber: 1, pageSize: 30, hasNext: false }
+        },
+      })
+    ).rejects.toMatchObject({ status: 500 })
+    expect(fallbackCalls).toBe(0)
   })
 
   test("5. Font strategy removes unloaded Pretendard and non-standard font-weight across src/", () => {

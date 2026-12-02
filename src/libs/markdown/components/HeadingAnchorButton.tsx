@@ -1,6 +1,6 @@
 // 참조 구현: Fumadocs (`fuma-nama/fumadocs`, `packages/base-ui/src/components/heading.tsx`, MIT License, Copyright (c) 2024 Fuma Nama) & Lucide Icons (`lucide-icons/lucide`, `icons/{check,link}.svg`, ISC License)
 import { FC, useEffect, useRef, useState } from "react"
-import { copyTextToClipboard } from "./PrettyCodeBlock"
+import { copyTextToClipboard } from "src/libs/clipboard"
 
 type HeadingAnchorButtonProps = {
   id: string

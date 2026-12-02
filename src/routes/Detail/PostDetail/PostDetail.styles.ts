@@ -4,6 +4,7 @@
  * - fuma-nama/fumadocs (packages/ui/src/components/layout/toc.tsx, MIT License)
  */
 import styled from "@emotion/styled"
+import { srOnlyClassStyles } from "src/design-system/srOnly"
 import { breakpoint, control } from "src/design-system/tokens"
 import { mobileTocStyles } from "./PostDetailSection.styles"
 
@@ -19,17 +20,7 @@ export const StyledWrapper = styled.div`
   z-index: 0;
   isolation: isolate;
 
-  .srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+  ${srOnlyClassStyles}
 
   .detailReadProgress {
     position: fixed;

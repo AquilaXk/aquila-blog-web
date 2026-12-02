@@ -147,7 +147,7 @@ test.describe("adaptivity font-scale", () => {
           authorId: 1,
           authorName: "관리자",
           authorUsername: "aquila",
-          authorProfileImageDirectUrl: "/avatar.png",
+          authorProfileImageUrl: "/avatar.png",
           title: "adaptivity 상세 점검",
           content: "## 본문\n\n폰트 확대 회귀 점검용 문단입니다.",
           summary: "adaptivity 상세 점검",

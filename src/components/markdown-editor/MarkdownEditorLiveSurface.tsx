@@ -3,19 +3,11 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
-  type ClipboardEventHandler,
-  type DragEventHandler,
-  type KeyboardEventHandler,
 } from "react"
-import type { SiteLanguage } from "../../libs/language"
 import {
   defaultKeymap,
   history,
   historyKeymap,
-  moveLineUp,
-  moveLineDown,
-  copyLineUp,
-  copyLineDown,
 } from "@codemirror/commands"
 import { markdown } from "@codemirror/lang-markdown"
 import {
@@ -37,15 +29,10 @@ import {
 import {
   EditorView,
   keymap,
-  type KeyBinding,
 } from "@codemirror/view"
 import { GFM } from "@lezer/markdown"
-import type { PlannedTextMutation } from "./markdownEditorTextMutation"
 import { buildUploadReplacementTransactions } from "./markdownEditorUploadReplacement"
-import {
-  computeMarkdownFoldRange,
-  type MarkdownLiveSelection,
-} from "./markdownEditorLivePreview"
+import { computeMarkdownFoldRange } from "./markdownEditorLivePreview"
 export { computeMarkdownFoldRange } from "./markdownEditorLivePreview"
 import {
   codeLanguageCompletionSource,
@@ -82,72 +69,23 @@ export {
 } from "./markdownEditorLiveSurfaceDecorations"
 import {
   codeLanguages,
-  cycleTaskCommand,
-  handleFenceEnter,
-  handleFenceShiftEnter,
   liveSurfaceTheme,
-  selectNextOccurrenceCommand,
 } from "./markdownEditorLiveSurfaceCommands"
 import { activeEmptyLineField } from "./markdownEditorBlockModel"
 import { blockContainerBlockField } from "./markdownEditorBlockWidgets"
+import {
+  buildLiveSurfaceContentAttributes,
+  createLiveSurfaceCustomKeymaps,
+  resolveLiveSurfaceCoordsAtPos,
+  type MarkdownEditorLiveMeasureSpec,
+  type MarkdownEditorLiveSurfaceHandle,
+  type MarkdownEditorLiveSurfaceProps,
+} from "./markdownEditorLiveSurfaceConfig"
 
-type MarkdownEditorSnapshot = {
-  documentValue: string
-  selection: MarkdownLiveSelection
-}
-
-type MarkdownEditorLiveSurfaceProps = {
-  value: string
-  disabled: boolean
-  disableMermaid?: boolean
-  mode?: "live" | "source" | "split" | "reading"
-  language?: SiteLanguage
-  ariaDescription: string
-  onToggleViewMode?: () => void
-  onChange: (
-    value: string,
-    editorFocused: boolean,
-    options?: { clearUploadError?: boolean }
-  ) => void
-  onSelectionChange: (
-    selection: MarkdownLiveSelection,
-    docChanged?: boolean,
-    isComposing?: boolean
-  ) => void
-  onRequestFocusTitle?: () => void
-  onKeyDownCapture?: KeyboardEventHandler<HTMLDivElement>
-  onPasteCapture?: ClipboardEventHandler<HTMLDivElement>
-  onDragOver?: DragEventHandler<HTMLDivElement>
-  onDropCapture?: DragEventHandler<HTMLDivElement>
-}
-
-type MarkdownEditorLiveMutationOptions = {
-  focus?: boolean
-  scrollIntoView?: boolean
-  addToHistory?: boolean
-  clearUploadError?: boolean
-  replaceTransientContent?: boolean
-}
-
-export type MarkdownEditorLiveMeasureSpec<T> = {
-  key?: string
-  read: () => T
-  write: (measured: T) => void
-}
-
-export type MarkdownEditorLiveSurfaceHandle = {
-  applyMutation: (
-    plan: PlannedTextMutation,
-    options?: MarkdownEditorLiveMutationOptions
-  ) => boolean
-  focus: (selection?: MarkdownLiveSelection) => void
-  readSnapshot: () => MarkdownEditorSnapshot
-  posAtCoords: (coords: { x: number; y: number }) => number | null
-  coordsAtPos?: (pos: number) => { top: number; bottom: number; left: number; right: number } | null
-  requestMeasure?: <T>(spec: MarkdownEditorLiveMeasureSpec<T>) => boolean
-  setSelection: (selection: MarkdownLiveSelection) => void
-  isCompletionActive?: () => boolean
-}
+export type {
+  MarkdownEditorLiveMeasureSpec,
+  MarkdownEditorLiveSurfaceHandle,
+} from "./markdownEditorLiveSurfaceConfig"
 
 const externalDocumentChange = Annotation.define<boolean>()
 const preserveUploadError = Annotation.define<boolean>()
@@ -203,50 +141,7 @@ export const MarkdownEditorLiveSurface = forwardRef<
     const initialState = initialStateRef.current
     const initialReadOnly = initialState.disabled || initialState.mode === "reading"
 
-    const customKeymaps: KeyBinding[] = [
-      handleFenceEnter,
-      handleFenceShiftEnter,
-      {
-        key: "Mod-Shift-e",
-        run: () => {
-          if (onToggleViewModeRef.current) {
-            onToggleViewModeRef.current()
-            return true
-          }
-          return false
-        },
-      },
-      { key: "Mod-Enter", run: cycleTaskCommand },
-      { key: "Mod-d", run: selectNextOccurrenceCommand },
-      { key: "Alt-ArrowUp", run: moveLineUp },
-      { key: "Alt-ArrowDown", run: moveLineDown },
-      { key: "Shift-Alt-ArrowUp", run: copyLineUp },
-      { key: "Shift-Alt-ArrowDown", run: copyLineDown },
-      {
-        key: "ArrowUp",
-        run: (view) => {
-          if (view.state.selection.main.empty && view.state.selection.main.from === 0) {
-            if (onRequestFocusTitleRef.current) {
-              onRequestFocusTitleRef.current()
-              return true
-            }
-          }
-          return false
-        },
-      },
-      {
-        key: "Backspace",
-        run: (view) => {
-          if (view.state.selection.main.empty && view.state.selection.main.from === 0) {
-            if (onRequestFocusTitleRef.current) {
-              onRequestFocusTitleRef.current()
-              return true
-            }
-          }
-          return false
-        },
-      },
-    ]
+    const customKeymaps = createLiveSurfaceCustomKeymaps(onToggleViewModeRef, onRequestFocusTitleRef)
 
     const state = EditorState.create({
       doc: initialState.value,
@@ -276,18 +171,9 @@ export const MarkdownEditorLiveSurface = forwardRef<
         blockContainerBlockField,
         activeEmptyLineField,
         liveSurfaceTheme,
-        contentAttrsCompartmentRef.current.of([
-          EditorView.contentAttributes.of({
-            "aria-label": initialState.language === "en" ? "Markdown body" : "Markdown 본문",
-            "aria-description": initialState.ariaDescription,
-            title: initialState.ariaDescription,
-            "data-testid": "markdown-editor-content",
-            spellcheck: "false",
-          }),
-          EditorView.editorAttributes.of({
-            "data-editor-lang": initialState.language,
-          }),
-        ]),
+        contentAttrsCompartmentRef.current.of(
+          buildLiveSurfaceContentAttributes(initialState.language, initialState.ariaDescription)
+        ),
         editableCompartment.of([
           EditorState.readOnly.of(initialReadOnly),
           EditorView.editable.of(!initialReadOnly),
@@ -419,18 +305,9 @@ export const MarkdownEditorLiveSurface = forwardRef<
     view.dispatch({
       effects: [
         setEditorLanguage.of(language),
-        contentAttrsCompartmentRef.current.reconfigure([
-          EditorView.contentAttributes.of({
-            "aria-label": language === "en" ? "Markdown body" : "Markdown 본문",
-            "aria-description": ariaDescription,
-            title: ariaDescription,
-            "data-testid": "markdown-editor-content",
-            spellcheck: "false",
-          }),
-          EditorView.editorAttributes.of({
-            "data-editor-lang": language,
-          }),
-        ]),
+        contentAttrsCompartmentRef.current.reconfigure(
+          buildLiveSurfaceContentAttributes(language, ariaDescription)
+        ),
       ],
     })
   }, [ariaDescription, language])
@@ -516,31 +393,7 @@ export const MarkdownEditorLiveSurface = forwardRef<
         if (!view) return null
         return view.posAtCoords(coords)
       },
-      coordsAtPos: (pos) => {
-        const view = viewRef.current
-        if (!view) return null
-        const clamped = Math.max(0, Math.min(pos, view.state.doc.length))
-        const direct = view.coordsAtPos(clamped)
-        if (direct && direct.bottom > direct.top) return direct
-        if (clamped >= view.viewport.from && clamped <= view.viewport.to) {
-          try {
-            const block = view.lineBlockAt(clamped)
-            const docTop = view.documentTop
-            const contentLeft = view.contentDOM.getBoundingClientRect().left
-            if (block.bottom > block.top) {
-              return {
-                top: docTop + block.top,
-                bottom: docTop + block.bottom,
-                left: direct?.left ?? contentLeft,
-                right: direct?.right ?? contentLeft,
-              }
-            }
-          } catch {
-            return direct
-          }
-        }
-        return direct
-      },
+      coordsAtPos: (pos) => resolveLiveSurfaceCoordsAtPos(viewRef.current, pos),
       requestMeasure: (spec) => {
         const view = viewRef.current
         if (!view) return false

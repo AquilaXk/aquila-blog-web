@@ -1,5 +1,5 @@
 // 참조 구현: Mermaid Live Editor (`mermaid-js/mermaid-live-editor`, `src/lib/components/FloatingToolbar.svelte`, MIT License, Copyright (c) 2021 Knut Sveidqvist) & Quartz v4 (`jackyzha0/quartz`, `quartz/plugins/transformers/ofm.ts` `.expand-button`, MIT License, Copyright (c) 2021 Jacky Zhao)
-import { copyTextToClipboard } from "src/libs/markdown/components/PrettyCodeBlock"
+import { copyTextToClipboard } from "src/libs/clipboard"
 import { applyMermaidSoftWrapHints, extractNormalizedMermaidSource } from "src/libs/markdown/mermaid"
 import {
   MERMAID_ICON_CHECK,

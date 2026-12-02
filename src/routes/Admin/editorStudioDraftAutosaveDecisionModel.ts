@@ -6,6 +6,21 @@ import {
   type LocalDraftSource,
 } from "./editorStudioMetaModel"
 
+export const unwrapTempDraftRecoveryResponse = <T extends { id?: string | number | null }>(
+  response: unknown
+): T | null => {
+  if (!response || typeof response !== "object") return null
+  const candidate = "data" in response
+    ? (response as { data?: T | null }).data
+    : (response as T)
+  if (!candidate || typeof candidate !== "object") return null
+  const rawId = candidate.id
+  const hasValidId =
+    (typeof rawId === "number" && rawId > 0) ||
+    (typeof rawId === "string" && rawId.trim().length > 0)
+  return hasValidId ? candidate : null
+}
+
 type EditorMode = "create" | "edit"
 
 export const resolveRestoredPostVersion = (

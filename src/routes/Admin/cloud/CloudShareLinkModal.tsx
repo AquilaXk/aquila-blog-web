@@ -17,6 +17,7 @@ import {
   revokeCloudShareLink,
 } from "src/apis/backend/cloud"
 import { useModalFocusTrap } from "src/design-system/useModalFocusTrap"
+import { copyTextWithClipboardStatus } from "src/libs/clipboard"
 import { useLanguage } from "src/libs/language"
 import {
   adminStatusDangerBorder,
@@ -160,28 +161,30 @@ export const CloudShareLinkModal = ({
       ? `${window.location.origin}${getCloudFileContentUrl(file.id)}`
       : getCloudFileContentUrl(file.id)
 
-  const copyTextToClipboard = async (
+  const copyShareTargetToClipboard = async (
     label: string,
     text: string,
     targetFileId = file.id,
     targetEpoch = sessionEpochRef.current
   ) => {
-    try {
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-        throw new Error(
-          language === "en"
-            ? "Clipboard permission is unavailable. Please copy the link manually below."
-            : "클립보드 접근 권한이 없습니다. 아래 입력창에서 직접 복사해주세요."
-        )
-      }
-      await navigator.clipboard.writeText(text)
-      if (!isCurrentFileOpen(targetFileId, targetEpoch)) return
+    const copyStatus = await copyTextWithClipboardStatus(text, {
+      allowExecCommandFallback: false,
+    })
+    if (!isCurrentFileOpen(targetFileId, targetEpoch)) return
+    if (copyStatus === "copied") {
       setCopiedTarget(label)
       onToast({ tone: "success", text: `${label} — ${t.shareCopied}` })
-    } catch (error) {
-      if (!isCurrentFileOpen(targetFileId, targetEpoch)) return
-      onToast({ tone: "error", text: resolveCloudErrorMessage(error, language) })
+      return
     }
+    const message =
+      copyStatus === "unavailable"
+        ? language === "en"
+          ? "Clipboard permission is unavailable. Please copy the link manually below."
+          : "클립보드 접근 권한이 없습니다. 아래 입력창에서 직접 복사해주세요."
+        : language === "en"
+          ? "Clipboard copy failed. Please copy the link manually below."
+          : "클립보드 복사에 실패했습니다. 아래 입력창에서 직접 복사해주세요."
+    onToast({ tone: "error", text: message })
   }
 
   const handleIssueShare = async () => {
@@ -193,7 +196,7 @@ export const CloudShareLinkModal = ({
       const issued = await issueCloudShareLink(targetFileId, selectedTtl)
       if (!isCurrentFileOpen(targetFileId, targetEpoch)) return
       setIssuedShare(issued)
-      await copyTextToClipboard(t.shareTabExternal, issued.contentUrl, targetFileId, targetEpoch)
+      await copyShareTargetToClipboard(t.shareTabExternal, issued.contentUrl, targetFileId, targetEpoch)
       if (!isCurrentFileOpen(targetFileId, targetEpoch)) return
       await refreshActiveTokens(targetFileId, targetIsVideo)
     } catch (error) {
@@ -219,7 +222,7 @@ export const CloudShareLinkModal = ({
         player === "iina"
           ? `open "iina://weblink?url=${encodeURIComponent(issued.contentUrl)}"`
           : `mpv ${quotePosixShellArg(issued.contentUrl)}`
-      await copyTextToClipboard(player.toUpperCase(), cmd, targetFileId, targetEpoch)
+      await copyShareTargetToClipboard(player.toUpperCase(), cmd, targetFileId, targetEpoch)
       if (!isCurrentFileOpen(targetFileId, targetEpoch)) return
       await refreshActiveTokens(targetFileId, targetIsVideo)
     } catch (error) {
@@ -296,7 +299,7 @@ export const CloudShareLinkModal = ({
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <SecondaryButton
                 type="button"
-                onClick={() => void copyTextToClipboard(t.shareTabInternal, internalUrl)}
+                onClick={() => void copyShareTargetToClipboard(t.shareTabInternal, internalUrl)}
               >
                 {copiedTarget === t.shareTabInternal ? t.shareCopied : t.shareCopyInternalPath}
               </SecondaryButton>
@@ -335,7 +338,7 @@ export const CloudShareLinkModal = ({
                     <SecondaryButton
                       type="button"
                       onClick={() =>
-                        void copyTextToClipboard(t.shareTabExternal, issuedShare.contentUrl)
+                        void copyShareTargetToClipboard(t.shareTabExternal, issuedShare.contentUrl)
                       }
                     >
                       {t.shareCopyLink}

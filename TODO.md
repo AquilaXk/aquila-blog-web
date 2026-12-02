@@ -7,6 +7,4 @@
 - [ ] [P2] 모달·팔레트 네이티브 `<dialog>` 점진 전환 검토
 
 ## P3 — 코드 위생·유지보수성
-- [ ] [P3] 600줄 상한 임박 프로덕션 파일 23개(580~599줄) 분할 및 800줄 초과 E2E 스펙 3건 헬퍼 분리
-- [ ] [P3] 불필요한 UI 상태 비트마스크 패킹(PostDetail, TagList, PrettyCodeBlock) 해제 및 죽은 코드(FloatingActionRail)·중복(.srOnly, 클립보드 헬퍼) 통합
 - [ ] [P3] 백엔드 Slug URL 및 이미지 width/height·LQIP 계약 도입 시 프론트 라우팅·플레이스홀더 연동

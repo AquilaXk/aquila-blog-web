@@ -14,8 +14,7 @@ import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import Footer from "src/routes/Feed/Footer"
 import { SeriesArchiveShell } from "./SeriesArchive.styles"
 import {
-  buildSeriesArchiveGroups,
-  collectPublicSeriesPosts,
+  loadPublicSeriesArchiveGroups,
   type SeriesArchiveGroup,
 } from "./SeriesArchiveModel"
 
@@ -63,10 +62,7 @@ export const SeriesArchivePageView: React.FC<Props> = ({
 
   const seriesQuery = useQuery({
     queryKey: queryKey.publicSeriesArchive(),
-    queryFn: async ({ signal }) => {
-      const posts = await collectPublicSeriesPosts(undefined, signal)
-      return buildSeriesArchiveGroups(posts)
-    },
+    queryFn: ({ signal }) => loadPublicSeriesArchiveGroups({ signal }),
     initialData: initialStatus === "ready" ? initialSeriesGroups : undefined,
     enabled: shouldHydrateOnClient,
     staleTime: 180_000,

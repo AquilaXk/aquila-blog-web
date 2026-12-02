@@ -22,7 +22,7 @@ test.describe("detail table rendering", () => {
           authorId: 1,
           authorName: "관리자",
           authorUsername: "aquila",
-          authorProfileImageDirectUrl: "/avatar.png",
+          authorProfileImageUrl: "/avatar.png",
           title: "normal table explicit width 회귀 방지",
           content: [
             "## 운영 체크리스트",

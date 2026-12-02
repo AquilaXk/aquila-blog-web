@@ -74,8 +74,15 @@ const MobileSummaryActions = dynamic<MobileSummaryActionsProps>(() => import("./
 const PostDetailNavigationChrome = dynamic<PostDetailNavigationChromeProps>(() => import("./PostDetailNavigationChrome").then((m) => m.PostDetailNavigationChrome))
 const PostDetailSeriesLookupCard = dynamic<PostDetailSeriesLookupCardProps>(() => import("./PostDetailSeriesCard").then((m) => m.PostDetailSeriesLookupCard))
 
-export const RAIL_UI_DETAILED_TOC = 1
-export const RAIL_UI_RIGHT_ACTIVE = 1 << 2
+export type RailUiState = {
+  showDetailedToc: boolean
+  rightHybridRailActive: boolean
+}
+
+export const INITIAL_RAIL_UI_STATE: RailUiState = {
+  showDetailedToc: false,
+  rightHybridRailActive: false,
+}
 
 type PostDetailProps = {
   initialInternalLinkTargets?: Record<string, string>
@@ -103,10 +110,9 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
   )
   const [tocItems, setTocItems] = useState<TocItem[]>(initialToc)
   const [activeTocId, setActiveTocId] = useState<string>(() => initialToc[0]?.id ?? "")
-  const [railUiMask, setRailUiMask] = useState(0)
+  const [railUiState, setRailUiState] = useState<RailUiState>(INITIAL_RAIL_UI_STATE)
   const [showBackToTop, setShowBackToTop] = useState(false)
-  const showDetailedToc = (railUiMask & RAIL_UI_DETAILED_TOC) !== 0
-  const rightHybridRailActive = (railUiMask & RAIL_UI_RIGHT_ACTIVE) !== 0
+  const { showDetailedToc, rightHybridRailActive } = railUiState
   const visibleTocItemsRef = useRef<TocItem[]>([])
   const headingOffsetsRef = useRef<HeadingOffset[]>([])
   const hasMountedTocOffsetsRef = useRef(false)
@@ -216,7 +222,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
       })
     }
     lastRevealedHashRef.current = ""
-    setRailUiMask((prev) => prev & ~RAIL_UI_DETAILED_TOC)
+    setRailUiState((prev) => (prev.showDetailedToc ? { ...prev, showDetailedToc: false } : prev))
     syncToc()
     let observer: MutationObserver | null = null
     if (typeof MutationObserver !== "undefined") {
@@ -288,11 +294,11 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
 
       if (rightHybridRailActiveRef.current !== rightNeedsHybridFallback) {
         rightHybridRailActiveRef.current = rightNeedsHybridFallback
-        setRailUiMask((prev) => {
-          let next = prev & ~RAIL_UI_RIGHT_ACTIVE
-          if (rightNeedsHybridFallback) next |= RAIL_UI_RIGHT_ACTIVE
-          return next
-        })
+        setRailUiState((prev) =>
+          prev.rightHybridRailActive === rightNeedsHybridFallback
+            ? prev
+            : { ...prev, rightHybridRailActive: rightNeedsHybridFallback }
+        )
       }
 
       hybridRailMetricsRef.current.right.enabled = rightEnabled
@@ -400,7 +406,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
       clearInlineRailStyle(rightRailInnerNode)
       if (rightHybridRailActiveRef.current) {
         rightHybridRailActiveRef.current = false
-        setRailUiMask((prev) => prev & ~RAIL_UI_RIGHT_ACTIVE)
+        setRailUiState((prev) => (prev.rightHybridRailActive ? { ...prev, rightHybridRailActive: false } : prev))
       }
     }
   }, [data?.id, tryRevealLocationHash, visibleTocItems])
@@ -430,7 +436,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
   }, [])
 
   const handleToggleDetailedToc = useCallback(() => {
-    setRailUiMask((prev) => prev ^ RAIL_UI_DETAILED_TOC)
+    setRailUiState((prev) => ({ ...prev, showDetailedToc: !prev.showDetailedToc }))
   }, [])
 
   if (!data) return null
@@ -445,6 +451,10 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
   const sidebarTags = Array.isArray(data.tags)
     ? data.tags.map((tag) => tag.trim()).filter(Boolean)
     : []
+  const resolvedReadingMinutes =
+    typeof data.readingMinutes === "number" && Number.isFinite(data.readingMinutes) && data.readingMinutes > 0
+      ? Math.max(1, Math.trunc(data.readingMinutes))
+      : documentInsights.readingMinutes
 
   return (
     <StyledWrapper data-sticky-rail-safe="true">
@@ -467,7 +477,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
             deckSummary={headerDeckSummaryText}
             showEngagement={isPostType}
             showReadingTime
-            readingMinutes={documentInsights.readingMinutes}
+            readingMinutes={resolvedReadingMinutes}
             showThumbnail={false}
           />
         </section>
@@ -482,7 +492,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
           authorName={headerVm.authorName}
           authorImageSrc={headerVm.authorImageSrc}
           viewText={headerVm.viewText}
-          readingMinutes={documentInsights.readingMinutes}
+          readingMinutes={resolvedReadingMinutes}
           tags={sidebarTags}
           isPostType={isPostType}
           likesCount={likesCount}

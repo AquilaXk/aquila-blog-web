@@ -9,11 +9,8 @@ import {
   unpackTableUiState,
 } from "../../src/libs/markdown/MarkdownRendererTable"
 import {
-  CODE_COLLAPSED_BIT,
-  CODE_COPIED_BIT,
-  CODE_COPY_FAILED_BIT,
   countRawCodeLines,
-  packCodeBlockUiState,
+  createCodeBlockUiState,
 } from "../../src/libs/markdown/components/PrettyCodeBlock"
 import {
   hasNonCanonicalPostImageSource,
@@ -79,16 +76,36 @@ test.describe("wave4 Track A public routes, responsive hardening, deslop, and ho
     )
   })
 
-  test("packCodeBlockUiState and countRawCodeLines encode code block UI bitmask and line counts", () => {
-    expect(packCodeBlockUiState(false, "idle")).toBe(0)
-    expect(packCodeBlockUiState(true, "idle")).toBe(CODE_COLLAPSED_BIT)
-    expect(packCodeBlockUiState(true, "copied")).toBe(CODE_COLLAPSED_BIT | CODE_COPIED_BIT)
-    expect(packCodeBlockUiState(false, "failed")).toBe(CODE_COPY_FAILED_BIT)
+  test("createCodeBlockUiState and countRawCodeLines model explicit code block UI state and line counts", () => {
+    expect(createCodeBlockUiState(false, "idle")).toEqual({
+      isCollapsed: false,
+      copyState: "idle",
+      isWrapped: false,
+      isScrollable: false,
+    })
+    expect(createCodeBlockUiState(true, "idle")).toEqual({
+      isCollapsed: true,
+      copyState: "idle",
+      isWrapped: false,
+      isScrollable: false,
+    })
+    expect(createCodeBlockUiState(true, "copied")).toEqual({
+      isCollapsed: true,
+      copyState: "copied",
+      isWrapped: false,
+      isScrollable: false,
+    })
+    expect(createCodeBlockUiState(false, "failed")).toEqual({
+      isCollapsed: false,
+      copyState: "failed",
+      isWrapped: false,
+      isScrollable: false,
+    })
 
-    const initialMask = packCodeBlockUiState(true, "copied")
-    const toggledMask = initialMask ^ CODE_COLLAPSED_BIT
-    expect(toggledMask & CODE_COLLAPSED_BIT).toBe(0)
-    expect(toggledMask & CODE_COPIED_BIT).toBe(CODE_COPIED_BIT)
+    const initial = createCodeBlockUiState(true, "copied")
+    const toggled = { ...initial, isCollapsed: !initial.isCollapsed }
+    expect(toggled.isCollapsed).toBe(false)
+    expect(toggled.copyState).toBe("copied")
 
     expect(countRawCodeLines("")).toBe(0)
     expect(countRawCodeLines("const a = 1")).toBe(1)

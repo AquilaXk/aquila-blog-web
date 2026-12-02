@@ -14,43 +14,23 @@ import { focusVisibleRing } from "src/design-system/focusRing"
 import { boxShadowColor } from "src/design-system/tokens"
 import { useLanguage } from "src/libs/language"
 import { zIndexes } from "src/styles/zIndexes"
-import { getBlockChromeLabels, getColorSwatchLabel } from "./markdownEditorBlockChromeLabels"
+import { getBlockChromeLabels } from "./markdownEditorBlockChromeLabels"
 import type { MarkdownFormatShortcut } from "./markdownEditorKeyboardModel"
 import type { MarkdownEditorLineCommand } from "./markdownEditorLineCommandsModel"
 import type { MarkdownEditorListCommand } from "./markdownEditorListCommandsModel"
-import { MarkdownEditorBubbleLinkPopover, parseMarkdownLinkSelection } from "./MarkdownEditorBubbleLinkPopover"
 import { findMarkdownLinkAtOffset, matchesSuppressedLinkSelection } from "./markdownEditorLinkUtils"
 import {
-  EditorIconBold,
   EditorIconGripSixDots,
-  EditorIconHeading1,
-  EditorIconHeading2,
-  EditorIconHeading3,
-  EditorIconHighlight,
-  EditorIconInlineCode,
-  EditorIconItalic,
-  EditorIconLink,
-  EditorIconParagraph,
   EditorIconPlus,
-  EditorIconQuote,
-  EditorIconStrikethrough,
-  EditorIconTaskList,
 } from "./MarkdownEditorIcons"
 import {
-  EDITOR_COLOR_SWATCH_SPECS,
   computeActiveLineState,
   computeColorSwatchMutationPlan,
   measureBlockChromeLayout,
   moveBlockMenuFocus,
 } from "./markdownEditorBlockChromeModel"
-import {
-  BlockDropIndicatorBar,
-  BubbleActionButton,
-  BubbleColorSwatchPopover,
-  BubbleColorTriggerGlyph,
-  BubbleDivider,
-  ColorSwatchDot,
-} from "./MarkdownEditorBlockChrome.styles"
+import { BlockDropIndicatorBar } from "./MarkdownEditorBlockChrome.styles"
+import { MarkdownEditorBlockChromeOverlays } from "./MarkdownEditorBlockChromeOverlays"
 import {
   useBlockChromeViewportListeners,
   useMarkdownEditorBlockDrag,
@@ -59,7 +39,6 @@ import { MarkdownEditorBlockMenuPopover } from "./MarkdownEditorBlockMenuPopover
 import type { MarkdownEditorSurfaceMode } from "./markdownEditorLivePreview"
 import { isLivePreviewSurfaceMode } from "./markdownEditorLivePreview"
 import {
-  isWrapSelectionActive,
   planReplaceSelection,
   type PlannedTextMutation,
 } from "./markdownEditorTextMutation"
@@ -427,32 +406,7 @@ export const MarkdownEditorBlockChrome = ({
     }
   }
 
-  const bubbleButtons = [
-    { label: labels.selParagraph, icon: <EditorIconParagraph size={14} />, run: () => onStripBlockPrefix() },
-    { label: labels.selHeading1, icon: <EditorIconHeading1 size={14} />, run: () => onApplySnippet("# ", "") },
-    { label: labels.selHeading2, icon: <EditorIconHeading2 size={14} />, run: () => onApplySnippet("## ", "") },
-    { label: labels.selHeading3, icon: <EditorIconHeading3 size={14} />, run: () => onApplySnippet("### ", "") },
-    { label: labels.selQuote, icon: <EditorIconQuote size={14} />, run: () => onApplySnippet("> ", "") },
-    { label: labels.selTask, icon: <EditorIconTaskList size={14} />, run: () => onApplyListCommand("task") },
-  ]
-
-  const inlineButtons = [
-    { label: labels.selBold, icon: <EditorIconBold size={14} />, active: isWrapSelectionActive(value, selection.from, selection.to, "**", "**"), run: () => onApplyFormatShortcut("bold") },
-    { label: labels.selItalic, icon: <EditorIconItalic size={14} />, active: isWrapSelectionActive(value, selection.from, selection.to, "_", "_"), run: () => onApplyFormatShortcut("italic") },
-    { label: labels.selStrikethrough, icon: <EditorIconStrikethrough size={14} />, active: /^~~[\s\S]+~~$/.test(selectedText), run: () => onApplyFormatShortcut("strikethrough") },
-    { label: labels.selInlineCode, icon: <EditorIconInlineCode size={14} />, active: /^`[^`]+`$/.test(selectedText), run: () => onApplyFormatShortcut("inlineCode") },
-    { label: labels.selHighlight, icon: <EditorIconHighlight size={14} />, active: /^==[\s\S]+==$/.test(selectedText), run: () => onApplySnippet("==", "==", { toggle: true }) },
-    {
-      label: labels.selLink,
-      icon: <EditorIconLink size={14} />,
-      active: Boolean(parseMarkdownLinkSelection(selectedText)) || isLinkPopoverOpen,
-      expanded: isLinkPopoverOpen,
-      run: () => setActivePopover((prev) => (prev === "link" ? "none" : "link")),
-    },
-  ]
-
   const gutterDimmed = isTypingDimmed && !isBlockMenuOpen
-  const hasInlineColorActive = /^\{\{color:([^|{}]+)\|/.test(selectedText)
 
   return (
     <>
@@ -510,84 +464,32 @@ export const MarkdownEditorBlockChrome = ({
           onApplyColorSwatch={applyLineColorSwatch}
         />
       ) : null}
-      {canShowBubble && bubblePosition ? (
-        <SelectionBubbleToolbar ref={bubbleRef} role="toolbar" aria-label={labels.selectionToolbar} data-testid="markdown-selection-bubble" $top={bubblePosition.top} $left={bubblePosition.left}>
-          {bubbleButtons.map((item) => (
-            <BubbleActionButton key={item.label} type="button" aria-label={item.label} onMouseDown={(event) => event.preventDefault()} onClick={item.run}>{item.icon}</BubbleActionButton>
-          ))}
-          <BubbleDivider aria-hidden="true" />
-          {inlineButtons.map((item) => (
-            <BubbleActionButton
-              key={item.label}
-              type="button"
-              aria-label={item.label}
-              aria-pressed={item.active}
-              aria-expanded={"expanded" in item ? item.expanded : undefined}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={item.run}
-            >
-              {item.icon}
-            </BubbleActionButton>
-          ))}
-          <BubbleDivider aria-hidden="true" />
-          <BubbleActionButton
-            type="button"
-            aria-label={labels.selTextColor}
-            title={labels.selTextColor}
-            aria-pressed={hasInlineColorActive}
-            aria-expanded={isColorPopoverOpen}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => setActivePopover((prev) => (prev === "color" ? "none" : "color"))}
-          >
-            <BubbleColorTriggerGlyph>A</BubbleColorTriggerGlyph>
-          </BubbleActionButton>
-        </SelectionBubbleToolbar>
-      ) : null}
-      {canShowBubble && bubblePosition && isColorPopoverOpen ? (
-        <BubbleColorSwatchPopover
-          ref={colorPopoverRef}
-          role="menu"
-          aria-label={labels.selTextColorPalette}
-          $top={bubblePosition.top + 36}
-          $left={bubblePosition.left}
-        >
-          {EDITOR_COLOR_SWATCH_SPECS.map((swatch) => (
-            <BubbleActionButton
-              key={swatch.token}
-              type="button"
-              role="menuitem"
-              aria-label={getColorSwatchLabel(language, swatch.token, swatch.label, true)}
-              title={getColorSwatchLabel(language, swatch.token, swatch.label)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                applyLineColorSwatch(swatch.token)
-                setActivePopover("none")
-              }}
-            >
-              <ColorSwatchDot $color={swatch.hex} />
-            </BubbleActionButton>
-          ))}
-        </BubbleColorSwatchPopover>
-      ) : null}
-      {(canShowBubble && bubblePosition && isLinkPopoverOpen) || (activeCursorLink && linkAnchorPosition) ? (
-        <MarkdownEditorBubbleLinkPopover
-          isOpen={true}
-          top={isLinkPopoverOpen && bubblePosition ? bubblePosition.top : (linkAnchorPosition?.top ?? 0)}
-          left={isLinkPopoverOpen && bubblePosition ? bubblePosition.left : (linkAnchorPosition?.left ?? 0)}
-          value={value}
-          selection={activeCursorLink && !canShowBubble ? { from: activeCursorLink.from, to: activeCursorLink.to } : selection}
-          autoFocus={isLinkPopoverOpen}
-          onApplyPlan={(plan) => {
-            suppressedLinkSelectionRef.current = { from: plan.selectionStart, to: plan.selectionEnd }
-            setIsDismissed(true)
-            onTriggerSlashCommand(plan)
-          }}
-          onClose={() => {
-            setActivePopover("none")
-            if (activeCursorLink) setIsDismissed(true)
-          }}
-        />
-      ) : null}
+      <MarkdownEditorBlockChromeOverlays
+        SelectionBubbleToolbar={SelectionBubbleToolbar}
+        language={language}
+        value={value}
+        selection={selection}
+        selectedText={selectedText}
+        canShowBubble={canShowBubble}
+        bubblePosition={bubblePosition}
+        linkAnchorPosition={linkAnchorPosition}
+        activeCursorLink={activeCursorLink}
+        isColorPopoverOpen={isColorPopoverOpen}
+        isLinkPopoverOpen={isLinkPopoverOpen}
+        bubbleRef={bubbleRef}
+        colorPopoverRef={colorPopoverRef}
+        suppressedLinkSelectionRef={suppressedLinkSelectionRef}
+        onStripBlockPrefix={onStripBlockPrefix}
+        onApplySnippet={onApplySnippet}
+        onApplyListCommand={onApplyListCommand}
+        onApplyFormatShortcut={onApplyFormatShortcut}
+        onApplyColorSwatch={applyLineColorSwatch}
+        onToggleLinkPopover={() => setActivePopover((prev) => (prev === "link" ? "none" : "link"))}
+        onToggleColorPopover={() => setActivePopover((prev) => (prev === "color" ? "none" : "color"))}
+        onClosePopover={() => setActivePopover("none")}
+        onDismissLinkPopover={() => setIsDismissed(true)}
+        onTriggerSlashCommand={onTriggerSlashCommand}
+      />
     </>
   )
 }

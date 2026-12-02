@@ -10,12 +10,8 @@ import { createTheme } from "../../src/styles/theme"
 import { LanguageProvider } from "../../src/libs/language"
 import MarkdownRenderer from "../../src/libs/markdown/MarkdownRenderer"
 import {
-  CODE_COLLAPSED_BIT,
-  CODE_COPIED_BIT,
-  CODE_SCROLLABLE_BIT,
-  CODE_WRAPPED_BIT,
+  createCodeBlockUiState,
   isCodeShellHorizontallyScrollable,
-  packCodeBlockUiState,
 } from "../../src/libs/markdown/components/PrettyCodeBlock"
 import { syncTrustedCodeBlockScrollableAttr } from "../../src/libs/markdown/useTrustedHtmlCodeBlocksEffect"
 import {
@@ -127,10 +123,12 @@ test.describe("Mermaid, CodeBlock, and Heading Anchor OSS UX regressions", () =>
     expect(markup).not.toContain(">줄 바꿈<")
     expect(markup).toContain('class="aq-code-copy-icons"')
 
-    expect(CODE_SCROLLABLE_BIT).toBe(16)
-    expect(packCodeBlockUiState(true, "copied", true, true)).toBe(
-      CODE_COLLAPSED_BIT | CODE_COPIED_BIT | CODE_WRAPPED_BIT | CODE_SCROLLABLE_BIT
-    )
+    expect(createCodeBlockUiState(true, "copied", true, true)).toEqual({
+      isCollapsed: true,
+      copyState: "copied",
+      isWrapped: true,
+      isScrollable: true,
+    })
     expect(isCodeShellHorizontallyScrollable({ scrollWidth: 420, clientWidth: 420 })).toBe(false)
     expect(isCodeShellHorizontallyScrollable({ scrollWidth: 680, clientWidth: 420 })).toBe(true)
 

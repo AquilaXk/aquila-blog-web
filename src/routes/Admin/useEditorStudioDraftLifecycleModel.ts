@@ -19,38 +19,23 @@ import {
   removeLocalDraftCandidate, resolveCurrentDocumentDraftStorageKey, resolveLocalDraftSource,
 } from "./editorStudioStorageModel"
 import {
-  buildLocalDraftPayloadForSource, clearLocalDraftSuppressionForSource, computeStoredDraftFingerprint,
-  decideLocalDraftAutosave, isLocalDraftAutosaveGatedForPostIdTransition, removeLocalDraftCandidateForSource,
-  resolveEffectivePendingRestorableDraftFingerprint, resolveLocalDraftShouldAdoptBaseline,
-  resolveRestoredPostVersion, selectPreferredLocalDraftCandidate, shouldReleasePostIdTransitionGate,
+  buildLocalDraftPayloadForSource, clearLocalDraftSuppressionForSource,
+  computeStoredDraftFingerprint, isLocalDraftAutosaveGatedForPostIdTransition,
+  removeLocalDraftCandidateForSource, resolveRestoredPostVersion, shouldReleasePostIdTransitionGate,
   type LocalDraftBaselineReadySignal, type LocalDraftFingerprintSnapshot,
 } from "./editorStudioDraftAutosaveDecisionModel"
+import { useEditorStudioDraftAutosaveEffects } from "./useEditorStudioDraftAutosaveEffects"
 export {
   buildLocalDraftPayloadForSource, clearLocalDraftSuppressionForSource, computeStoredDraftFingerprint,
   decideLocalDraftAutosave, isLocalDraftAutosaveGatedForPostIdTransition, isLocalDraftBaselineSettleLoadingKey,
   isLocalDraftRestoreSuggestionEligible, LOCAL_DRAFT_BASELINE_SETTLE_LOADING_KEYS,
   removeLocalDraftCandidateForSource, resolveCreateWritePostId,
   resolveEffectivePendingRestorableDraftFingerprint, resolveLocalDraftShouldAdoptBaseline,
-  resolveRestoredPostVersion, shouldReleasePostIdTransitionGate,
+  resolveRestoredPostVersion, shouldReleasePostIdTransitionGate, unwrapTempDraftRecoveryResponse,
   type CreateWritePostIdResolution, type LocalDraftAutosaveDecision,
   type LocalDraftAutosaveDecisionInput, type LocalDraftBaselineReadySignal,
   type LocalDraftFingerprintSnapshot,
 } from "./editorStudioDraftAutosaveDecisionModel"
-
-export const unwrapTempDraftRecoveryResponse = <T extends { id?: string | number | null }>(
-  response: unknown
-): T | null => {
-  if (!response || typeof response !== "object") return null
-  const candidate = "data" in response
-    ? (response as { data?: T | null }).data
-    : (response as T)
-  if (!candidate || typeof candidate !== "object") return null
-  const rawId = candidate.id
-  const hasValidId =
-    (typeof rawId === "number" && rawId > 0) ||
-    (typeof rawId === "string" && rawId.trim().length > 0)
-  return hasValidId ? candidate : null
-}
 
 export const useEditorStudioLocalDraftLifecycle = ({
   buildLocalDraftFingerprint, dedupeStrings, editorMode, lastLocalDraftFingerprintRef,
@@ -434,108 +419,43 @@ export const useEditorStudioLocalDraftLifecycle = ({
     setLocalDraftSavedAt, setPublishStatus,
   ])
 
-  useEffect(() => {
-    const refresh = () => {
-      let candidates: LocalDraftFingerprintSnapshot[]
-      try {
-        candidates = refreshLocalDraftCandidates()
-      } catch {
-        setPublishStatus({ tone: "error", text: editorDraftNotice(language, "localListReadFailed") }, "page")
-        return
-      }
-      setLocalDraftCandidate((selected) => selectPreferredLocalDraftCandidate(candidates, selected?.key))
-    }
-    refresh()
-    window.addEventListener("storage", refresh)
-    window.addEventListener("aquila-local-drafts-changed", refresh)
-    return () => {
-      window.removeEventListener("storage", refresh)
-      window.removeEventListener("aquila-local-drafts-changed", refresh)
-    }
-  }, [language, refreshLocalDraftCandidates, setPublishStatus])
-
-  useEffect(() => {
-    const shouldAdoptBaseline = resolveLocalDraftShouldAdoptBaseline({
-      loadingKey,
-      pendingSuccessfulBaseline: pendingSuccessfulBaselineSettleRef.current,
-    })
-    const baselineFingerprint = shouldAdoptBaseline ? pendingBaselineFingerprintRef.current : null
-    if (shouldAdoptBaseline) {
-      pendingSuccessfulBaselineSettleRef.current = false
-      pendingBaselineFingerprintRef.current = null
-    }
-
-    const hasDraftContent =
-      postTitle.trim().length > 0 || postContent.trim().length > 0 || postSummary.trim().length > 0 ||
-      postThumbnailUrl.trim().length > 0 || postTags.length > 0 || postCategory.trim().length > 0 ||
-      postScheduledAt.trim().length > 0 || postSeriesName.trim().length > 0 || postCanonicalUrl.trim().length > 0
-
-    let pendingRestorableDraftFingerprint: string | null = null
-    const cached = cachedRestorableDraftRef.current
-    if (cached && localDraftSourcesEqual(cached.source, draftSource) && cached.candidates === localDraftCandidates) {
-      pendingRestorableDraftFingerprint = cached.fingerprint
-    } else {
-      const pendingDraft = readLocalDraft(draftSource)
-      pendingRestorableDraftFingerprint = pendingDraft?.savedAt
-        ? computeStoredDraftFingerprint(pendingDraft, buildLocalDraftFingerprint, dedupeStrings, normalizeCategoryValue)
-        : null
-      cachedRestorableDraftRef.current = { source: draftSource, candidates: localDraftCandidates, fingerprint: pendingRestorableDraftFingerprint }
-    }
-
-    const decision = decideLocalDraftAutosave({
-      loadingKey,
-      shouldAdoptBaseline,
-      baselineFingerprint,
-      isPostLoadInFlight,
-      isPostIdTransitionGated,
-      hasDraftContent,
-      editorFingerprint: localDraftFingerprint,
-      lastArmedFingerprint: lastLocalDraftFingerprintRef.current,
-      pendingRestorableDraftFingerprint: resolveEffectivePendingRestorableDraftFingerprint(
-        pendingRestorableDraftFingerprint,
-        ownSessionAutosaveRef.current?.fingerprint ?? null
-      ),
-    })
-
-    if (decision.action === "skip") {
-      return
-    }
-
-    if (
-      decision.action === "adopt-baseline" ||
-      decision.action === "adopt-baseline-and-schedule"
-    ) {
-      lastLocalDraftFingerprintRef.current = decision.fingerprint
-      if (decision.action === "adopt-baseline") {
-        return
-      }
-    }
-
-    const expectedSource = draftSource
-    const currentEpoch = autosaveEpochRef.current
-    if (pendingAutosaveTimerRef.current !== null) {
-      window.clearTimeout(pendingAutosaveTimerRef.current)
-    }
-    pendingAutosaveTimerRef.current = window.setTimeout(() => {
-      pendingAutosaveTimerRef.current = null
-      if (autosaveEpochRef.current === currentEpoch) {
-        saveLocalDraft({ silent: true, expectedSource })
-      }
-    }, 1200)
-
-    return () => {
-      if (pendingAutosaveTimerRef.current !== null) {
-        window.clearTimeout(pendingAutosaveTimerRef.current)
-        pendingAutosaveTimerRef.current = null
-      }
-    }
-  }, [
-    baselineReadyEpoch, buildLocalDraftFingerprint, dedupeStrings, draftSource,
-    isPostIdTransitionGated, isPostLoadInFlight, lastLocalDraftFingerprintRef, loadingKey,
-    localDraftCandidates, localDraftFingerprint, normalizeCategoryValue, postCanonicalUrl, postCategory,
-    postContent, postLoadInFlightEpoch, postScheduledAt, postSeriesName, postSummary, postSummarySource, summaryIntent,
-    postTags, postThumbnailUrl, postTitle, readLocalDraft, saveLocalDraft,
-  ])
+  useEditorStudioDraftAutosaveEffects({
+    language,
+    loadingKey,
+    draftSource,
+    isPostIdTransitionGated,
+    isPostLoadInFlight,
+    localDraftFingerprint,
+    localDraftCandidates,
+    baselineReadyEpoch,
+    postLoadInFlightEpoch,
+    postTitle,
+    postContent,
+    postSummary,
+    postSummarySource,
+    summaryIntent,
+    postThumbnailUrl,
+    postTags,
+    postCategory,
+    postScheduledAt,
+    postSeriesName,
+    postCanonicalUrl,
+    pendingSuccessfulBaselineSettleRef,
+    pendingBaselineFingerprintRef,
+    cachedRestorableDraftRef,
+    lastLocalDraftFingerprintRef,
+    ownSessionAutosaveRef,
+    pendingAutosaveTimerRef,
+    autosaveEpochRef,
+    readLocalDraft,
+    buildLocalDraftFingerprint,
+    dedupeStrings,
+    normalizeCategoryValue,
+    refreshLocalDraftCandidates,
+    saveLocalDraft,
+    setLocalDraftCandidate,
+    setPublishStatus,
+  })
 
   const selectLocalDraftCandidate = useCallback((key: string) => {
     setLocalDraftCandidate(localDraftCandidates.find((candidate) => candidate.key === key) || null)

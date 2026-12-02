@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from "react-dom"
 import { useRouter } from "next/router"
 import { CONFIG } from "site.config"
-import { getExplorePostsPage, getSearchPostsPage } from "src/apis/backend/posts"
+import { getExplorePostsPage, getSearchPostsPage } from "src/apis/backend/posts/PostApiRequests"
 import { useModalFocusTrap } from "src/design-system/useModalFocusTrap"
 import { useLanguage } from "src/libs/language"
 import { formatDate } from "src/libs/utils"

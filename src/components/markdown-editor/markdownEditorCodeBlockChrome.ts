@@ -1,4 +1,5 @@
 import { EditorView, WidgetType } from "@codemirror/view"
+import { copyTextToClipboard } from "src/libs/clipboard"
 import type { SiteLanguage } from "src/libs/language"
 import { CODE_BLOCK_LANGUAGE_OPTIONS } from "./markdownEditorCodeLanguages"
 import { resolveEditorViewLanguage } from "./markdownEditorLanguageState"
@@ -90,33 +91,6 @@ const extractCodeBlockBodyText = (view: EditorView, el: HTMLElement, fallbackFro
   return lines.join("\n")
 }
 
-const copyPlainTextToClipboard = async (text: string): Promise<boolean> => {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // 폴백 시도
-    }
-  }
-  if (typeof document === "undefined") return false
-  const textarea = document.createElement("textarea")
-  textarea.value = text
-  textarea.setAttribute("readonly", "true")
-  textarea.style.position = "fixed"
-  textarea.style.opacity = "0"
-  document.body.appendChild(textarea)
-  textarea.select()
-  let ok = false
-  try {
-    ok = document.execCommand("copy")
-  } catch {
-    ok = false
-  }
-  textarea.remove()
-  return ok
-}
-
 export class MarkdownCodeBlockHeaderWidget extends WidgetType {
   constructor(
     private readonly language: string,
@@ -183,7 +157,7 @@ export class MarkdownCodeBlockHeaderWidget extends WidgetType {
       event.preventDefault()
       event.stopPropagation()
       const code = extractCodeBlockBodyText(view, root, this.openFrom)
-      void copyPlainTextToClipboard(code).then((ok) => {
+      void copyTextToClipboard(code).then((ok) => {
         if (!ok) return
         copyBtn.textContent = labels.copiedText
         if (copiedTimer) clearTimeout(copiedTimer)

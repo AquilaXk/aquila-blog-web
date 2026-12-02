@@ -15,11 +15,8 @@ import {
 } from "../../src/libs/markdown/prismRuntime"
 import {
   copyTextToClipboard,
-  packCodeBlockUiState,
+  createCodeBlockUiState,
   resolveCodeGutterWidth,
-  CODE_COLLAPSED_BIT,
-  CODE_COPIED_BIT,
-  CODE_WRAPPED_BIT,
 } from "../../src/libs/markdown/components/PrettyCodeBlock"
 import { selectUniqueRelatedPosts } from "../../src/routes/Detail/PostDetail/PostDetailRelatedSection"
 import { resolvePostHeaderViewModel } from "../../src/routes/Detail/PostDetail/PostHeader"
@@ -116,10 +113,11 @@ test.describe("Stage 2 Stream A unit regressions", () => {
     expect(resolveCodeGutterWidth(100)).toBe("calc(3ch + 0.9rem)")
     expect(resolveCodeGutterWidth(1200)).toBe("calc(4ch + 0.9rem)")
 
-    const packed = packCodeBlockUiState(true, "copied", true)
-    expect(packed & CODE_COLLAPSED_BIT).toBe(CODE_COLLAPSED_BIT)
-    expect(packed & CODE_COPIED_BIT).toBe(CODE_COPIED_BIT)
-    expect(packed & CODE_WRAPPED_BIT).toBe(CODE_WRAPPED_BIT)
+    const uiState = createCodeBlockUiState(true, "copied", true)
+    expect(uiState.isCollapsed).toBe(true)
+    expect(uiState.copyState).toBe("copied")
+    expect(uiState.isWrapped).toBe(true)
+    expect(uiState.isScrollable).toBe(false)
 
     const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator")
     Object.defineProperty(globalThis, "navigator", {

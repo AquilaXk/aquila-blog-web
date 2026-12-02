@@ -3,6 +3,7 @@
  * - timlrx/tailwind-nextjs-starter-blog (layouts/PostLayout.tsx, components/PageTitle.tsx, MIT License)
  */
 import styled from "@emotion/styled"
+import { srOnlyClassStyles } from "src/design-system/srOnly"
 import { breakpoint, control } from "src/design-system/tokens"
 
 export const StyledWrapper = styled.header`
@@ -12,17 +13,7 @@ export const StyledWrapper = styled.header`
   text-align: center;
   border-bottom: 1px solid var(--aq-border);
 
-  .srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+  ${srOnlyClassStyles}
 
   .heroLabel {
     display: inline-flex;

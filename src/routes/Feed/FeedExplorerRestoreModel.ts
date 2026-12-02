@@ -1,5 +1,5 @@
 import { queryKey } from "src/constants/queryKey"
-import { type ExplorePostsPage } from "src/apis/backend/posts"
+import type { ExplorePostsPage } from "src/apis/backend/posts/PostApiDtos"
 import {
   FEED_EXPLORER_CURSOR_SUFFIX,
   FEED_EXPLORER_RESTORE_KEY_PREFIX,

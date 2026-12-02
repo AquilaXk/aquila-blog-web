@@ -1,12 +1,12 @@
 // 참조 구현: jackyzha0/quartz (MIT) & fuma-nama/fumadocs (MIT) — 관련·이전·다음 글 캐시 조회 및 지연 로딩
 import { useEffect, useMemo, useState, type RefObject } from "react"
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query"
+import type { ExplorePostsPage } from "src/apis/backend/posts/PostApiDtos"
 import {
   getAdjacentPosts,
   getExplorePostsPage,
   getRelatedPostsByAuthor,
-  type ExplorePostsPage,
-} from "src/apis/backend/posts"
+} from "src/apis/backend/posts/PostApiRequests"
 import { queryKey } from "src/constants/queryKey"
 import type { PostDetail as PostDetailType } from "src/types"
 import { isEligibleForAdjacentLookup, resolveAdjacentPosts } from "./PostDetailNavigationModel"

@@ -2,6 +2,7 @@
 // `trustedContentHtml` 경로의 <pre><code> 블록을 `.aq-code-block` 툴바·복사·접기 프레임으로 점진 보강한다.
 
 import { useEffect, type RefObject } from "react"
+import { copyTextToClipboard } from "src/libs/clipboard"
 import type { SiteLanguage, TranslationKey } from "src/libs/language"
 import { toLanguageLabel } from "src/libs/markdown/rendering"
 import { extractCodeLineAnnotations } from "src/libs/markdown/prismRuntime"
@@ -9,7 +10,6 @@ import {
   CODE_COPY_STACK_ICONS_HTML,
   CODE_WORD_WRAP_ICON_SVG,
   COLLAPSIBLE_CODE_LINE_THRESHOLD,
-  copyTextToClipboard,
   countRawCodeLines,
   getCodeBlockExtraLabels,
   isCodeShellHorizontallyScrollable,

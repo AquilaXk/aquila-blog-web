@@ -20,10 +20,16 @@ import {
 } from "./useEditorStudioPersistenceModel"
 import { resolvePostSaveRefresh } from "./editorPostSaveRefresh"
 import {
-  armLocalDraftFingerprintBaseline, buildPublishingMetadataPayload, executeServerTempDraftSave,
-  isBrowserOnline, resolveEffectivePublishingFlags, validateEditorContentPreflight,
-  type EditorFingerprintPayload, type PostWriteResult, type UseEditorStudioPersistenceParams,
+  armLocalDraftFingerprintBaseline,
+  buildPublishingMetadataPayload,
+  isBrowserOnline,
+  resolveEffectivePublishingFlags,
+  validateEditorContentPreflight,
+  type EditorFingerprintPayload,
+  type PostWriteResult,
+  type UseEditorStudioPersistenceParams,
 } from "./useEditorStudioPersistenceHelpers"
+import { useEditorStudioTempDraftPersistence } from "./useEditorStudioTempDraftPersistence"
 
 import type { RsData } from "src/types"
 
@@ -447,132 +453,54 @@ export const useEditorStudioPersistence = ({
     validateContentPreflight,
   ])
 
-  const handlePublishTempDraft = useCallback(async (): Promise<boolean> => {
-    const currentPostContent = getCurrentPostContent()
-    if (editorMode !== "edit" || !postId.trim()) {
-      return reportValidationError(adminT("editorValidationNewPostMissing", language))
-    }
-    if (!validateContentPreflight(currentPostContent)) return false
-    if (postVersion == null) {
-      return reportValidationError(adminT("editorValidationNewPostVersionMissing", language))
-    }
-
-    try {
-      const { tags: effectiveTags, category: effectiveCategory } = resolveAuthoringMetadataForWrite()
-      const cleanupSubmittedDraft = captureLocalDraftCleanup({ kind: "post", postId: postId.trim() })
-      setLastSaveError(null)
-      setLoadingKey("publishTempPost")
-      setPublishStatus({ tone: "loading", text: adminT("editorSaveTempPublishing", language) })
-
-      const response = await apiFetch<RsData<PostWriteResult>>(`/post/api/v1/posts/${postId}`, {
-        method: "PUT",
-        body: JSON.stringify(buildModifyPostRequestBody(currentPostContent, effectiveTags, effectiveCategory)),
-      })
-      const canonicalSummary = applyCanonicalWriteResponse(response)
-      if (!canonicalSummary) return false
-      const fingerprintPayload = buildSuccessfulWriteFingerprintPayload(
-        currentPostContent,
-        canonicalSummary,
-        effectiveTags,
-        effectiveCategory
-      )
-      setPostVersion(typeof response?.data?.version === "number" ? response.data.version : postVersion)
-      setIsTempDraftMode(false)
-      serverBaselineEditorFingerprintRef.current = buildEditorStateFingerprint(fingerprintPayload)
-      cancelPendingAutosave?.()
-      const removedSubmittedDraft = cleanupSubmittedDraft()
-      signalLocalDraftBaselineReady({
-        baselineFingerprint: armLocalDraftFingerprintBaseline(
-          lastLocalDraftFingerprintRef,
-          fingerprintPayload,
-          dedupeStrings
-        ),
-      })
-      if (removedSubmittedDraft) {
-        setLocalDraftSavedAt("")
-      }
-      setPublishStatus(
-        await resolvePostSaveRefresh(() => refreshPublicPostReadViews(postId), adminT("editorSaveTempDone", language), language),
-        "page"
-      )
-      setResult(pretty(response))
-      return true
-    } catch (error) {
-      return reportSaveFailure(error, "publish-temp")
-    } finally {
-      setLoadingKey("")
-    }
-  }, [
-    applyCanonicalWriteResponse, buildEditorStateFingerprint, buildModifyPostRequestBody,
-    buildSuccessfulWriteFingerprintPayload, dedupeStrings, editorMode, getCurrentPostContent,
-    language, lastLocalDraftFingerprintRef, postId, postVersion, pretty, refreshPublicPostReadViews,
-    reportSaveFailure, reportValidationError, resolveAuthoringMetadataForWrite,
-    serverBaselineEditorFingerprintRef, signalLocalDraftBaselineReady, cancelPendingAutosave,
-    setIsTempDraftMode, setLoadingKey, setLocalDraftSavedAt,
-    setPostVersion, setPublishStatus, setResult, validateContentPreflight,
-  ])
-
-  const handleSaveServerTempDraft = useCallback(
-    async (options?: { silent?: boolean }): Promise<boolean> => {
-      const silent = options?.silent === true
-      const normalizedPostId = postId.trim()
-      if (editorMode !== "edit" || !normalizedPostId) return false
-      if (loadingKey || tempDraftSaveInFlightRef.current) {
-        if (!silent) {
-          const isPublishInFlight =
-            loadingKey === "writePost" || loadingKey === "modifyPost" || loadingKey === "publishTempPost"
-          if (!isPublishInFlight) resolveAuthoringMetadataForWrite()
-          saveLocalDraft?.({ silent: false, force: true })
-          if (!isPublishInFlight) {
-            setPublishStatus({
-              tone: "success",
-              text: isEn
-                ? "Another save is in progress; backed up safely as a browser draft."
-                : "다른 저장·업로드 작업 중이어서 브라우저 로컬 초안에 먼저 안전 저장했습니다.",
-            }, "page")
-          }
-        }
-        return false
-      }
-
-      const currentPostContent = getCurrentPostContent()
-      const { tags: effectiveTags, category: effectiveCategory } = silent
-        ? {
-            tags: dedupeStrings(postTags),
-            category: resolveCanonicalCategoryFromCatalog(postCategory, customCategoryCatalog ?? []),
-          }
-        : resolveAuthoringMetadataForWrite()
-      const composed = composeEditorContent(currentPostContent, effectiveTags, {
-        category: effectiveCategory,
-        thumbnail: effectiveThumbnailUrl,
-      })
-      tempDraftSaveInFlightRef.current = true
-      try {
-        return await executeServerTempDraftSave({
-          silent, isEn, normalizedPostId, postTitle, currentPostContent, composed, postVersion,
-          effectiveTags, effectiveCategory, effectiveThumbnailUrl, postSummary, postSummarySource,
-          postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl,
-          getCurrentPostContent, applyCanonicalWriteResponse, buildSuccessfulWriteFingerprintPayload,
-          buildEditorStateFingerprint, dedupeStrings, serverBaselineEditorFingerprintRef,
-          lastLocalDraftFingerprintRef, cancelPendingAutosave, signalLocalDraftBaselineReady,
-          saveLocalDraft, setPostVersion, setLocalDraftSavedAt, setLoadingKey, setLastSaveError,
-          setPublishStatus,
-        })
-      } finally {
-        tempDraftSaveInFlightRef.current = false
-      }
-    },
-    [
-      applyCanonicalWriteResponse, buildEditorStateFingerprint, buildSuccessfulWriteFingerprintPayload,
-      cancelPendingAutosave, composeEditorContent, customCategoryCatalog, dedupeStrings, editorMode,
-      effectiveThumbnailUrl, getCurrentPostContent, isEn, lastLocalDraftFingerprintRef, loadingKey,
-      postCanonicalUrl, postCategory, postId, postScheduledAt, postSeriesName, postSeriesOrder,
-      postSummary, postSummarySource, postTags, postTitle, postVersion,
-      resolveAuthoringMetadataForWrite, saveLocalDraft, serverBaselineEditorFingerprintRef,
-      setLoadingKey, setLocalDraftSavedAt, setPostVersion, setPublishStatus,
-      signalLocalDraftBaselineReady,
-    ]
-  )
+  const {
+    handlePublishTempDraft,
+    handleSaveServerTempDraft,
+  } = useEditorStudioTempDraftPersistence({
+    isEn,
+    language,
+    editorMode,
+    postId,
+    loadingKey,
+    postTitle,
+    postVersion,
+    postSummary,
+    postSummarySource,
+    postTags,
+    postCategory,
+    customCategoryCatalog,
+    effectiveThumbnailUrl,
+    postScheduledAt,
+    postSeriesName,
+    postSeriesOrder,
+    postCanonicalUrl,
+    tempDraftSaveInFlightRef,
+    serverBaselineEditorFingerprintRef,
+    lastLocalDraftFingerprintRef,
+    getCurrentPostContent,
+    composeEditorContent,
+    dedupeStrings,
+    buildEditorStateFingerprint,
+    buildSuccessfulWriteFingerprintPayload,
+    buildModifyPostRequestBody,
+    applyCanonicalWriteResponse,
+    resolveAuthoringMetadataForWrite,
+    validateContentPreflight,
+    reportValidationError,
+    reportSaveFailure,
+    refreshPublicPostReadViews,
+    saveLocalDraft,
+    cancelPendingAutosave,
+    signalLocalDraftBaselineReady,
+    setPostVersion,
+    setIsTempDraftMode,
+    setLocalDraftSavedAt,
+    setLoadingKey,
+    setLastSaveError,
+    setPublishStatus,
+    setResult,
+    pretty,
+  })
 
   return {
     lastSaveError,

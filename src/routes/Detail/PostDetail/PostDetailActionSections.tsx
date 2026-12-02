@@ -8,7 +8,6 @@ import AppIcon from "src/components/icons/AppIcon"
 import { useLanguage } from "src/libs/language"
 import { MobileSummaryBar } from "./PostDetailSection.styles"
 import {
-  FloatingActionRail,
   PostLayoutSidebar,
   RightTocRail,
   formatLikeAriaLabel,
@@ -16,7 +15,7 @@ import {
   type ShareFeedback,
 } from "./PostDetailDesktopRails"
 
-export { FloatingActionRail, PostLayoutSidebar, RightTocRail, resolveFloatingShareFeedbackLabel }
+export { PostLayoutSidebar, RightTocRail, resolveFloatingShareFeedbackLabel }
 
 export const resolveMobileShareAriaLabel = (
   shareFeedback: ShareFeedback,

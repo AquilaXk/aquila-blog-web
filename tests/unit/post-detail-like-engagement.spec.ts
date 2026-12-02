@@ -6,8 +6,8 @@ import { ThemeProvider } from "@emotion/react"
 import { expect, test } from "@playwright/test"
 import { queryKey } from "../../src/constants/queryKey"
 import {
-  FloatingActionRail,
   MobileSummaryActions,
+  PostLayoutSidebar,
 } from "../../src/routes/Detail/PostDetail/PostDetailActionSections"
 import { PostHeaderEngagementSection } from "../../src/routes/Detail/PostDetail/PostHeader"
 import {
@@ -44,7 +44,7 @@ const samplePost: PostDetail = {
 }
 
 test.describe("PostDetail interactive like controls and engagement hook lifecycle", () => {
-  test("renders interactive like surfaces across PostHeader, FloatingActionRail, and MobileSummaryActions and caps localStorage at 200 post IDs", async () => {
+  test("renders interactive like surfaces across PostHeader, PostLayoutSidebar, and MobileSummaryActions and caps localStorage at 200 post IDs", async () => {
     expect(LIKED_POSTS_STORAGE_KEY).toBe("aquila_blog_liked_posts_v1")
 
     const renderLikeSurfaces = (liked: boolean, likePending: boolean, likesCount: number) =>
@@ -71,18 +71,33 @@ test.describe("PostDetail interactive like controls and engagement hook lifecycl
                 shareFeedback: null,
                 shareFeedbackMessage: "복사 완료",
               }),
-              createElement(FloatingActionRail, {
-                key: "floating",
-                railRef: { current: null },
-                innerRef: { current: null },
-                active: false,
-                showFloatingLike: true,
+              createElement(PostLayoutSidebar, {
+                key: "sidebar",
+                authorName: "Tester",
+                authorImageSrc: "",
+                viewText: "10 VIEWS",
+                tags: [],
+                isPostType: true,
                 likesCount,
                 liked,
                 likePending,
                 onToggleLike: () => {},
                 shareFeedback: null,
                 onSharePost: () => {},
+                previousPost: null,
+                nextPost: null,
+                railRef: { current: null },
+                innerRef: { current: null },
+                listRef: { current: null },
+                buttonRefsById: { current: new Map() },
+                active: false,
+                showStickyToc: false,
+                visibleTocItems: [],
+                activeTocId: "",
+                hasDepth4Toc: false,
+                showDetailedToc: false,
+                onToggleDetailed: () => {},
+                onNavigate: () => {},
               }),
               createElement(MobileSummaryActions, {
                 key: "mobile",
@@ -102,7 +117,7 @@ test.describe("PostDetail interactive like controls and engagement hook lifecycl
     expect(unlikedHtml).toContain('class="likeButton"')
     expect(unlikedHtml).toContain('aria-label="좋아요 (현재 5개)"')
     expect(unlikedHtml).toContain('aria-pressed="false"')
-    expect(unlikedHtml).toContain('class="floatingActionButton floatingLikeBadge"')
+    expect(unlikedHtml).toContain('class="sidebarActionButton"')
 
     const likedPendingHtml = renderLikeSurfaces(true, true, 6)
     expect(likedPendingHtml).toContain('aria-label="좋아요 취소 (현재 6개)"')

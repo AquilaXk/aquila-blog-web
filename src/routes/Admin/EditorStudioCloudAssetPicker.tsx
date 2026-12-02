@@ -12,6 +12,7 @@ import {
   promoteCloudFileToPostAsset,
 } from "src/apis/backend/cloud"
 import { escapeMarkdownLinkDestination } from "src/components/markdown-editor/markdownEditorUploadModel"
+import { copyTextWithClipboardStatus } from "src/libs/clipboard"
 import { useLanguage, type SiteLanguage } from "src/libs/language"
 import { formatFileSize } from "src/libs/utils"
 import { AdminCloudMediaLightbox } from "./AdminCloudMediaLightbox"
@@ -224,21 +225,17 @@ const CloudAssetPickerOpenBody = ({ onInsertMarkdownSnippet }: EditorStudioCloud
           )
         }
         onInsertMarkdownSnippet?.(snippet)
-        try {
-          if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(snippet)
-          }
+        const copyStatus = await copyTextWithClipboardStatus(snippet, {
+          allowExecCommandFallback: false,
+        })
+        if (copyStatus !== "failed" || onInsertMarkdownSnippet) {
           setCopiedId(file.id)
-        } catch {
-          if (onInsertMarkdownSnippet) {
-            setCopiedId(file.id)
-          } else {
-            setActionErrorText(
-              language === "en"
-                ? "Clipboard copy failed. Check browser permissions and try again."
-                : "클립보드 복사에 실패했습니다. 브라우저의 복사 권한을 확인한 뒤 다시 시도해주세요."
-            )
-          }
+        } else {
+          setActionErrorText(
+            language === "en"
+              ? "Clipboard copy failed. Check browser permissions and try again."
+              : "클립보드 복사에 실패했습니다. 브라우저의 복사 권한을 확인한 뒤 다시 시도해주세요."
+          )
         }
       } catch (error) {
         setActionErrorText(

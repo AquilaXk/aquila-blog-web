@@ -467,7 +467,7 @@ test.describe("core smoke public shell", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "상세 E2E 글",
         content: "본문 E2E",
         summary: "",

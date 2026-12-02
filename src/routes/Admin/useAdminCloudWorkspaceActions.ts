@@ -10,6 +10,7 @@ import {
 } from "src/apis/backend/cloud"
 import { useModalFocusTrap } from "src/design-system/useModalFocusTrap"
 import { useDebouncedValue } from "src/hooks/useDebouncedValue"
+import { copyTextWithClipboardStatus } from "src/libs/clipboard"
 import { useLanguage } from "src/libs/language"
 import {
   doesCloudFileMatchFilters,
@@ -39,11 +40,6 @@ const CLOUD_FACETS_QUERY_KEY = "admin-cloud-facets"
 const EMPTY_CLOUD_FILES: CloudFile[] = []
 const EMPTY_CLOUD_FOLDERS: string[] = []
 
-const CLOUD_UI_COMPOSING = 1
-const CLOUD_UI_DETAIL_OPEN = 1 << 1
-const CLOUD_UI_DELETE_PENDING = 1 << 2
-const CLOUD_UI_MUTATION_PENDING = 1 << 3
-
 const mediaKindFromFilter = (filter: CloudMediaFilter): CloudMediaKind | undefined =>
   filter === "ALL" ? undefined : filter
 
@@ -69,7 +65,10 @@ export const useAdminCloudWorkspaceActions = () => {
   const [viewMode, setViewModeState] = useState<CloudViewMode>("grid")
   const [activeFolderPath, setActiveFolderPathState] = useState("")
   const [keyword, setKeyword] = useState("")
-  const [cloudUiMask, setCloudUiMask] = useState(0)
+  const [isComposing, setIsComposing] = useState(false)
+  const [isDetailPanelOpen, setIsDetailPanelOpen] = useState(false)
+  const [isDeletePending, setIsDeletePending] = useState(false)
+  const [isMutationPending, setIsMutationPending] = useState(false)
 
   const prefsLoadedRef = useRef(false)
   const latestPrefsRef = useRef<CloudViewPreferences>({
@@ -78,34 +77,6 @@ export const useAdminCloudWorkspaceActions = () => {
     sortDirection: "desc",
   })
   const initialDesktopSyncDoneRef = useRef(false)
-
-  const isComposing = (cloudUiMask & CLOUD_UI_COMPOSING) !== 0
-  const isDetailPanelOpen = (cloudUiMask & CLOUD_UI_DETAIL_OPEN) !== 0
-  const isDeletePending = (cloudUiMask & CLOUD_UI_DELETE_PENDING) !== 0
-  const isMutationPending = (cloudUiMask & CLOUD_UI_MUTATION_PENDING) !== 0
-
-  const setIsComposing = useCallback(
-    (v: boolean) => setCloudUiMask((m) => (v ? m | CLOUD_UI_COMPOSING : m & ~CLOUD_UI_COMPOSING)),
-    []
-  )
-  const setIsDetailPanelOpen = useCallback(
-    (v: boolean | ((current: boolean) => boolean)) =>
-      setCloudUiMask((m) => {
-        const enabled = typeof v === "function" ? v((m & CLOUD_UI_DETAIL_OPEN) !== 0) : v
-        return enabled ? m | CLOUD_UI_DETAIL_OPEN : m & ~CLOUD_UI_DETAIL_OPEN
-      }),
-    []
-  )
-  const setIsDeletePending = useCallback(
-    (v: boolean) =>
-      setCloudUiMask((m) => (v ? m | CLOUD_UI_DELETE_PENDING : m & ~CLOUD_UI_DELETE_PENDING)),
-    []
-  )
-  const setIsMutationPending = useCallback(
-    (v: boolean) =>
-      setCloudUiMask((m) => (v ? m | CLOUD_UI_MUTATION_PENDING : m & ~CLOUD_UI_MUTATION_PENDING)),
-    []
-  )
 
   useEffect(() => {
     if (prefsLoadedRef.current) return
@@ -435,7 +406,17 @@ export const useAdminCloudWorkspaceActions = () => {
       typeof window !== "undefined"
         ? new URL(getCloudFileContentUrl(file.id), window.location.origin).toString()
         : getCloudFileContentUrl(file.id)
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+    const copyStatus = await copyTextWithClipboardStatus(linkUrl, {
+      allowExecCommandFallback: false,
+    })
+    if (copyStatus === "copied") {
+      setToast({
+        tone: "success",
+        text: isEn ? "Copied admin-only link." : "관리자 전용 링크를 복사했습니다.",
+      })
+      return
+    }
+    if (copyStatus === "unavailable") {
       setToast({
         tone: "error",
         text: isEn
@@ -444,20 +425,12 @@ export const useAdminCloudWorkspaceActions = () => {
       })
       return
     }
-    try {
-      await navigator.clipboard.writeText(linkUrl)
-      setToast({
-        tone: "success",
-        text: isEn ? "Copied admin-only link." : "관리자 전용 링크를 복사했습니다.",
-      })
-    } catch {
-      setToast({
-        tone: "error",
-        text: isEn
-          ? "Clipboard write denied by browser."
-          : "클립보드 복사가 거부되었습니다. 브라우저 권한을 확인해주세요.",
-      })
-    }
+    setToast({
+      tone: "error",
+      text: isEn
+        ? "Clipboard write denied by browser."
+        : "클립보드 복사가 거부되었습니다. 브라우저 권한을 확인해주세요.",
+    })
   }
 
   const handleRequestDeleteFile = (file: CloudFile) => setDeleteConfirm({ files: [file] })

@@ -104,7 +104,9 @@ test.describe("admin posts workspace link contract", () => {
     )
     const guideSource = [
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioDedicatedEditorSurface.tsx"), "utf8"),
+      readFileSync(path.resolve(__dirname, "../src/routes/Admin/useEditorStudioDedicatedSurfaceState.ts"), "utf8"),
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioDedicatedSurfaceComponents.tsx"), "utf8"),
+      readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioDedicatedOutlineAndHud.tsx"), "utf8"),
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioDedicatedPanelParts.tsx"), "utf8"),
       readFileSync(path.resolve(__dirname, "../src/routes/Admin/EditorStudioGuideModal.tsx"), "utf8"),
     ].join("\n")
@@ -323,7 +325,10 @@ test.describe("admin posts workspace link contract", () => {
 
   test("V4 상세 헤더는 reference 샘플 대신 backend post 데이터를 사용한다", () => {
     const headerSource = readFileSync(path.resolve(__dirname, "../src/routes/Detail/PostDetail/PostHeader.tsx"), "utf8")
-    const headerStyleSource = readFileSync(path.resolve(__dirname, "../src/routes/Detail/PostDetail/PostHeader.styles.ts"), "utf8")
+    const headerStyleSource = [
+      readFileSync(path.resolve(__dirname, "../src/routes/Detail/PostDetail/PostHeader.styles.ts"), "utf8"),
+      readFileSync(path.resolve(__dirname, "../src/design-system/srOnly.ts"), "utf8"),
+    ].join("\n")
     const mapperSource = readFileSync(path.resolve(__dirname, "../src/apis/backend/posts/PostApiMappers.ts"), "utf8")
     const metadataSource = readFileSync(
       path.resolve(__dirname, "../src/routes/Detail/PostDetail/postDetailMetadataModel.ts"),

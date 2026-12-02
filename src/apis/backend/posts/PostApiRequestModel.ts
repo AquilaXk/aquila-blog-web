@@ -10,11 +10,7 @@ export const POSTS_BOOTSTRAP_SSR_CACHE_MAX_ENTRIES = 6
 export const isServerRuntime = typeof window === "undefined"
 
 export const POSTS_TAGS_API_PATH = asOpenApiPath("/post/api/v1/posts/tags")
-export const POSTS_SITEMAP_API_PATH = asOpenApiPath("/post/api/v1/posts/sitemap")
 export const POSTS_WIKILINK_CATALOG_API_PATH = asOpenApiPath("/post/api/v1/posts/wikilink-catalog")
-
-// 근거·제약 고정 값: 백엔드 공개 사이트맵 조회 상한(`MAX_SITEMAP_LIMIT = 10_000`)과 맞춘 계약 상한이다.
-export const SITEMAP_API_MAX_LIMIT = 10_000
 
 const POSTS_EXPLORE_API_PATH = asOpenApiPath("/post/api/v1/posts/explore")
 const POSTS_SEARCH_API_PATH = asOpenApiPath("/post/api/v1/posts/search")
@@ -219,13 +215,6 @@ export const buildRelatedByAuthorPath = ({
     params.set("excludePostId", String(Math.trunc(excludePostId)))
   }
   return `${POSTS_RELATED_AUTHOR_API_PATH}?${params.toString()}`
-}
-
-export const buildSitemapPostsPath = (limit = SITEMAP_API_MAX_LIMIT) => {
-  const safeLimit = Number.isFinite(limit)
-    ? Math.min(SITEMAP_API_MAX_LIMIT, Math.max(1, Math.trunc(limit)))
-    : SITEMAP_API_MAX_LIMIT
-  return `${POSTS_SITEMAP_API_PATH}?limit=${safeLimit}`
 }
 
 const POSTS_BACKLINKS_PATH_TEMPLATE = asOpenApiPath("/post/api/v1/posts/{id}/backlinks")

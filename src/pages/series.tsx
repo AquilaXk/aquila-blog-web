@@ -13,8 +13,7 @@ import { registerServerApiFetchMetrics } from "src/libs/server/apiFetchMetrics"
 import { hasServerAuthCookie } from "src/libs/server/authSession"
 import { withSsrMetrics } from "src/libs/server/withSsrMetrics"
 import {
-  buildSeriesArchiveGroups,
-  collectPublicSeriesPosts,
+  loadPublicSeriesArchiveGroups,
   type SeriesArchiveGroup,
 } from "src/routes/Series/SeriesArchiveModel"
 import {
@@ -64,8 +63,7 @@ export const getServerSideProps: GetServerSideProps = withSsrMetrics(
           return { groups: [], status: "shell" }
         }
         try {
-          const posts = await collectPublicSeriesPosts()
-          return { groups: buildSeriesArchiveGroups(posts), status: "ready" }
+          return { groups: await loadPublicSeriesArchiveGroups(), status: "ready" }
         } catch {
           return { groups: [], status: "degraded" }
         }

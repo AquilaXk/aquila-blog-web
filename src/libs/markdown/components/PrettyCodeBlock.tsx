@@ -1,7 +1,10 @@
 // 참조 구현: Fumadocs (`fuma-nama/fumadocs`, `packages/base-ui/src/components/codeblock.tsx`, MIT License, Copyright (c) 2024 Fuma Nama), Docusaurus (`facebook/docusaurus`, `useCodeWordWrap.ts`, MIT License), & Lucide Icons (`lucide-icons/lucide`, `icons/{wrap-text,copy,check}.svg`, ISC License)
 import { CSSProperties, FC, ReactNode, useEffect, useMemo, useRef, useState } from "react"
+import { copyTextToClipboard } from "src/libs/clipboard"
 import { type SiteLanguage, useLanguage } from "src/libs/language"
 import { toLanguageLabel } from "src/libs/markdown/rendering"
+
+export { copyTextToClipboard }
 
 const CODE_BLOCK_EXTRA_LABELS = {
   ko: {
@@ -24,11 +27,15 @@ export const getCodeBlockExtraLabels = (language: SiteLanguage) =>
   CODE_BLOCK_EXTRA_LABELS[language]
 
 export const COLLAPSIBLE_CODE_LINE_THRESHOLD = 35
-export const CODE_COLLAPSED_BIT = 1
-export const CODE_COPIED_BIT = 1 << 1
-export const CODE_COPY_FAILED_BIT = 1 << 2
-export const CODE_WRAPPED_BIT = 1 << 3
-export const CODE_SCROLLABLE_BIT = 1 << 4
+
+export type CodeBlockCopyState = "idle" | "copied" | "failed"
+
+export type CodeBlockUiState = {
+  isCollapsed: boolean
+  copyState: CodeBlockCopyState
+  isWrapped: boolean
+  isScrollable: boolean
+}
 
 export const CODE_WORD_WRAP_ICON_SVG =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="aq-code-icon">' +
@@ -53,58 +60,21 @@ export const isCodeShellHorizontallyScrollable = (
   shell: Pick<HTMLElement, "scrollWidth" | "clientWidth"> | null
 ): boolean => Boolean(shell && shell.scrollWidth > shell.clientWidth + 1)
 
-export const packCodeBlockUiState = (
+export const createCodeBlockUiState = (
   isCollapsed: boolean,
-  copyState: "idle" | "copied" | "failed" = "idle",
+  copyState: CodeBlockCopyState = "idle",
   isWrapped = false,
   isScrollable = false
-): number =>
-  (isCollapsed ? CODE_COLLAPSED_BIT : 0) |
-  (copyState === "copied" ? CODE_COPIED_BIT : 0) |
-  (copyState === "failed" ? CODE_COPY_FAILED_BIT : 0) |
-  (isWrapped ? CODE_WRAPPED_BIT : 0) |
-  (isScrollable ? CODE_SCROLLABLE_BIT : 0)
+): CodeBlockUiState => ({
+  isCollapsed,
+  copyState,
+  isWrapped,
+  isScrollable,
+})
 
 export const resolveCodeGutterWidth = (lineCount: number): string => {
   const digits = Math.max(2, String(Math.max(1, lineCount)).length)
   return `calc(${digits}ch + 0.9rem)`
-}
-
-export const copyTextToClipboard = async (text: string): Promise<boolean> => {
-  if (
-    typeof navigator !== "undefined" &&
-    navigator.clipboard &&
-    typeof navigator.clipboard.writeText === "function"
-  ) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // Fall through to execCommand fallback when clipboard API fails
-    }
-  }
-
-  if (typeof document !== "undefined" && typeof document.execCommand === "function") {
-    try {
-      const textarea = document.createElement("textarea")
-      textarea.value = text
-      textarea.setAttribute("readonly", "")
-      textarea.style.position = "fixed"
-      textarea.style.top = "-9999px"
-      textarea.style.left = "-9999px"
-      textarea.style.opacity = "0"
-      document.body.appendChild(textarea)
-      textarea.focus()
-      textarea.select()
-      const copied = document.execCommand("copy")
-      document.body.removeChild(textarea)
-      if (copied) return true
-    } catch {
-      return false
-    }
-  }
-
-  return false
 }
 
 type PrettyCodeBlockProps = {
@@ -147,12 +117,12 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
   const extraLabels = getCodeBlockExtraLabels(uiLanguage)
   const lineCount = useMemo(() => countRawCodeLines(rawCode), [rawCode])
   const isCollapsible = lineCount > COLLAPSIBLE_CODE_LINE_THRESHOLD
-  const [uiMask, setUiMask] = useState(() => packCodeBlockUiState(isCollapsible, "idle", false, false))
-  const isCollapsed = (uiMask & CODE_COLLAPSED_BIT) !== 0
-  const copied = (uiMask & CODE_COPIED_BIT) !== 0
-  const copyFailed = (uiMask & CODE_COPY_FAILED_BIT) !== 0
-  const isWrapped = (uiMask & CODE_WRAPPED_BIT) !== 0
-  const isScrollable = (uiMask & CODE_SCROLLABLE_BIT) !== 0
+  const [uiState, setUiState] = useState<CodeBlockUiState>(() =>
+    createCodeBlockUiState(isCollapsible, "idle", false, false)
+  )
+  const { isCollapsed, copyState, isWrapped, isScrollable } = uiState
+  const copied = copyState === "copied"
+  const copyFailed = copyState === "failed"
   const [voiceOverTick, setVoiceOverTick] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
   const copyResetTimerRef = useRef<number | null>(null)
@@ -165,8 +135,8 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
 
   useEffect(() => {
     const shouldCollapse = lineCount > COLLAPSIBLE_CODE_LINE_THRESHOLD
-    setUiMask((prev) =>
-      shouldCollapse ? prev | CODE_COLLAPSED_BIT : prev & ~CODE_COLLAPSED_BIT
+    setUiState((prev) =>
+      prev.isCollapsed === shouldCollapse ? prev : { ...prev, isCollapsed: shouldCollapse }
     )
   }, [lineCount])
 
@@ -185,11 +155,9 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
 
     const syncOverflow = () => {
       const hasOverflow = isCodeShellHorizontallyScrollable(shell)
-      setUiMask((prev) => {
-        const prevHasOverflow = (prev & CODE_SCROLLABLE_BIT) !== 0
-        if (prevHasOverflow === hasOverflow) return prev
-        return hasOverflow ? prev | CODE_SCROLLABLE_BIT : prev & ~CODE_SCROLLABLE_BIT
-      })
+      setUiState((prev) =>
+        prev.isScrollable === hasOverflow ? prev : { ...prev, isScrollable: hasOverflow }
+      )
     }
 
     syncOverflow()
@@ -210,24 +178,16 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
       window.clearTimeout(copyResetTimerRef.current)
     }
     setVoiceOverTick((prev) => !prev)
-    setUiMask((prev) =>
-      packCodeBlockUiState(
-        (prev & CODE_COLLAPSED_BIT) !== 0,
-        ok ? "copied" : "failed",
-        (prev & CODE_WRAPPED_BIT) !== 0,
-        (prev & CODE_SCROLLABLE_BIT) !== 0
-      )
-    )
+    setUiState((prev) => ({
+      ...prev,
+      copyState: ok ? "copied" : "failed",
+    }))
     copyResetTimerRef.current = window.setTimeout(() => {
       copyResetTimerRef.current = null
-      setUiMask((prev) =>
-        packCodeBlockUiState(
-          (prev & CODE_COLLAPSED_BIT) !== 0,
-          "idle",
-          (prev & CODE_WRAPPED_BIT) !== 0,
-          (prev & CODE_SCROLLABLE_BIT) !== 0
-        )
-      )
+      setUiState((prev) => ({
+        ...prev,
+        copyState: "idle",
+      }))
     }, 1400)
   }
 
@@ -252,7 +212,7 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
             aria-pressed={isWrapped}
             aria-label={extraLabels.wrapAria}
             title={extraLabels.wrapLabel}
-            onClick={() => setUiMask((prev) => prev ^ CODE_WRAPPED_BIT)}
+            onClick={() => setUiState((prev) => ({ ...prev, isWrapped: !prev.isWrapped }))}
           >
             <svg
               aria-hidden="true"
@@ -332,7 +292,7 @@ const PrettyCodeBlock: FC<PrettyCodeBlockProps> = ({
           type="button"
           className="aq-code-collapse-toggle"
           aria-expanded={!isCollapsed}
-          onClick={() => setUiMask((prev) => prev ^ CODE_COLLAPSED_BIT)}
+          onClick={() => setUiState((prev) => ({ ...prev, isCollapsed: !prev.isCollapsed }))}
         >
           {isCollapsed ? `${t("codeExpandPrefix")} (${lineCount}${t("codeLinesUnit")})` : t("codeCollapse")}
         </button>

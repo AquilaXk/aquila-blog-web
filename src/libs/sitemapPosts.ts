@@ -1,8 +1,9 @@
+import type { ExplorePostsPage } from "src/apis/backend/posts/PostApiDtos"
+import { getFeedPostsPage } from "src/apis/backend/posts/PostApiRequests"
 import {
-  getFeedPostsPage,
-  getPublicSitemapPosts,
-  type ExplorePostsPage,
-} from "src/apis/backend/posts"
+  getPublicSitemapPostsPage,
+  type PublicSitemapPostsPage,
+} from "src/apis/backend/posts/PostApiSitemapRequests"
 import type { TPost } from "src/types"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 
@@ -77,6 +78,58 @@ const hasMoreSitemapPages = (page: ExplorePostsPage, requestedPage: number, requ
 }
 
 const SITEMAP_PROJECTION_MAX_ITEMS = 10_000
+const SITEMAP_MAX_CURSOR_PAGES = 100
+
+class SitemapCursorLoopError extends Error {}
+
+const collectProjectedSitemapPosts = async (): Promise<TPost[] | null> => {
+  const seenIds = new Set<string>()
+  const seenCursors = new Set<string>()
+  const deduplicated: TPost[] = []
+  let cursor: string | undefined
+
+  for (let pageIndex = 0; pageIndex < SITEMAP_MAX_CURSOR_PAGES; pageIndex += 1) {
+    let page: PublicSitemapPostsPage
+    try {
+      page = await getPublicSitemapPostsPage({
+        limit: SITEMAP_PROJECTION_MAX_ITEMS,
+        cursor,
+      })
+    } catch {
+      // Only fall back before paging beyond the first projection batch (rolling deploy / transient endpoint miss).
+      if (pageIndex === 0) return null
+      throw new SitemapCursorLoopError("Sitemap cursor pagination failed mid-stream")
+    }
+
+    if (
+      pageIndex === 0 &&
+      !page.hasExplicitHasNext &&
+      page.posts.length >= SITEMAP_PROJECTION_MAX_ITEMS
+    ) {
+      return null
+    }
+
+    for (const post of page.posts) {
+      if (!isSitemapVisiblePost(post) || seenIds.has(post.id)) continue
+      seenIds.add(post.id)
+      deduplicated.push(post)
+    }
+
+    if (!page.hasNext || !page.nextCursor) {
+      return deduplicated
+    }
+
+    if (seenCursors.has(page.nextCursor)) {
+      throw new SitemapCursorLoopError(`Repeated sitemap cursor detected: ${page.nextCursor}`)
+    }
+    seenCursors.add(page.nextCursor)
+    cursor = page.nextCursor
+  }
+
+  throw new SitemapCursorLoopError(
+    `Sitemap cursor pagination exceeded maxPages=${SITEMAP_MAX_CURSOR_PAGES}`
+  )
+}
 
 export const collectSitemapPosts = async (
   loadPage: SitemapPostPageLoader = getFeedPostsPage,
@@ -86,21 +139,8 @@ export const collectSitemapPosts = async (
   const safeMaxPages = toSafePositiveInteger(options.maxPages, SITEMAP_MAX_POST_PAGES)
 
   if (loadPage === getFeedPostsPage && options.pageSize === undefined && options.maxPages === undefined) {
-    try {
-      const projected = await getPublicSitemapPosts({ limit: SITEMAP_PROJECTION_MAX_ITEMS })
-      if (projected.length < SITEMAP_PROJECTION_MAX_ITEMS) {
-        const seenIds = new Set<string>()
-        const deduplicated: TPost[] = []
-        for (const post of projected) {
-          if (!isSitemapVisiblePost(post) || seenIds.has(post.id)) continue
-          seenIds.add(post.id)
-          deduplicated.push(post)
-        }
-        return deduplicated
-      }
-    } catch {
-      // Fall back to paged feed scan during rolling deployment or transient projection failure
-    }
+    const projected = await collectProjectedSitemapPosts()
+    if (projected !== null) return projected
   }
 
   const posts: TPost[] = []

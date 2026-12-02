@@ -12,6 +12,7 @@ import {
 } from "src/apis/backend/cloud"
 import { toUserFacingMessage } from "src/apis/backend/errorClassification"
 import { useModalFocusTrap } from "src/design-system/useModalFocusTrap"
+import { copyTextWithClipboardStatus } from "src/libs/clipboard"
 import { useLanguage } from "src/libs/language"
 import {
   adminFloatingShadow,
@@ -182,14 +183,16 @@ export const CloudFileDetailDrawer = ({
             : "이미지 마크다운을 생성하지 못했습니다."
         )
       }
-      if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      const copyStatus = await copyTextWithClipboardStatus(markdown, {
+        allowExecCommandFallback: false,
+      })
+      if (copyStatus !== "copied") {
         throw new Error(
           isEn
             ? "Clipboard permission is required to copy markdown."
             : "클립보드 접근 권한이 없어 마크다운을 복사하지 못했습니다."
         )
       }
-      await navigator.clipboard.writeText(markdown)
       onToast?.({
         tone: "success",
         text: isEn ? "Copied image markdown." : "이미지 마크다운을 복사했습니다.",

@@ -59,14 +59,11 @@ export type PostsBootstrapDto = {
 }
 
 export type ApiPostDto = GeneratedPostDto & {
-  authorProfileImageUrl?: string
-  authorProfileImageDirectUrl?: string
+  wordCount?: number | null
   readingMinutes?: number | null
 }
 export type ApiPostWithContentDto = GeneratedPostWithContentDto & {
   authorProfileImgUrl?: string
-  tags?: string[]
-  category?: string[]
 }
 
 export type ApiTagCountDto = {

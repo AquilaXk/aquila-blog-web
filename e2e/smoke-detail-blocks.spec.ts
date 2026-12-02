@@ -122,7 +122,7 @@ test.describe("core smoke detail blocks and typography", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "콜아웃 토글 렌더링 테스트",
         content: [
           "> [!TIP]",

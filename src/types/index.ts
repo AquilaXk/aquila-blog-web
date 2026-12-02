@@ -44,6 +44,7 @@ export type TPost = {
   publishedAt?: string | null
   seriesName?: string | null
   seriesOrder?: number | null
+  wordCount?: number | null
   readingMinutes?: number | null
   canonicalUrl?: string | null
 

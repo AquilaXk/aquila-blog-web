@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { getTagCounts } from "src/apis/backend/posts"
+import { getTagCounts } from "src/apis/backend/posts/PostApiRequests"
 import { queryKey } from "src/constants/queryKey"
 
 type TagEntry = [string, number]

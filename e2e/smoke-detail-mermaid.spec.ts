@@ -18,7 +18,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 렌더링 테스트",
         content: [
           "```mermaid",
@@ -75,7 +75,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 info 테스트",
         content: ["```mermaid", "info", "```"].join("\n"),
         summary: "",
@@ -127,7 +127,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 스타일 지시문 투명 배경 테스트",
         content: [
           "```mermaid",
@@ -197,7 +197,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 init override 투명 배경 테스트",
         content: [
           "```mermaid",
@@ -268,7 +268,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 긴 라벨 줄바꿈 테스트",
         content: [
           "```mermaid",
@@ -342,7 +342,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 복잡도 가드 테스트",
         content: ["```mermaid", "flowchart TD", ...chainLines, "```"].join("\n"),
         summary: "",
@@ -417,7 +417,7 @@ test.describe("core smoke detail mermaid", () => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "머메이드 fence 복구 테스트",
         content: [
           "```mermaid",

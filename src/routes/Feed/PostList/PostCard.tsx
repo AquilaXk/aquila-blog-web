@@ -7,6 +7,7 @@ import { formatDate, splitCategoryDisplay } from "src/libs/utils"
 import type { TPost } from "src/types"
 import styled from "@emotion/styled"
 import { uiTokens } from "@shared/ui-tokens"
+import { srOnlyClassStyles } from "src/design-system/srOnly"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import Link from "next/link"
 import { memo, useCallback, useEffect, useMemo, useRef, type MouseEvent } from "react"
@@ -205,17 +206,7 @@ const StyledWrapper = styled.div`
     border: 0;
   }
 
-  .srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+  ${srOnlyClassStyles}
 
   .dateList {
     margin: 0;

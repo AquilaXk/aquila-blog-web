@@ -1,167 +1,24 @@
-import type { NextRouter } from "next/router"
-import {
-  useCallback, useEffect, useRef,
-  type Dispatch, type MutableRefObject, type SetStateAction,
-} from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { apiFetch } from "src/apis/backend/client"
-import type { ApiEditorPostDto } from "src/apis/backend/posts/PostApiDtos"
 import { useLanguage } from "src/libs/language"
 import { replaceRoute } from "src/libs/router"
 import { clearCreatedEditorPostHandoff } from "./editorCreatedPostHandoff"
 import {
   editorDraftLoadNewPostFailed, editorDraftNotice, editorDraftReloadLatestFailed,
 } from "./editorStudioDraftNoticeMessages"
-import type { LocalDraftPayload, LocalDraftSource } from "./editorStudioMetaModel"
 import { isServerTempDraftPost, isTempDraftCandidate, isTempDraftTitlePlaceholder } from "./editorTempDraft"
 import { unwrapTempDraftRecoveryResponse, useEditorStudioLocalDraftLifecycle } from "./useEditorStudioDraftLifecycleModel"
-import {
-  resolvePersistedSummaryResult, type CanonicalSummaryState, type SummaryIntent,
-} from "./EditorStudioWorkspaceControllerRootModel"
+import { resolvePersistedSummaryResult } from "./EditorStudioWorkspaceControllerRootModel"
+import type {
+  AdminPostListItem,
+  EditorFingerprintPayload,
+  PageDto,
+  PostForEditor,
+  PublishNotice,
+  UseEditorStudioDraftLifecycleParams,
+} from "./useEditorStudioDraftLifecycleContracts"
 
-import type { PostVisibility, RsData } from "src/types"
-
-type StudioSetState<T> = Dispatch<SetStateAction<T>>
-type NoticeTone = "idle" | "loading" | "success" | "error"
-type PublishNotice = { tone: NoticeTone; text: string }
-type PublishTarget = "page" | "modal"
-type EditorMode = "create" | "edit"
-
-type ResolvedEditorMetaSnapshot = {
-  body: string
-  thumbnailUrl: string
-  thumbnailFocusX: number
-  thumbnailFocusY: number
-  thumbnailZoom: number
-  tags: string[]
-  category: string
-}
-
-type PostForEditor = ApiEditorPostDto & {
-  id: string | number
-  version?: number | null
-  title?: string
-  content?: string
-  contentHtml?: string | null
-  published: boolean
-  listed: boolean
-  tempDraft?: boolean
-}
-
-type AdminPostListItem = {
-  id: number
-  title: string
-  modifiedAt: string
-  deletedAt?: string | null
-  published: boolean
-  listed: boolean
-  tempDraft?: boolean
-}
-
-type PageDto<T> = {
-  content?: T[]
-}
-
-
-type EditorFingerprintPayload = {
-  title: string
-  content: string
-  summary: string
-  summarySource: CanonicalSummaryState["summarySource"]
-  summaryIntent: SummaryIntent
-  thumbnailUrl: string
-  thumbnailFocusX: number
-  thumbnailFocusY: number
-  thumbnailZoom: number
-  tags: string[]
-  category: string
-  visibility: PostVisibility
-  scheduledAt?: string
-  seriesName?: string
-  seriesOrder?: number | null
-  canonicalUrl?: string
-}
-
-type UseEditorStudioDraftLifecycleParams = {
-  router: NextRouter
-  toEditorPostRoute: (id: string | number) => string
-  postId: string
-  postVersion: number | null
-  loadingKey: string
-  postTitle: string
-  postContent: string
-  getCurrentPostContent: () => string
-  postSummary: string
-  postSummarySource: CanonicalSummaryState["summarySource"]
-  summaryIntent: SummaryIntent
-  postThumbnailUrl: string
-  postThumbnailFocusX: number
-  postThumbnailFocusY: number
-  postThumbnailZoom: number
-  postTags: string[]
-  postCategory: string
-  postVisibility: PostVisibility
-  postScheduledAt?: string
-  postSeriesName?: string
-  postSeriesOrder?: number | null
-  postCanonicalUrl?: string
-  editorMode: EditorMode
-  setEditorMode: StudioSetState<EditorMode>
-  setIsTempDraftMode: StudioSetState<boolean>
-  setPostId: StudioSetState<string>
-  setPostVersion: StudioSetState<number | null>
-  setPreviewThumbnailSourceUrl: StudioSetState<string>
-  setPostTitle: StudioSetState<string>
-  setPostContent: StudioSetState<string>
-  setPostSummary: StudioSetState<string>
-  setPostSummarySource: StudioSetState<CanonicalSummaryState["summarySource"]>
-  setSummaryIntent: StudioSetState<SummaryIntent>
-  setPostThumbnailUrl: StudioSetState<string>
-  setPostThumbnailFocusX: StudioSetState<number>
-  setPostThumbnailFocusY: StudioSetState<number>
-  setPostThumbnailZoom: StudioSetState<number>
-  setPostTags: StudioSetState<string[]>
-  setPostCategory: StudioSetState<string>
-  setPostVisibility: StudioSetState<PostVisibility>
-  setPostScheduledAt?: StudioSetState<string>
-  setPostSeriesName?: StudioSetState<string>
-  setPostSeriesOrder?: StudioSetState<number | null>
-  setPostCanonicalUrl?: StudioSetState<string>
-  setLocalDraftSavedAt: StudioSetState<string>
-  setLoadingKey: StudioSetState<string>
-  setResult: StudioSetState<string>
-  setIsNewEditorBootstrapPending: StudioSetState<boolean>
-  activateComposeSurface: () => void
-  setPublishStatus: (notice: PublishNotice, target?: PublishTarget) => void
-  dedupeStrings: (items: string[]) => string[]
-  normalizeCategoryValue: (value: string) => string
-  buildLocalDraftFingerprint: (
-    payload: Omit<LocalDraftPayload, "savedAt" | "source" | "postVersion">
-  ) => string
-  persistLocalDraft: (payload: LocalDraftPayload) => void
-  readLocalDraft: (source: LocalDraftSource) => LocalDraftPayload | null
-  removeLocalDraft: (source: LocalDraftSource) => void
-  buildEditorStateFingerprint: (payload: EditorFingerprintPayload) => string
-  pretty: (value: unknown) => string
-  resolveEditorMetaSnapshot: (content: string) => ResolvedEditorMetaSnapshot
-  syncEditorMeta: (content: string, summary: CanonicalSummaryState) => ResolvedEditorMetaSnapshot
-  buildEmptyEditorMetaSnapshot: () => ResolvedEditorMetaSnapshot
-  isBlankServerTempDraft: (
-    post: Pick<PostForEditor, "title" | "published" | "listed" | "tempDraft">,
-    snapshot: ResolvedEditorMetaSnapshot
-  ) => boolean
-  toVisibility: (published: boolean, listed: boolean, scheduledAt?: string | null) => PostVisibility
-  requestTempPostWithConflictRetry: (
-    loadExistingTempPostForRecovery: () => Promise<PostForEditor | null>
-  ) => Promise<RsData<PostForEditor>>
-  defaultThumbnailFocusX: number
-  defaultThumbnailFocusY: number
-  defaultThumbnailZoom: number
-  lastLocalDraftFingerprintRef: MutableRefObject<string>
-  lastWriteFingerprintRef: MutableRefObject<string>
-  lastWriteIdempotencyKeyRef: MutableRefObject<string>
-  serverBaselineEditorFingerprintRef: MutableRefObject<string>
-  tempPostRequestRef: MutableRefObject<Promise<RsData<PostForEditor>> | null>
-}
+import type { RsData } from "src/types"
 
 export const useEditorStudioDraftLifecycle = ({
   activateComposeSurface, buildEditorStateFingerprint, buildEmptyEditorMetaSnapshot,

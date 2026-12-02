@@ -33,8 +33,8 @@ import { createMarkdownComponentVariants } from "../../src/libs/markdown/Markdow
 import PostHeader from "../../src/routes/Detail/PostDetail/PostHeader"
 import PostDetailMobileToc from "../../src/routes/Detail/PostDetail/PostDetailMobileToc"
 import {
-  FloatingActionRail,
   MobileSummaryActions,
+  PostLayoutSidebar,
   RightTocRail,
 } from "../../src/routes/Detail/PostDetail/PostDetailActionSections"
 import { applyHybridRail } from "../../src/routes/Detail/PostDetail/PostDetailRailModel"
@@ -358,7 +358,7 @@ test.describe("Issue #255 Track 1 + Track 2 verification", () => {
   test("AC4: PostDetail subcomponents are wrapped in React.memo and applyHybridRail accepts cached topOffset", () => {
     const memoSymbol = Symbol.for("react.memo")
     expect((PostHeader as unknown as { $$typeof?: symbol }).$$typeof).toBe(memoSymbol)
-    expect((FloatingActionRail as unknown as { $$typeof?: symbol }).$$typeof).toBe(memoSymbol)
+    expect((PostLayoutSidebar as unknown as { $$typeof?: symbol }).$$typeof).toBe(memoSymbol)
     expect((MobileSummaryActions as unknown as { $$typeof?: symbol }).$$typeof).toBe(memoSymbol)
     expect((PostDetailMobileToc as unknown as { $$typeof?: symbol }).$$typeof).toBe(memoSymbol)
     expect((RightTocRail as unknown as { $$typeof?: symbol }).$$typeof).toBe(memoSymbol)

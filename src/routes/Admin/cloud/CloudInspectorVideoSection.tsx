@@ -8,6 +8,7 @@ import {
   revokeCloudExternalPlaybackToken,
 } from "src/apis/backend/cloud"
 import { toUserFacingMessage } from "src/apis/backend/errorClassification"
+import { copyTextWithClipboardStatus } from "src/libs/clipboard"
 import { useLanguage } from "src/libs/language"
 import {
   adminSurfaceMuted,
@@ -64,23 +65,20 @@ const copyCommandWithClipboardOrInline = async (
     return true
   }
 
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      if (isStaleRequest()) return
-      await navigator.clipboard.writeText(command)
-      if (!isStaleRequest()) {
-        onState({
-          status: "success",
-          message: isEn
-            ? `Copied ${playerLabel} command. Valid for 6 hours.`
-            : `${playerLabel} 명령을 복사했습니다. 6시간 동안 유효합니다.`,
-        })
-      }
-      return
-    } catch (error) {
-      if (showManualFallback()) return
-      throw error
+  if (isStaleRequest()) return
+  const copyStatus = await copyTextWithClipboardStatus(command, {
+    allowExecCommandFallback: false,
+  })
+  if (copyStatus === "copied") {
+    if (!isStaleRequest()) {
+      onState({
+        status: "success",
+        message: isEn
+          ? `Copied ${playerLabel} command. Valid for 6 hours.`
+          : `${playerLabel} 명령을 복사했습니다. 6시간 동안 유효합니다.`,
+      })
     }
+    return
   }
   if (!showManualFallback()) {
     throw new Error(isEn ? "Clipboard is unavailable." : "클립보드를 사용할 수 없습니다.")

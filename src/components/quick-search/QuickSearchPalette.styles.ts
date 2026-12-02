@@ -4,6 +4,7 @@
  * - pacocoursey/cmdk (MIT License)
  */
 import styled from "@emotion/styled"
+import { srOnlyClassStyles } from "src/design-system/srOnly"
 import { boxShadowColor, control, layoutBreakpoint, overlayScrim } from "src/design-system/tokens"
 import { zIndexes } from "src/styles/zIndexes"
 
@@ -32,17 +33,7 @@ export const QuickSearchDialog = styled.div`
   color: var(--aq-text);
   box-shadow: 0 16px 40px ${boxShadowColor.cardFloating};
 
-  .srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
+  ${srOnlyClassStyles}
 
   .cmdRoot {
     display: flex;

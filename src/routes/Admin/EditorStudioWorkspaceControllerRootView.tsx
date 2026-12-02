@@ -7,12 +7,9 @@ import { useLanguage } from "src/libs/language"
 import { adminT } from "./adminI18n"
 import {
   clampThumbnailZoom,
-  DEFAULT_THUMBNAIL_FOCUS_X,
-  DEFAULT_THUMBNAIL_FOCUS_Y,
   DEFAULT_THUMBNAIL_ZOOM,
 } from "src/libs/thumbnailFocus"
 import { POST_IMAGE_UPLOAD_RULE_LABEL } from "src/libs/profileImageUpload"
-import { createMarkdownDocumentInsights } from "src/libs/markdown/markdownDocumentInsights"
 import { WriterEditorHost } from "./WriterEditorHost"
 import {
   handleMarkdownEditorFocusRequestReady,
@@ -25,26 +22,16 @@ import { EditorStudioPublishModal } from "./EditorStudioPublishModal"
 import { EditorStudioPublishMetadataSection } from "./EditorStudioPublishMetadataSection"
 import { EditorStudioDedicatedEditorLoadingState, EditorStudioDedicatedEditorSurface } from "./EditorStudioDedicatedEditorSurface"
 import {
-  countMarkdownLinkWarnings,
-  countMarkdownTotalLinks,
-} from "./editorStudioDedicatedSurfaceModel"
-import { deriveEditorPersistenceState, derivePublishActionViewModel } from "./editorStudioState"
-import { isEditorUnsavedDirtyByFingerprint } from "./editorStudioUnsavedExitGuard"
-import { useEditorStudioUnsavedExitGuard } from "./useEditorStudioUnsavedExitGuard"
-import { buildEditorStateFingerprint, detectPublishPlaceholderIssue } from "./editorStudioMetaModel"
-import { scanMarkdownPrePublishWarnings } from "./editorStudioPublishWarnings"
-import { isLocalDraftRestoreSuggestionEligible } from "./useEditorStudioDraftLifecycleModel"
-import {
   getPublishVisibilityOptions,
   MARKDOWN_EDITOR_MERMAID_ENABLED,
   recordEditorCommitDurationForRuntimeGuard,
 } from "./EditorStudioWorkspaceControllerRootModel"
 import {
   resolveEditorPrimaryActionType,
-  resolveSelectedLocalDraftKey,
   shouldDisplayNewEditorBootstrapState,
   type EditorStudioWorkspaceControllerRootViewProps,
 } from "./EditorStudioWorkspaceControllerRootViewTypes"
+import { useEditorStudioRootViewState } from "./useEditorStudioRootViewState"
 
 export type {
   EditorStudioDocumentSlice,
@@ -88,218 +75,24 @@ export const EditorStudioWorkspaceControllerRootView = ({ props }: EditorStudioW
   const handleMarkdownUploadingChange = useCallback((nextIsUploading: boolean) => {
     setIsMarkdownUploading(nextIsUploading)
   }, [])
-  const pristineCreateFingerprint = useMemo(
-    () =>
-      buildEditorStateFingerprint({
-        title: "",
-        content: "",
-        summary: "",
-        summarySource: "NONE",
-        summaryIntent: { kind: "auto" },
-        thumbnailUrl: "",
-        thumbnailFocusX: DEFAULT_THUMBNAIL_FOCUS_X,
-        thumbnailFocusY: DEFAULT_THUMBNAIL_FOCUS_Y,
-        thumbnailZoom: DEFAULT_THUMBNAIL_ZOOM,
-        tags: [],
-        category: "",
-        visibility: "PUBLIC_LISTED",
-        scheduledAt: "",
-        seriesName: "",
-        seriesOrder: null,
-        canonicalUrl: "",
-      }),
-    []
-  )
-  const editorStateFingerprint = useMemo(
-    () =>
-      buildEditorStateFingerprint({
-        title: postTitle,
-        content: postContent,
-        summary: postSummary,
-        summarySource: postSummarySource,
-        summaryIntent,
-        thumbnailUrl: postThumbnailUrl,
-        thumbnailFocusX: postThumbnailFocusX,
-        thumbnailFocusY: postThumbnailFocusY,
-        thumbnailZoom: postThumbnailZoom,
-        tags: postTags,
-        category: postCategory,
-        visibility: postVisibility,
-        scheduledAt: postScheduledAt,
-        seriesName: postSeriesName,
-        seriesOrder: postSeriesOrder,
-        canonicalUrl: postCanonicalUrl,
-      }),
-    [
-      postCanonicalUrl,
-      postCategory,
-      postContent,
-      postScheduledAt,
-      postSeriesName,
-      postSeriesOrder,
-      postSummary,
-      postSummarySource,
-      summaryIntent,
-      postTags,
-      postThumbnailFocusX,
-      postThumbnailFocusY,
-      postThumbnailZoom,
-      postThumbnailUrl,
-      postTitle,
-      postVisibility,
-    ]
-  )
-  const hasSelectedManagedPost = editorMode === "edit" && postId.trim().length > 0
-  const hasEditorDraftContent = Boolean(postTitle.trim() || postContent.trim())
-  const hasEditorMinimumFields = Boolean(postTitle.trim() && postContent.trim())
-  const publishPlaceholderIssue = useMemo(
-    () => (hasEditorMinimumFields ? detectPublishPlaceholderIssue(postContent, language) : null),
-    [hasEditorMinimumFields, language, postContent]
-  )
-  const publishReadinessSummary = useMemo(() => {
-    if (!isPublishModalOpen) return undefined
-    const insights = createMarkdownDocumentInsights(postContent)
-    return {
-      hasTitle: postTitle.trim().length > 0,
-      wordCount: insights.wordCount,
-      hasBody: postContent.trim().length > 0,
-      hasManualSummary: postSummarySource === "MANUAL" && postSummary.trim().length > 0,
-      tagCount: postTags.length,
-      linkWarningCount: countMarkdownLinkWarnings(postContent),
-      totalLinkCount: countMarkdownTotalLinks(postContent),
-      prePublishWarnings: scanMarkdownPrePublishWarnings(postContent),
-    }
-  }, [isPublishModalOpen, postContent, postSummary, postSummarySource, postTags.length, postTitle])
-  const editorPersistenceState = deriveEditorPersistenceState({
-    editorMode,
-    hasSelectedManagedPost,
-    hasEditorDraftContent,
-    editorStateFingerprint,
-    serverBaselineFingerprint: serverBaselineEditorFingerprintRef.current,
-    localDraftFingerprint: lastLocalDraftFingerprintRef.current,
-    localDraftSavedAt,
-    loadingKey,
-    publishNoticeTone: publishNotice.tone,
-    language,
-  })
-  const composeStatusText = editorPersistenceState.text
-  const composeStatusTone = editorPersistenceState.tone
-  const isEditorSaving =
-    loadingKey === "writePost" || loadingKey === "modifyPost" || loadingKey === "publishTempPost"
-  const isEditorUnsavedDirty = isEditorUnsavedDirtyByFingerprint({
-    isSaving: isEditorSaving,
-    editorMode,
-    hasSelectedManagedPost,
-    editorStateFingerprint,
-    serverBaselineFingerprint: serverBaselineEditorFingerprintRef.current,
-    localDraftFingerprint: lastLocalDraftFingerprintRef.current,
-    localDraftSavedAt,
-    pristineCreateFingerprint,
-  })
-  const eligibleLocalDraftCandidates = localDraftCandidates.filter((candidate) => isLocalDraftRestoreSuggestionEligible({
-    candidate,
-    currentSource: localDraftSource,
-    editorFingerprint: editorStateFingerprint,
-    serverBaselineFingerprint: serverBaselineEditorFingerprintRef.current,
-    restored: restoredLocalDraft,
-    dismissed: dismissedLocalDraft,
-  }))
-  const isLocalDraftRestoreSuggestionVisible = eligibleLocalDraftCandidates.length > 0
-  const selectedLocalDraftCandidateKey = resolveSelectedLocalDraftKey(
-    eligibleLocalDraftCandidates,
-    localDraftCandidate
-  )
-  const getIsEditorUnsavedDirty = useCallback(() => {
-    const liveContent = getCurrentPostContent()
-    return isEditorUnsavedDirtyByFingerprint({
-      isSaving: isEditorSaving,
-      editorMode,
-      hasSelectedManagedPost,
-      editorStateFingerprint: buildEditorStateFingerprint({
-        title: postTitle,
-        content: liveContent,
-        summary: postSummary,
-        summarySource: postSummarySource,
-        summaryIntent,
-        thumbnailUrl: postThumbnailUrl,
-        thumbnailFocusX: postThumbnailFocusX,
-        thumbnailFocusY: postThumbnailFocusY,
-        thumbnailZoom: postThumbnailZoom,
-        tags: postTags,
-        category: postCategory,
-        visibility: postVisibility,
-        scheduledAt: postScheduledAt,
-        seriesName: postSeriesName,
-        seriesOrder: postSeriesOrder,
-        canonicalUrl: postCanonicalUrl,
-      }),
-      serverBaselineFingerprint: serverBaselineEditorFingerprintRef.current,
-      localDraftFingerprint: lastLocalDraftFingerprintRef.current,
-      localDraftSavedAt,
-      pristineCreateFingerprint,
-    })
-  }, [
-    editorMode,
-    getCurrentPostContent,
-    hasSelectedManagedPost,
-    isEditorSaving,
-    lastLocalDraftFingerprintRef,
-    localDraftSavedAt,
-    postCanonicalUrl,
-    postCategory,
-    postScheduledAt,
-    postSeriesName,
-    postSeriesOrder,
-    postSummary,
-    postSummarySource,
-    summaryIntent,
-    postTags,
-    postThumbnailFocusX,
-    postThumbnailFocusY,
-    postThumbnailZoom,
-    postThumbnailUrl,
-    postTitle,
-    postVisibility,
-    pristineCreateFingerprint,
-    serverBaselineEditorFingerprintRef,
-  ])
-  const { requestGuardedAction, dialog: unsavedExitDialog } = useEditorStudioUnsavedExitGuard({
-    enabled: Boolean(sessionMember),
-    isDirty: isEditorUnsavedDirty,
-    getIsDirty: getIsEditorUnsavedDirty,
-  })
-  const handleGuardedExitDedicatedEditor = useCallback(() => {
-    requestGuardedAction(() => {
-      handleExitDedicatedEditor()
-    })
-  }, [handleExitDedicatedEditor, requestGuardedAction])
-  const publishActionViewModel = derivePublishActionViewModel({
-    publishActionType,
-    editorMode,
-    loadingKey,
-    hasEditorMinimumFields,
-    hasPlaceholderIssue: Boolean(publishPlaceholderIssue),
-    isTempDraftMode,
-    isMarkdownUploading,
-    language,
-  })
   const {
+    hasSelectedManagedPost,
+    publishReadinessSummary,
+    composeStatusText,
+    composeStatusTone,
+    isEditorSaving,
+    eligibleLocalDraftCandidates,
+    isLocalDraftRestoreSuggestionVisible,
+    selectedLocalDraftCandidateKey,
+    unsavedExitDialog,
+    handleGuardedExitDedicatedEditor,
     publishActionTitle,
-    publishActionButtonText: basePublishActionButtonText,
+    publishActionButtonText,
     publishActionButtonDisabled,
     publishActionTriggerDisabled,
-  } = publishActionViewModel
-  const isScheduledSubmitReady = Boolean(postScheduledAt.trim()) && postVisibility !== "PRIVATE"
-  const isSubmittingWriteAction =
-    loadingKey === "writePost" || loadingKey === "modifyPost" || loadingKey === "publishTempPost"
-  const publishActionButtonText =
-    isScheduledSubmitReady && !isSubmittingWriteAction
-      ? adminT(editorMode === "edit" && !isTempDraftMode ? "editorActionUpdateSchedule" : "editorActionSchedule", language)
-      : basePublishActionButtonText
-  const shouldShowPublishModalNotice =
-    publishModalNotice.tone !== "idle" && publishModalNotice.text.trim().length > 0
-  const shouldShowPublishNotice =
-    publishNotice.tone !== "idle" && publishNotice.text.trim().length > 0
+    shouldShowPublishModalNotice,
+    shouldShowPublishNotice,
+  } = useEditorStudioRootViewState({ props, language, isMarkdownUploading })
   const isThumbnailUploadDisabled = disabled("uploadThumbnail")
   const handleThumbnailZoomModalChange = useCallback(
     (nextZoom: number) => {

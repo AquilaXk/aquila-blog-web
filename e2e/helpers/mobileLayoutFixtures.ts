@@ -242,7 +242,7 @@ export const mockDetailEndpoint = async (page: Page, overrides: MockDetailOverri
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: overrideTitle ?? "모바일 테이블/코드블록 회귀 테스트",
         content: overrideContent ?? DETAIL_CONTENT,
         summary: "",

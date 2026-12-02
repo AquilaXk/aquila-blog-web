@@ -193,17 +193,44 @@ export const normalizeCanonicalSummary = ({
   return { summary, summarySource: summarySource as PostSummarySource }
 }
 
+const CHARS_PER_READING_MINUTE = 500
+
+const computeFallbackContentMetrics = (text: string): { wordCount: number; readingMinutes: number } => {
+  let wordCount = 0
+  let nonSpaceChars = 0
+  let inWord = false
+  for (let i = 0; i < text.length; i += 1) {
+    const unit = text.charCodeAt(i)
+    const isSpace =
+      unit <= 0x20
+        ? unit === 0x20 || (unit >= 0x09 && unit <= 0x0d)
+        : unit >= 0x80 && /^\s$/.test(text[i])
+    if (isSpace) {
+      inWord = false
+    } else {
+      nonSpaceChars += 1
+      if (!inWord) {
+        inWord = true
+        wordCount += 1
+      }
+      if (unit >= 0xd800 && unit <= 0xdbff && (text.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
+        i += 1
+      }
+    }
+  }
+  return {
+    wordCount,
+    readingMinutes: nonSpaceChars > 0 ? Math.max(1, Math.ceil(nonSpaceChars / CHARS_PER_READING_MINUTE)) : 0,
+  }
+}
+
 export const mapPostDto = (post: ApiPostDto): TPost => {
   const normalizedTags = normalizeStringArray(post.tags)
   const normalizedCategories = normalizeCategoryArray(post.category)
   const canonicalSummary = normalizeCanonicalSummary(post)
   const normalizedThumbnail = pickPreferredImageUrl(post.thumbnail)
   const hasThumbnail = normalizedThumbnail.length > 0
-  const authorProfileImage = pickPreferredImageUrl(
-    post.authorProfileImageDirectUrl,
-    post.authorProfileImgUrl,
-    post.authorProfileImageUrl
-  )
+  const authorProfileImage = pickPreferredImageUrl(post.authorProfileImgUrl)
   const postId = post.id ?? 0
   const postTitle = post.title ?? ""
   const postCreatedAt = post.createdAt ?? ""
@@ -244,6 +271,9 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
     ...(typeof post.publishedAt === "string" && post.publishedAt.trim() ? { publishedAt: post.publishedAt.trim() } : {}),
     ...(typeof post.seriesName === "string" && post.seriesName ? { seriesName: post.seriesName } : {}),
     ...(typeof post.seriesOrder === "number" ? { seriesOrder: post.seriesOrder } : {}),
+    ...(typeof post.wordCount === "number" && Number.isFinite(post.wordCount) && post.wordCount >= 0
+      ? { wordCount: Math.trunc(post.wordCount) }
+      : {}),
     ...(typeof post.readingMinutes === "number" && Number.isFinite(post.readingMinutes) && post.readingMinutes > 0
       ? { readingMinutes: Math.max(1, Math.trunc(post.readingMinutes)) }
       : {}),
@@ -296,6 +326,28 @@ export const mapPostDetail = async (
   )
   const hasExplicitThumbnail = Boolean(explicitThumbnail) && !isDuplicatedBodyImage
   const resolvedThumbnail = pickPreferredImageUrl(explicitThumbnail, firstBodyImage)
+  const resolvedAuthorProfileImage = pickPreferredImageUrl(
+    post.authorProfileImageUrl,
+    post.authorProfileImgUrl
+  )
+  const hasServerWordCount =
+    typeof post.wordCount === "number" &&
+    Number.isFinite(post.wordCount) &&
+    (post.wordCount > 0 || (post.wordCount === 0 && !hasMarkdownBody))
+  const hasServerReadingMinutes =
+    typeof post.readingMinutes === "number" && Number.isFinite(post.readingMinutes) && post.readingMinutes > 0
+  const fallbackMetrics =
+    (!hasServerWordCount || !hasServerReadingMinutes) && hasMarkdownBody
+      ? computeFallbackContentMetrics(normalizedContent)
+      : null
+  const wordCount = hasServerWordCount
+    ? Math.trunc(post.wordCount!)
+    : fallbackMetrics?.wordCount
+  const readingMinutes = hasServerReadingMinutes
+    ? Math.max(1, Math.trunc(post.readingMinutes!))
+    : fallbackMetrics && fallbackMetrics.readingMinutes > 0
+      ? fallbackMetrics.readingMinutes
+      : undefined
 
   return {
     ...mapPostDto({
@@ -305,8 +357,7 @@ export const mapPostDetail = async (
       authorId: post.authorId,
       authorName: post.authorName,
       authorUsername: post.authorUsername,
-      authorProfileImgUrl:
-        post.authorProfileImageDirectUrl || post.authorProfileImageUrl || post.authorProfileImgUrl || "",
+      authorProfileImgUrl: resolvedAuthorProfileImage,
       title: post.title,
       summary: post.summary,
       summarySource: post.summarySource,
@@ -319,6 +370,8 @@ export const mapPostDetail = async (
       publishedAt: post.publishedAt ?? null,
       seriesName: post.seriesName ?? null,
       seriesOrder: post.seriesOrder ?? null,
+      wordCount: wordCount ?? null,
+      readingMinutes: readingMinutes ?? null,
       canonicalUrl: post.canonicalUrl ?? null,
     }),
     ...(tags.length > 0 ? { tags } : {}),

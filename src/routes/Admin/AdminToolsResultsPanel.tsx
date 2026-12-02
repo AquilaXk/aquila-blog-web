@@ -3,6 +3,7 @@ import styled from "@emotion/styled"
 import { useState } from "react"
 import { focusVisibleRing } from "src/design-system/focusRing"
 import { control } from "src/design-system/tokens"
+import { copyTextToClipboard } from "src/libs/clipboard"
 import {
   adminBorder,
   adminBorderStrong,
@@ -69,13 +70,10 @@ export default function AdminToolsResultsPanel({
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const handleCopyPayload = async (entry: ExecutionEntry) => {
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) return
-    try {
-      await navigator.clipboard.writeText(pretty(entry.payload))
-      setCopiedId(entry.id)
-    } catch {
-      setCopiedId(null)
-    }
+    const ok = await copyTextToClipboard(pretty(entry.payload), {
+      allowExecCommandFallback: false,
+    })
+    setCopiedId(ok ? entry.id : null)
   }
 
   return (

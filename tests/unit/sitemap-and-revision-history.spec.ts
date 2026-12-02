@@ -141,6 +141,61 @@ test.describe("Lightweight Sitemap Projection, Revision History Card & Wikilink 
       expect(fallbackCollected.map((item) => item.id)).toEqual(["401"])
       expect(requestedUrls.some((url) => url.includes("/post/api/v1/posts/sitemap"))).toBe(true)
       expect(requestedUrls.some((url) => url.includes("/post/api/v1/posts/feed"))).toBe(true)
+
+      requestedUrls.length = 0
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input)
+        requestedUrls.push(url)
+        if (!url.includes("/post/api/v1/posts/sitemap")) {
+          return new Response("{}", { status: 500 })
+        }
+        const parsed = new URL(url)
+        const cursor = parsed.searchParams.get("cursor")
+        if (!cursor) {
+          return new Response(
+            JSON.stringify({
+              items: [
+                { id: 501, createdAt: "2026-11-20T00:00:00.000Z" },
+                { id: 502, createdAt: "2026-11-19T00:00:00.000Z" },
+              ],
+              hasNext: true,
+              nextCursor: "cur-502",
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+        }
+        if (cursor === "cur-502") {
+          return new Response(
+            JSON.stringify({
+              items: [
+                { id: 502, createdAt: "2026-11-19T00:00:00.000Z" },
+                { id: 503, createdAt: "2026-11-18T00:00:00.000Z" },
+              ],
+              hasNext: false,
+              nextCursor: null,
+            }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+        }
+        return new Response("{}", { status: 400 })
+      }) as typeof fetch
+
+      const cursorCollected = await collectSitemapPosts()
+      expect(cursorCollected.map((item) => item.id)).toEqual(["501", "502", "503"])
+      expect(requestedUrls).toHaveLength(2)
+      expect(requestedUrls[1]).toContain("cursor=cur-502")
+
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            items: [{ id: 601, createdAt: "2026-11-20T00:00:00.000Z" }],
+            hasNext: true,
+            nextCursor: "repeat-cursor",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )) as typeof fetch
+
+      await expect(collectSitemapPosts()).rejects.toThrow(/cursor/i)
     } finally {
       globalThis.fetch = origFetch
       if (origBackendUrl === undefined) delete process.env.BACKEND_INTERNAL_URL

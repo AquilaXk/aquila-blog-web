@@ -270,7 +270,7 @@ export const mockDetailRailEndpoint = async (page: Page, postId: number) => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "상세 레일 스티키 회귀 점검",
         summary: "",
         summarySource: "NONE",

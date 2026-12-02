@@ -220,7 +220,7 @@ const mockDetailEndpoint = async (page: Page) => {
         authorId: 1,
         authorName: "관리자",
         authorUsername: "aquila",
-        authorProfileImageDirectUrl: "/avatar.png",
+        authorProfileImageUrl: "/avatar.png",
         title: "접근성 상세 점검",
         content: "## 본문 제목\n\n접근성 점검용 문단입니다.",
         summary: "접근성 상세 점검",
@@ -569,6 +569,39 @@ test("EasyOffice 다운로드 표면은 데스크톱·모바일 폭에서 심각
 test("연재 시리즈 아카이브(/series)는 데스크톱·모바일 폭에서 심각도 높은 접근성 위반이 없다", async ({
   page,
 }, testInfo) => {
+  await page.route("**/post/api/v1/posts/series", async (route) => {
+    await fulfillJson(route, {
+      series: [
+        {
+          seriesName: "접근성 연재 시리즈",
+          postCount: 2,
+          latestUpdatedAt: "2026-06-06T00:00:00Z",
+          tags: ["a11y", "JVM"],
+          items: [
+            {
+              id: 1701,
+              title: "접근성 연재 1편",
+              summary: "연재 요약 1",
+              seriesOrder: 1,
+              createdAt: "2026-06-01T00:00:00Z",
+              modifiedAt: "2026-06-05T00:00:00Z",
+            },
+            {
+              id: 1702,
+              title: "접근성 연재 2편",
+              summary: "연재 요약 2",
+              seriesOrder: 2,
+              createdAt: "2026-06-03T00:00:00Z",
+              modifiedAt: "2026-06-06T00:00:00Z",
+            },
+          ],
+        },
+      ],
+      totalSeriesCount: 1,
+      totalPostCount: 2,
+    })
+  })
+
   await page.route("**/post/api/v1/posts/feed**", async (route) => {
     await fulfillJson(route, {
       content: [

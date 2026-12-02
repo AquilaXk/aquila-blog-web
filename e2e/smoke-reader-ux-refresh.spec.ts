@@ -68,6 +68,43 @@ const mockSeriesFeed = async (page: Page) => {
     })
   })
 
+  await page.route("**/post/api/v1/posts/series", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        series: [
+          {
+            seriesName: "JVM 심화 시리즈",
+            postCount: 2,
+            latestUpdatedAt: "2026-06-12T00:00:00Z",
+            tags: ["JVM", "Performance", "GC"],
+            items: [
+              {
+                id: 9501,
+                title: "JVM 메모리 모델과 힙 영역 이해",
+                summary: "JVM 힙 구조와 TLAB 할당 경로를 프로덕션 관점에서 정리합니다.",
+                seriesOrder: 1,
+                createdAt: "2026-06-01T00:00:00Z",
+                modifiedAt: "2026-06-05T00:00:00Z",
+              },
+              {
+                id: 9502,
+                title: "G1GC Pause Time 튜닝 실전",
+                summary: "Humongous 할당과 Mixed GC 주기를 실측 데이터로 분석합니다.",
+                seriesOrder: 2,
+                createdAt: "2026-06-10T00:00:00Z",
+                modifiedAt: "2026-06-12T00:00:00Z",
+              },
+            ],
+          },
+        ],
+        totalSeriesCount: 1,
+        totalPostCount: 2,
+      }),
+    })
+  })
+
   await page.route("**/post/api/v1/posts/tags", async (route) => {
     await route.fulfill({
       status: 200,
@@ -180,28 +217,50 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
 
     // 클라이언트 페치(/series shell) 완료 후에도 URL 해시 대상 시리즈 섹션으로 자동 스크롤된다
     await page.setViewportSize({ width: 1440, height: 700 })
-    const multiSeriesPosts = Array.from({ length: 10 }, (_, idx) =>
-      createExplorePost({
-        id: 9700 + idx,
-        title: `연재 글 ${idx + 1}`,
-        summary: `요약 ${idx + 1}`,
-        tags: ["Backend"],
-        category: ["Backend"],
-        seriesName:
-          idx < 2
-            ? "최신 시리즈 A"
-            : idx < 4
-              ? "시리즈 B"
-              : idx < 6
-                ? "시리즈 C"
-                : idx < 8
-                  ? "시리즈 D"
-                  : "목표 시리즈 & 해시",
-        seriesOrder: (idx % 2) + 1,
-        createdAt: `2026-06-${String(20 - idx).padStart(2, "0")}T00:00:00Z`,
-        modifiedAt: `2026-06-${String(20 - idx).padStart(2, "0")}T00:00:00Z`,
+    const seriesNames = ["최신 시리즈 A", "시리즈 B", "시리즈 C", "시리즈 D", "목표 시리즈 & 해시"]
+    const multiSeriesGroups = seriesNames.map((seriesName, groupIdx) => {
+      const items = [0, 1].map((itemIdx) => {
+        const idx = groupIdx * 2 + itemIdx
+        const dateIso = `2026-06-${String(20 - idx).padStart(2, "0")}T00:00:00Z`
+        return {
+          id: 9700 + idx,
+          title: `연재 글 ${idx + 1}`,
+          summary: `요약 ${idx + 1}`,
+          seriesOrder: itemIdx + 1,
+          createdAt: dateIso,
+          modifiedAt: dateIso,
+        }
       })
+      return {
+        seriesName,
+        postCount: items.length,
+        latestUpdatedAt: items[0].modifiedAt,
+        tags: ["Backend"],
+        items,
+      }
+    })
+    const multiSeriesPosts = multiSeriesGroups.flatMap((group) =>
+      group.items.map((item) =>
+        createExplorePost({
+          ...item,
+          tags: group.tags,
+          category: ["Backend"],
+          seriesName: group.seriesName,
+        })
+      )
     )
+    await page.unroute("**/post/api/v1/posts/series")
+    await page.route("**/post/api/v1/posts/series", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          series: multiSeriesGroups,
+          totalSeriesCount: multiSeriesGroups.length,
+          totalPostCount: multiSeriesPosts.length,
+        }),
+      })
+    })
     await page.unroute("**/post/api/v1/posts/feed**")
     await page.route("**/post/api/v1/posts/feed**", async (route) => {
       await route.fulfill({
@@ -287,7 +346,7 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
           authorId: 1,
           authorName: "Aquila",
           authorUsername: "aquila",
-          authorProfileImageDirectUrl: "/avatar.png",
+          authorProfileImageUrl: "/avatar.png",
           title: "전용 커버와 시리즈가 있는 글",
           content: "## 개요\n\n전용 커버가 있어도 단일 글 화면에서는 본문이 첫 화면에 바로 시작됩니다.",
           thumbnail: "/post/api/v1/images/mock-dedicated-cover.png",

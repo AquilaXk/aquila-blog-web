@@ -58,13 +58,8 @@ import {
   type EditorStudioDedicatedEditorSurfaceProps,
 } from "./EditorStudioDedicatedSurfaceComponents"
 import {
-  EDITOR_SURFACE_FOCUS_MODE,
-  EDITOR_SURFACE_GUIDE_OPEN,
   EDITOR_SURFACE_INSPECTOR_OPEN,
-  EDITOR_SURFACE_MOBILE_PROPS_OPEN,
   EDITOR_SURFACE_OUTLINE_OPEN,
-  EDITOR_SURFACE_ZEN_BITS,
-  applyBitFlag,
   applyCommaSeparatedTagDraft,
   buildEditorOutlineItems,
   computeCursorLineAndColumn,
@@ -72,13 +67,9 @@ import {
   countMarkdownLinkWarnings,
   countMarkdownTotalLinks,
   handleTagInputKeyDown,
-  isComposingKeyboardEvent,
-  isMobileEditorViewport,
   resolveActiveOutlineItemIndex,
   resolveViewportPanelUiMask,
   toCategorySuggestionLabels,
-  toggleFocusModeBits,
-  toggleResponsiveSidebarBits,
 } from "./editorStudioDedicatedSurfaceModel"
 import { PREVIEW_SUMMARY_MAX_LENGTH } from "./editorStudioMetaModel"
 import {
@@ -97,8 +88,11 @@ import {
   readStoredDesktopSidebarMask,
   useAutosizeTextarea,
   useEditorWritingFocus,
-  writeStoredDesktopSidebarMask,
 } from "./editorStudioWritingFocus"
+import {
+  dismissMobilePanelsOnCanvasTap,
+  useEditorStudioDedicatedSurfaceState,
+} from "./useEditorStudioDedicatedSurfaceState"
 
 export {
   analyzeMarkdownLinks,
@@ -112,15 +106,6 @@ export {
 } from "./editorStudioDedicatedSurfaceModel"
 export { EditorStudioDedicatedEditorLoadingState }
 
-const dismissMobilePanelsOnCanvasTap = (
-  isZenMode: boolean,
-  setPanelUiMask: (updater: (m: number) => number) => void
-) => {
-  if (isMobileEditorViewport() && !isZenMode) {
-    setPanelUiMask((m) => m & ~EDITOR_SURFACE_ZEN_BITS)
-  }
-}
-
 const subscribeMediaQueryChange = (media: MediaQueryList, listener: () => void) => {
   if (typeof media.addEventListener !== "function") {
     return () => undefined
@@ -129,11 +114,60 @@ const subscribeMediaQueryChange = (media: MediaQueryList, listener: () => void) 
   return () => media.removeEventListener("change", listener)
 }
 
-const useResponsiveEditorPanelEffects = (
-  defaultPanelUiMask: number | undefined,
-  setPanelUiMask: (updater: (m: number) => number) => void,
-  handleToggleZenMode: () => void
-) => {
+export const EditorStudioDedicatedEditorSurface = ({
+  defaultPanelUiMask,
+  thumbnailImageFileInputRef, onThumbnailImageFileChange, onExit, saveStateText, saveStateTone,
+  primaryActionDisabled, primaryActionLabel, onPrimaryAction, postTags, tagDraft, onTagDraftChange,
+  onAddTags, onAddTag, onRemoveTag, titleInputRef, onOutlineBodyHeadingActivate, activeCursorOffset,
+  activeSelectionRange, postTitle, onPostTitleChange, onPostTitleKeyDown, postContent, postSummary,
+  onPostSummaryChange, postCategory, onPostCategoryChange, onCommitPostCategory, categorySuggestions,
+  tagSuggestions = [], postVisibility, onPostVisibilityChange, editorCanvas, showPublishNotice,
+  publishNoticeTone, publishNoticeText, onReloadLatestServerPost = null, isLocalDraftRestoreSuggestionVisible,
+  isLocalDraftRestoreSuggestionActionsDisabled, onRestoreLocalDraft, localDraftCandidates,
+  selectedLocalDraftCandidateKey, onSelectLocalDraftCandidate, onDiscardLocalDraftCandidate,
+  onDismissLocalDraftRestoreSuggestion, onClearLocalDraft, publishModal, onUploadPostImage, onUploadPostAttachment, onInsertMarkdownSnippet,
+  postThumbnailUrl, safePreviewThumbnail, isThumbnailUploading, isThumbnailUploadDisabled, onOpenThumbnailFileInput, onResetThumbnailToAutoMode,
+  managedPostId = null, postId = "", postVersion = null, isTempDraftMode = false, onRevisionRestored,
+  postScheduledAt = "", onPostScheduledAtChange, postSeriesName = "", onPostSeriesNameChange,
+  postSeriesOrder = null, onPostSeriesOrderChange, postCanonicalUrl = "", onPostCanonicalUrlChange,
+  seriesCatalog = [], adminTempDrafts = [], isTempDraftsLoading = false, isTempDraftDrawerOpen = false,
+  onOpenTempDraftDrawer, onCloseTempDraftDrawer, onCreateNewTempDraft, onSelectTempDraft, onDeleteTempDraft,
+}: EditorStudioDedicatedEditorSurfaceProps) => {
+  const { language } = useLanguage()
+  const isEn = language === "en"
+  const [lastActivatedOutlineOffset, setLastActivatedOutlineOffset] = useState<number | null>(null)
+  const titleNodeRef = useRef<HTMLTextAreaElement | null>(null)
+  const excerptNodeRef = useRef<HTMLTextAreaElement | null>(null)
+  const writingAreaRef = useRef<HTMLElement | null>(null)
+  const isPublishModalVisible = Boolean(publishModal)
+  const {
+    setPanelUiMask,
+    isGuideOpen,
+    isOutlineOpen,
+    isInspectorOpen,
+    isMobilePropertiesOpen,
+    isZenMode,
+    setIsGuideOpen,
+    setIsOutlineOpen,
+    setIsInspectorOpen,
+    setIsMobilePropertiesOpen,
+    handleToggleZenMode,
+    toggleResponsiveSidebar,
+    handleInlineExcerptKeyDown,
+  } = useEditorStudioDedicatedSurfaceState({
+    defaultPanelUiMask,
+    isPublishModalVisible,
+    titleNodeRef,
+    onOutlineBodyHeadingActivate,
+  })
+  const writingFocus = useEditorWritingFocus({
+    blocked: isOutlineOpen || isInspectorOpen || isGuideOpen || isPublishModalVisible,
+    writingAreaRef,
+  })
+
+  useAutosizeTextarea(titleNodeRef, postTitle)
+  useAutosizeTextarea(excerptNodeRef, postSummary)
+
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return
     const mobileMedia = window.matchMedia("(max-width: 820px)")
@@ -176,89 +210,6 @@ const useResponsiveEditorPanelEffects = (
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [handleToggleZenMode])
-}
-
-export const EditorStudioDedicatedEditorSurface = ({
-  defaultPanelUiMask,
-  thumbnailImageFileInputRef, onThumbnailImageFileChange, onExit, saveStateText, saveStateTone,
-  primaryActionDisabled, primaryActionLabel, onPrimaryAction, postTags, tagDraft, onTagDraftChange,
-  onAddTags, onAddTag, onRemoveTag, titleInputRef, onOutlineBodyHeadingActivate, activeCursorOffset,
-  activeSelectionRange, postTitle, onPostTitleChange, onPostTitleKeyDown, postContent, postSummary,
-  onPostSummaryChange, postCategory, onPostCategoryChange, onCommitPostCategory, categorySuggestions,
-  tagSuggestions = [], postVisibility, onPostVisibilityChange, editorCanvas, showPublishNotice,
-  publishNoticeTone, publishNoticeText, onReloadLatestServerPost = null, isLocalDraftRestoreSuggestionVisible,
-  isLocalDraftRestoreSuggestionActionsDisabled, onRestoreLocalDraft, localDraftCandidates,
-  selectedLocalDraftCandidateKey, onSelectLocalDraftCandidate, onDiscardLocalDraftCandidate,
-  onDismissLocalDraftRestoreSuggestion, onClearLocalDraft, publishModal, onUploadPostImage, onUploadPostAttachment, onInsertMarkdownSnippet,
-  postThumbnailUrl, safePreviewThumbnail, isThumbnailUploading, isThumbnailUploadDisabled, onOpenThumbnailFileInput, onResetThumbnailToAutoMode,
-  managedPostId = null, postId = "", postVersion = null, isTempDraftMode = false, onRevisionRestored,
-  postScheduledAt = "", onPostScheduledAtChange, postSeriesName = "", onPostSeriesNameChange,
-  postSeriesOrder = null, onPostSeriesOrderChange, postCanonicalUrl = "", onPostCanonicalUrlChange,
-  seriesCatalog = [], adminTempDrafts = [], isTempDraftsLoading = false, isTempDraftDrawerOpen = false,
-  onOpenTempDraftDrawer, onCloseTempDraftDrawer, onCreateNewTempDraft, onSelectTempDraft, onDeleteTempDraft,
-}: EditorStudioDedicatedEditorSurfaceProps) => {
-  const { language } = useLanguage()
-  const isEn = language === "en"
-  const [panelUiMask, setPanelUiMask] = useState(defaultPanelUiMask ?? 0)
-  const isGuideOpen = (panelUiMask & EDITOR_SURFACE_GUIDE_OPEN) !== 0
-  const isOutlineOpen = (panelUiMask & EDITOR_SURFACE_OUTLINE_OPEN) !== 0
-  const isInspectorOpen = (panelUiMask & EDITOR_SURFACE_INSPECTOR_OPEN) !== 0
-  const isMobilePropertiesOpen = (panelUiMask & EDITOR_SURFACE_MOBILE_PROPS_OPEN) !== 0
-  const setIsGuideOpen = useCallback((v: boolean) => setPanelUiMask((m) => applyBitFlag(m, EDITOR_SURFACE_GUIDE_OPEN, v)), [])
-  const setIsOutlineOpen = useCallback((fn: boolean | ((p: boolean) => boolean)) => {
-    setPanelUiMask((m) => {
-      const next = applyBitFlag(m, EDITOR_SURFACE_OUTLINE_OPEN, fn)
-      if (!isMobileEditorViewport()) writeStoredDesktopSidebarMask(next)
-      return next
-    })
-  }, [])
-  const setIsInspectorOpen = useCallback((fn: boolean | ((p: boolean) => boolean)) => {
-    setPanelUiMask((m) => {
-      const next = applyBitFlag(m, EDITOR_SURFACE_INSPECTOR_OPEN, fn)
-      if (!isMobileEditorViewport()) writeStoredDesktopSidebarMask(next)
-      return next
-    })
-  }, [])
-  const setIsMobilePropertiesOpen = useCallback((fn: (p: boolean) => boolean) => setPanelUiMask((m) => applyBitFlag(m, EDITOR_SURFACE_MOBILE_PROPS_OPEN, fn)), [])
-  const [lastActivatedOutlineOffset, setLastActivatedOutlineOffset] = useState<number | null>(null)
-  const titleNodeRef = useRef<HTMLTextAreaElement | null>(null)
-  const excerptNodeRef = useRef<HTMLTextAreaElement | null>(null)
-  const writingAreaRef = useRef<HTMLElement | null>(null)
-  const isZenMode = (panelUiMask & EDITOR_SURFACE_FOCUS_MODE) !== 0
-  const isPublishModalVisible = Boolean(publishModal)
-  const writingFocus = useEditorWritingFocus({
-    blocked: isOutlineOpen || isInspectorOpen || isGuideOpen || isPublishModalVisible,
-    writingAreaRef,
-  })
-
-  useAutosizeTextarea(titleNodeRef, postTitle)
-  useAutosizeTextarea(excerptNodeRef, postSummary)
-
-  const handleToggleZenMode = useCallback(() => {
-    setPanelUiMask((m) => {
-      const next = toggleFocusModeBits(m)
-      if (!isMobileEditorViewport()) writeStoredDesktopSidebarMask(next)
-      return next
-    })
-  }, [])
-  const toggleResponsiveSidebar = useCallback((targetBit: number) => {
-    setPanelUiMask((m) => {
-      const next = toggleResponsiveSidebarBits(m, targetBit)
-      if (!isMobileEditorViewport()) writeStoredDesktopSidebarMask(next)
-      return next
-    })
-  }, [])
-
-  useResponsiveEditorPanelEffects(defaultPanelUiMask, setPanelUiMask, handleToggleZenMode)
-
-  useEffect(() => {
-    if (!isPublishModalVisible) return
-    setPanelUiMask((m) =>
-      isMobileEditorViewport()
-        ? m & ~(EDITOR_SURFACE_ZEN_BITS | EDITOR_SURFACE_GUIDE_OPEN)
-        : m & ~EDITOR_SURFACE_GUIDE_OPEN
-    )
-  }, [isPublishModalVisible])
 
   const deferredPostContent = useDeferredValue(postContent)
   const outlineInsights = useMemo(() => createMarkdownDocumentInsights(deferredPostContent), [deferredPostContent])
@@ -291,38 +242,6 @@ export const EditorStudioDedicatedEditorSurface = ({
     titleNodeRef.current = node
     titleInputRef(node)
   }, [titleInputRef])
-  const handleInlineExcerptKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
-    (event) => {
-      if (isComposingKeyboardEvent(event)) return
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault()
-        onOutlineBodyHeadingActivate({ from: 0, to: 0 })
-        return
-      }
-      const target = event.currentTarget
-      if (
-        event.key === "ArrowDown" &&
-        target.selectionStart === target.selectionEnd &&
-        target.selectionEnd === target.value.length
-      ) {
-        event.preventDefault()
-        onOutlineBodyHeadingActivate({ from: 0, to: 0 })
-      } else if (
-        event.key === "ArrowUp" &&
-        target.selectionStart === target.selectionEnd &&
-        target.selectionStart === 0
-      ) {
-        event.preventDefault()
-        const titleNode = titleNodeRef.current
-        if (titleNode) {
-          titleNode.focus()
-          const end = titleNode.value.length
-          titleNode.setSelectionRange(end, end)
-        }
-      }
-    },
-    [onOutlineBodyHeadingActivate]
-  )
   const availableTagSuggestions = useMemo(() => {
     const selected = new Set(postTags)
     return tagSuggestions.filter((tag) => !selected.has(tag))

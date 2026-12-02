@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { apiFetch } from "src/apis/backend/client"
 import { queryKey } from "src/constants/queryKey"
+import { copyTextWithClipboardApi } from "src/libs/clipboardApi"
 import { useLanguage } from "src/libs/language"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import type { PostDetail as PostDetailType, RsData } from "src/types"
@@ -232,9 +233,13 @@ export const usePostDetailEngagementActions = ({
         return
       }
 
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl)
+      const copyStatus = await copyTextWithClipboardApi(shareUrl)
+      if (copyStatus === "copied") {
         flashShareFeedback("copied")
+        return
+      }
+      if (copyStatus === "failed") {
+        flashShareFeedback("failed")
         return
       }
 
