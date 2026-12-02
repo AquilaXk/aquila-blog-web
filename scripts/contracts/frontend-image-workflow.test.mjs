@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
@@ -322,11 +322,31 @@ test("frontend image producer pins its immutable build, scan, and dispatch contr
   assert.match(handoffConfig.run, /\[\[ -n "\$\{REPO_SYNC_APP_PRIVATE_KEY\}" \]\]/)
   assert.doesNotMatch(handoffConfig.run, /(?:echo|printf).*\$\{REPO_(?:SPLIT_SYNC_ENABLED|SYNC_APP_CLIENT_ID|SYNC_APP_PRIVATE_KEY)\}/)
 
+  const setupNode = step(job, "Set up Node.js 20")
+  assert.equal(setupNode.uses, "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020")
+  assert.match(source, /uses: actions\/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7\.0\.0/)
+  assert.deepEqual(setupNode.with, { "node-version": "20" })
+  assert.equal(setupNode.if, undefined)
+  assert.equal(setupNode["continue-on-error"], undefined)
+  assert.ok(job.steps.indexOf(checkout) < job.steps.indexOf(setupNode))
+  assert.equal(job.steps.indexOf(setupNode), job.steps.indexOf(handoffConfig) + 1)
+
+  const validateExceptions = step(job, "Validate Web vulnerability exceptions")
+  assert.equal(validateExceptions.run.trim(), "node scripts/security/check-web-vulnerability-exceptions.mjs")
+  assert.equal(validateExceptions.if, undefined)
+  assert.equal(validateExceptions["continue-on-error"], undefined)
+  assert.equal(job.steps.indexOf(validateExceptions), job.steps.indexOf(setupNode) + 1)
+
+  const login = step(job, "Log in to GitHub Container Registry")
+  assert.match(login.uses, /^docker\/login-action@[a-f0-9]{40}$/)
+  assert.ok(job.steps.indexOf(validateExceptions) < job.steps.indexOf(login))
+
   const buildx = step(job, "Set up Docker Buildx")
   assert.equal(buildx.uses, "docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e")
-  assert.ok(job.steps.indexOf(handoffConfig) < job.steps.indexOf(buildx))
+  assert.ok(job.steps.indexOf(login) < job.steps.indexOf(buildx))
 
   const build = step(job, "Build and push immutable Web image")
+  assert.ok(job.steps.indexOf(validateExceptions) < job.steps.indexOf(build))
   assert.ok(job.steps.indexOf(buildx) < job.steps.indexOf(build))
   assert.match(build.uses, /^docker\/build-push-action@[a-f0-9]{40}$/)
   assert.equal(build.with.context, ".")
@@ -343,12 +363,21 @@ test("frontend image producer pins its immutable build, scan, and dispatch contr
   assert.match(digest.run, /image_digest=%s/)
   assert.ok(job.steps.indexOf(build) < job.steps.indexOf(digest))
 
+  const trivyInstall = step(job, "Install Trivy")
+  assert.equal(trivyInstall.env.TRIVY_VERSION, "0.77.0")
+  assert.equal(trivyInstall.env.TRIVY_SHA256, "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6")
+  assert.match(trivyInstall.run, /curl -fsSL --retry 8 --retry-all-errors --retry-max-time 180 -o \/tmp\/trivy\.tgz/)
+  assert.match(trivyInstall.run, /"\$\{TRIVY_SHA256\}" \/tmp\/trivy\.tgz \| sha256sum --check -/)
+  assert.ok(trivyInstall.run.indexOf("sha256sum --check") < trivyInstall.run.indexOf("tar -xzf"))
+  assert.ok(job.steps.indexOf(digest) < job.steps.indexOf(trivyInstall))
+
   const scan = step(job, "Pull and scan pushed immutable Web image")
   assert.match(scan.run, /docker pull "\$\{IMAGE_REF\}"/)
-  assert.match(scan.run, /trivy image[\s\S]*--format cosign-vuln[\s\S]*--severity HIGH,CRITICAL[\s\S]*--exit-code 1[\s\S]*"\$\{IMAGE_REF\}"/)
+  assert.match(scan.run, /trivy image[\s\S]*--ignorefile \.trivyignore\.yaml[\s\S]*--format cosign-vuln[\s\S]*--severity HIGH,CRITICAL[\s\S]*--exit-code 1[\s\S]*"\$\{IMAGE_REF\}"/)
   assert.match(scan.run, /--output \/tmp\/web-image-vulnerability\.json/)
-  assert.match(scan.run, /trivy image[\s\S]*--format spdx-json[\s\S]*--output \/tmp\/web-image\.spdx\.json[\s\S]*"\$\{IMAGE_REF\}"/)
-  assert.ok(job.steps.indexOf(digest) < job.steps.indexOf(scan))
+  assert.match(scan.run, /trivy image[\s\S]*--ignorefile \.trivyignore\.yaml[\s\S]*--format spdx-json[\s\S]*--output \/tmp\/web-image\.spdx\.json[\s\S]*"\$\{IMAGE_REF\}"/)
+  assert.ok(job.steps.indexOf(validateExceptions) < job.steps.indexOf(scan))
+  assert.ok(job.steps.indexOf(trivyInstall) < job.steps.indexOf(scan))
 
   const provenance = step(job, "Attest Web image provenance")
   const sbom = step(job, "Attest Web image SBOM")
@@ -583,6 +612,78 @@ test("CI and Security gate polls active runs to success and fails closed on term
   assert.equal(timedOut.sleepLog.every((d) => d === "15"), true)
 })
 
+test("pre-build vulnerability exception gate passes shipped configs and fails closed on missing, expired, or malformed configs", (t) => {
+  const validateExceptions = step(workflow().document.jobs.publish, "Validate Web vulnerability exceptions")
+  const MISSING = Symbol("missing")
+  const runWithConfigs = ({ trivyIgnoreContent = null, osvConfigContent = null } = {}) => {
+    const directory = mkdtempSync(path.join(tmpdir(), "aquila-web-exception-gate-"))
+    t.after(() => rmSync(directory, { recursive: true, force: true }))
+    mkdirSync(path.join(directory, "scripts/security"), { recursive: true })
+    copyFileSync(
+      path.join(root, "scripts/security/check-web-vulnerability-exceptions.mjs"),
+      path.join(directory, "scripts/security/check-web-vulnerability-exceptions.mjs"),
+    )
+    if (osvConfigContent === null) {
+      copyFileSync(path.join(root, "osv-scanner.toml"), path.join(directory, "osv-scanner.toml"))
+    } else if (osvConfigContent !== MISSING) {
+      writeFileSync(path.join(directory, "osv-scanner.toml"), osvConfigContent)
+    }
+    if (trivyIgnoreContent === null) {
+      copyFileSync(path.join(root, ".trivyignore.yaml"), path.join(directory, ".trivyignore.yaml"))
+    } else if (trivyIgnoreContent !== MISSING) {
+      writeFileSync(path.join(directory, ".trivyignore.yaml"), trivyIgnoreContent)
+    }
+    return spawnSync("bash", ["-c", validateExceptions.run], {
+      cwd: directory,
+      encoding: "utf8",
+    })
+  }
+
+  const shipped = runWithConfigs()
+  assert.equal(shipped.status, 0, shipped.stderr)
+  assert.match(shipped.stdout, /\[web-vulnerability-exceptions\] ok: trivy=0, osv=0/)
+
+  const missingTrivy = runWithConfigs({ trivyIgnoreContent: MISSING })
+  assert.notEqual(missingTrivy.status, 0)
+  assert.match(missingTrivy.stderr, /ENOENT/)
+
+  const expired = runWithConfigs({
+    trivyIgnoreContent: [
+      "vulnerabilities:",
+      "  - id: CVE-2026-12345",
+      "    expired_at: 2020-01-01",
+      '    statement: "Expired allowance must fail before build and push"',
+      "",
+    ].join("\n"),
+  })
+  assert.notEqual(expired.status, 0)
+  assert.match(expired.stderr, /expired_at: expired \(2020-01-01\)/)
+
+  for (const malformed of [
+    "vulnerabilities:\n  - id: CVE-2026-12345\n    statement: \"Missing expiry\"\n",
+    "vulnerabilities:\n  - id: CVE-2026-12345\n    expired_at: \"2099-01-01\"\n    statement: \"Quoted date-only\"\n",
+    "vulnerabilities: []\nmisconfigurations:\n  - id: DS-0002\n    statement: \"Trailing bypass\"\n",
+    "vulnerabilities:\n  - id: CVE-2026-12345\n    paths: yarn.lock\n    expired_at: 2099-01-01\n    statement: \"Scalar paths\"\n",
+    "vulnerabilities:\n  - id: CVE-2026-12345\n   expired_at: 2099-01-01\n   statement: \"Invalid indent\"\n",
+    "vulnerabilities:\n  - id: CVE-2026-12345\n    __proto__: bypass\n    expired_at: 2099-01-01\n    statement: \"Prototype key\"\n",
+  ]) {
+    const result = runWithConfigs({ trivyIgnoreContent: malformed })
+    assert.notEqual(result.status, 0, malformed)
+  }
+
+  const expiredOsv = runWithConfigs({
+    osvConfigContent: [
+      "[[IgnoredVulns]]",
+      'id = "GHSA-fc5q-39xc-vjpf"',
+      "ignoreUntil = 2020-01-01",
+      'reason = "Expired OSV exception must also fail fast before build and push"',
+      "",
+    ].join("\n"),
+  })
+  assert.notEqual(expiredOsv.status, 0)
+  assert.match(expiredOsv.stderr, /ignoreUntil: expired \(2020-01-01\)/)
+})
+
 test("Web CI executes the frontend image workflow contract test", () => {
   const ci = readFileSync(ciPath, "utf8")
   assert.match(ci, /node --test scripts\/contracts\/frontend-image-workflow\.test\.mjs/)
@@ -593,6 +694,7 @@ test("runtime image removes vulnerable Node tooling and upgrades the fixed OpenS
   const source = readFileSync(dockerfilePath, "utf8")
   const runtimeStage = source.slice(source.lastIndexOf("FROM node:20-alpine"))
 
+  assert.equal(existsSync(path.join(root, "Dockerfile")), false, "unused root Dockerfile must stay removed")
   assert.match(runtimeStage, /^[ \t]*&& apk upgrade --no-cache libcrypto3 libssl3(?: musl musl-utils zlib)? \\$/m)
   assert.match(runtimeStage, /^[ \t]*&& rm -rf \/usr\/local\/lib\/node_modules\/npm \/usr\/local\/bin\/npm \/usr\/local\/bin\/npx \\$/m)
 })

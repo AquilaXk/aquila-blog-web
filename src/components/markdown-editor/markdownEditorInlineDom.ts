@@ -17,7 +17,10 @@ import {
 } from "../../libs/markdown/safeMarkdownUrl"
 
 type KatexRuntime = {
-  renderToString: (math: string, options: { displayMode: boolean; throwOnError: boolean }) => string
+  renderToString: (
+    math: string,
+    options: { displayMode: boolean; throwOnError: boolean; trust: boolean }
+  ) => string
 }
 
 type InlineDomToken =
@@ -59,6 +62,12 @@ const getKatex = (): KatexRuntime | null => {
   return null
 }
 
+export const createKatexRenderOptions = (displayMode: boolean) => ({
+  displayMode,
+  throwOnError: false,
+  trust: false,
+})
+
 const applyKatexRender = (
   runtime: KatexRuntime,
   element: HTMLElement,
@@ -66,7 +75,7 @@ const applyKatexRender = (
   displayMode: boolean
 ): boolean => {
   try {
-    element.innerHTML = runtime.renderToString(math, { displayMode, throwOnError: false })
+    element.innerHTML = runtime.renderToString(math, createKatexRenderOptions(displayMode))
     return true
   } catch {
     return false

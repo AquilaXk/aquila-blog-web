@@ -90,14 +90,23 @@ test("Web CI fetches history before build-time diff guards run", () => {
 
 test("Web Security verifies scanner release assets before execution", () => {
   const workflow = loadYaml(fs.readFileSync(path.join(frontRoot, ".github/workflows/security.yml"), "utf8"))
+  const imageWorkflow = loadYaml(fs.readFileSync(path.join(frontRoot, ".github/workflows/frontend-image.yml"), "utf8"))
   const steps = workflow.jobs["lockfile-audit"].steps
+  const exceptionStep = steps.find((step) => step.name === "Validate Web vulnerability exceptions")
   const osvInstall = steps.find((step) => step.name === "Install OSV Scanner")
   const trivyInstall = steps.find((step) => step.name === "Install Trivy")
+  const imageTrivyInstall = imageWorkflow.jobs.publish.steps.find((step) => step.name === "Install Trivy")
 
+  assert.ok(exceptionStep)
+  assert.match(exceptionStep.run, /node scripts\/security\/check-web-vulnerability-exceptions\.mjs/)
+  assert.match(exceptionStep.run, /node --test scripts\/security\/check-web-vulnerability-exceptions\.test\.mjs/)
   assert.equal(osvInstall.env.OSV_SCANNER_SHA256, "15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0")
   assert.match(osvInstall.run, /"\$\{OSV_SCANNER_SHA256\}" \/tmp\/osv-scanner \| sha256sum --check -/)
   assert.ok(osvInstall.run.indexOf("sha256sum --check") < osvInstall.run.indexOf("chmod +x"))
-  assert.equal(trivyInstall.env.TRIVY_SHA256, "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea")
+  assert.equal(trivyInstall.env.TRIVY_VERSION, "0.77.0")
+  assert.equal(trivyInstall.env.TRIVY_VERSION, imageTrivyInstall.env.TRIVY_VERSION)
+  assert.equal(trivyInstall.env.TRIVY_SHA256, "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6")
+  assert.equal(trivyInstall.env.TRIVY_SHA256, imageTrivyInstall.env.TRIVY_SHA256)
   assert.match(trivyInstall.run, /"\$\{TRIVY_SHA256\}" \/tmp\/trivy\.tgz \| sha256sum --check -/)
   assert.ok(trivyInstall.run.indexOf("sha256sum --check") < trivyInstall.run.indexOf("tar -xzf"))
 })
@@ -126,6 +135,8 @@ test("Web CI runs repository extraction contract tests", () => {
 
   assert.match(workflow, /node --test scripts\/live\/live-spec-contract\.test\.mjs/)
   assert.match(workflow, /node --test scripts\/repo-boundary\/web-build-inputs\.test\.mjs/)
+  assert.match(workflow, /node scripts\/security\/check-web-vulnerability-exceptions\.mjs/)
+  assert.match(workflow, /node --test scripts\/security\/check-web-vulnerability-exceptions\.test\.mjs/)
 })
 
 test("Web pre-commit boundary scanning reads the staged index", (t) => {

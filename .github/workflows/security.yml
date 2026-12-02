@@ -67,6 +67,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+      - name: Validate Web vulnerability exceptions
+        run: |
+          node scripts/security/check-web-vulnerability-exceptions.mjs
+          node --test scripts/security/check-web-vulnerability-exceptions.test.mjs
       - name: Install OSV Scanner
         env:
           OSV_SCANNER_VERSION: "v2.4.0"
@@ -82,8 +89,8 @@ jobs:
       - name: Install Trivy
         if: ${{ !cancelled() }}
         env:
-          TRIVY_VERSION: "0.72.0"
-          TRIVY_SHA256: "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea"
+          TRIVY_VERSION: "0.77.0"
+          TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
         run: |
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o /tmp/trivy.tgz \
             "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"

@@ -512,4 +512,36 @@ test.describe("Wave-6 Unit 2 live MarkdownEditor surface", () => {
     expect(imageReplacedRanges[0]!.from).toBe(imageDoc.indexOf("![Architecture]"))
     expect(imageReplacedRanges[0]!.to).toBe(imageDoc.length)
   })
+
+  test("inline editor KaTeX rendering explicitly enforces trust: false", async () => {
+    const { createKatexRenderOptions } = await import(
+      "../../src/components/markdown-editor/markdownEditorInlineDom"
+    )
+    const katexModule = await import("katex")
+    const katex = katexModule.default || katexModule
+
+    expect(createKatexRenderOptions(false)).toEqual({
+      displayMode: false,
+      throwOnError: false,
+      trust: false,
+    })
+    expect(createKatexRenderOptions(true)).toEqual({
+      displayMode: true,
+      throwOnError: false,
+      trust: false,
+    })
+
+    const rendered = katex.renderToString(
+      "\\href{https://example.com}{click}",
+      createKatexRenderOptions(false)
+    )
+    expect(rendered).not.toContain("<a ")
+    expect(rendered).not.toContain("href=")
+
+    const trustedControl = katex.renderToString("\\href{https://example.com}{click}", {
+      ...createKatexRenderOptions(false),
+      trust: true,
+    })
+    expect(trustedControl).toContain('href="https://example.com"')
+  })
 })

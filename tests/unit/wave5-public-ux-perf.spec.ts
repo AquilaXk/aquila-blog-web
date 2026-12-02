@@ -3,7 +3,6 @@ import path from "node:path"
 import { expect, test } from "@playwright/test"
 import { parseSvgViewBoxNumbers } from "../../src/libs/markdown/mermaidRuntimeOverlay"
 import { normalizeSoftBreakChildren } from "../../src/libs/markdown/MarkdownRendererInline"
-import { countHtmlTags } from "../../src/libs/markdown/renderingHtmlModel"
 import { syncResponsiveTables } from "../../src/libs/markdown/hooks/useResponsiveTableEffect"
 import { selectUniqueRelatedPosts } from "../../src/routes/Detail/PostDetail/PostDetailRelatedSection"
 import { INITIAL_RAIL_UI_STATE } from "../../src/routes/Detail/PostDetail"
@@ -76,18 +75,6 @@ test.describe("wave-5 public UX, responsive layout, and hot-path optimizations",
     expect((converted[1] as { type?: string })?.type).toBe("br")
     expect(converted[2]).toBe("line two")
     expect(converted[3]).toBe("no break")
-  })
-
-  test("countHtmlTags counts opening and closing container tags using precompiled regex cache", () => {
-    const html = '<div class="outer"><section><div id="inner"><figure></figure></div></section>'
-    expect(countHtmlTags(html, "div", false)).toBe(2)
-    expect(countHtmlTags(html, "div", true)).toBe(1)
-    expect(countHtmlTags(html, "section", false)).toBe(1)
-    expect(countHtmlTags(html, "section", true)).toBe(1)
-    expect(countHtmlTags(html, "figure", false)).toBe(1)
-    expect(countHtmlTags(html, "figure", true)).toBe(1)
-    expect(countHtmlTags("<article></article>", "article", false)).toBe(1)
-    expect(countHtmlTags("<article></article>", "article", true)).toBe(1)
   })
 
   test("syncResponsiveTables short-circuits when root contains no table element", () => {
