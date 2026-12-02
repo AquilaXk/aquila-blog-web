@@ -1456,6 +1456,8 @@ export interface components {
             summarySource?: "MANUAL" | "LEADING_BLOCK" | "EXTRACTED" | "MIGRATED" | "NONE";
             /** Format: date-time */
             scheduledAt?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
             seriesName?: string | null;
             /** Format: int32 */
             seriesOrder?: number | null;
@@ -1788,6 +1790,8 @@ export interface components {
             summarySource?: "MANUAL" | "LEADING_BLOCK" | "EXTRACTED" | "MIGRATED" | "NONE";
             /** Format: date-time */
             scheduledAt?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
             seriesName?: string | null;
             /** Format: int32 */
             seriesOrder?: number | null;
@@ -1845,6 +1849,8 @@ export interface components {
             thumbnail?: string | null;
             /** Format: date-time */
             scheduledAt?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
             seriesName?: string | null;
             /** Format: int32 */
             seriesOrder?: number | null;
@@ -2310,6 +2316,8 @@ export interface components {
             seriesOrder?: number | null;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: date-time */
+            publishedAt?: string | null;
         };
         PublicPostBacklinkItemDto: {
             /** Format: int64 */
@@ -2335,6 +2343,8 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             modifiedAt?: string;
+            /** Format: date-time */
+            publishedAt?: string | null;
             /** Format: int64 */
             authorId?: number;
             authorName?: string;
@@ -2376,6 +2386,8 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             modifiedAt?: string;
+            /** Format: date-time */
+            publishedAt?: string | null;
         };
         PublicSitemapPostsResBody: {
             items?: components["schemas"]["PublicSitemapPostItemDto"][];
