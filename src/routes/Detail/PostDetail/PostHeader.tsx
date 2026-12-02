@@ -13,15 +13,11 @@ import { formatDateTime, isDefaultCategoryValue, splitCategoryDisplay } from "sr
 import { translations, useLanguage } from "src/libs/language"
 import { PostDetail } from "src/types"
 import type { PostHeaderThumbnailProps } from "./PostHeaderThumbnail"
-import type { PostHeaderSeriesBadgeProps } from "./PostHeaderSeriesBadge"
 import { StyledWrapper } from "./PostHeader.styles"
 
 const ProfileImage = dynamic(() => import("src/components/ProfileImage"))
-export const PostHeaderThumbnail = dynamic<PostHeaderThumbnailProps>(
+const PostHeaderThumbnail = dynamic<PostHeaderThumbnailProps>(
   () => import("./PostHeaderThumbnail")
-)
-const PostHeaderSeriesBadge = dynamic<PostHeaderSeriesBadgeProps>(
-  () => import("./PostHeaderSeriesBadge")
 )
 
 type Props = {
@@ -361,18 +357,9 @@ const PostHeader: React.FC<Props> = (props) => {
   const vm = resolvePostHeaderViewModel(props, locale)
   const isPostType = (data.type?.[0] ?? "Post") === "Post"
   const rawDate = data.createdAt || data.date?.start_date || data.createdTime || ""
-  const seriesName = typeof data.seriesName === "string" ? data.seriesName.trim() : ""
-  const seriesOrder =
-    typeof data.seriesOrder === "number" && Number.isInteger(data.seriesOrder) && data.seriesOrder >= 1
-      ? data.seriesOrder
-      : null
-  const showSeriesBadge = isPostType && Boolean(seriesName) && data.listed !== false
 
   return (
     <StyledWrapper>
-      {showSeriesBadge ? (
-        <PostHeaderSeriesBadge seriesName={seriesName} seriesOrder={seriesOrder} />
-      ) : null}
       {!isPostType && vm.heroLabels.length > 0 ? (
         <div className="heroLabel">
           {vm.heroLabels.map((label, index) => (

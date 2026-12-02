@@ -157,7 +157,6 @@ const FeedPage: NextPageWithLayout<FeedPageProps> = ({ initialAdminProfile, init
   const defaultOgImage = resolveMetadataImageUrl(
     buildPostOgImagePath({
       title: feedTitle,
-      category: "TECH BLOG",
     }),
     CONFIG.link
   )

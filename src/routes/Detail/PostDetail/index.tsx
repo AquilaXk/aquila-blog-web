@@ -6,7 +6,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import PostHeader, {
-  PostHeaderThumbnail,
   resolvePostHeaderViewModel,
   shouldRenderPostHeader,
 } from "./PostHeader"
@@ -38,7 +37,7 @@ import {
   measureHybridRail,
   resolveRailTopOffset,
 } from "./PostDetailRailModel"
-import type { PostLayoutSidebarProps, RightTocRailProps } from "./PostDetailDesktopRails"
+import type { PostLayoutSidebarProps } from "./PostDetailDesktopRails"
 import type { MobileSummaryActionsProps } from "./PostDetailActionSections"
 import type { PostDetailNavigationChromeProps } from "./PostDetailNavigationChrome"
 import { usePostDetailEngagementActions } from "./usePostDetailEngagementActions"
@@ -71,7 +70,6 @@ const MarkdownRenderer = dynamic(() => import("src/libs/markdown/MarkdownRendere
 const RelatedPostsSection = dynamic<RelatedPostsSectionProps>(() => import("./PostDetailRelatedSection").then((m) => m.RelatedPostsSection))
 const PostDetailMobileToc = dynamic(() => import("./PostDetailMobileToc"))
 const PostLayoutSidebar = dynamic<PostLayoutSidebarProps>(() => import("./PostDetailDesktopRails").then((m) => m.PostLayoutSidebar))
-const RightTocRail = dynamic<RightTocRailProps>(() => import("./PostDetailDesktopRails").then((m) => m.RightTocRail))
 const MobileSummaryActions = dynamic<MobileSummaryActionsProps>(() => import("./PostDetailActionSections").then((m) => m.MobileSummaryActions))
 const PostDetailNavigationChrome = dynamic<PostDetailNavigationChromeProps>(() => import("./PostDetailNavigationChrome").then((m) => m.PostDetailNavigationChrome))
 const PostDetailSeriesLookupCard = dynamic<PostDetailSeriesLookupCardProps>(() => import("./PostDetailSeriesCard").then((m) => m.PostDetailSeriesLookupCard))
@@ -447,7 +445,6 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
   const sidebarTags = Array.isArray(data.tags)
     ? data.tags.map((tag) => tag.trim()).filter(Boolean)
     : []
-  const shouldShowCoverThumbnail = Boolean(data.thumbnail?.trim()) && data.hasExplicitThumbnail === true
 
   return (
     <StyledWrapper data-sticky-rail-safe="true">
@@ -496,6 +493,18 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
           onSharePost={handleSharePost}
           previousPost={adjacentPosts.previousPost}
           nextPost={adjacentPosts.nextPost}
+          railRef={rightRailRef}
+          innerRef={rightRailInnerRef}
+          listRef={rightTocListRef}
+          buttonRefsById={rightTocButtonRefs}
+          active={rightHybridRailActive}
+          showStickyToc={showStickyToc}
+          visibleTocItems={visibleTocItems}
+          activeTocId={activeTocId}
+          hasDepth4Toc={hasDepth4Toc}
+          showDetailedToc={showDetailedToc}
+          onToggleDetailed={handleToggleDetailedToc}
+          onNavigate={handleTocNavigate}
         />
 
         <article ref={articleRef}>
@@ -518,9 +527,6 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
               onToggleDetailed={handleToggleDetailedToc}
               onNavigate={handleTocNavigate}
             />
-          ) : null}
-          {shouldShowCoverThumbnail && headerVm.rawThumbnail ? (
-            <PostHeaderThumbnail rawThumbnail={headerVm.rawThumbnail} alt={data.title} placement="article" />
           ) : null}
           <BodySection ref={bodyRef}>
             <RecoverableSurfaceBoundary surface="markdown" resetKey={postId}>
@@ -556,23 +562,6 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
             tags={sidebarTags}
           />
         </article>
-
-        <div className="detailTocRail">
-          <RightTocRail
-            railRef={rightRailRef}
-            innerRef={rightRailInnerRef}
-            listRef={rightTocListRef}
-            buttonRefsById={rightTocButtonRefs}
-            active={rightHybridRailActive}
-            showStickyToc={showStickyToc}
-            visibleTocItems={visibleTocItems}
-            activeTocId={activeTocId}
-            hasDepth4Toc={hasDepth4Toc}
-            showDetailedToc={showDetailedToc}
-            onToggleDetailed={handleToggleDetailedToc}
-            onNavigate={handleTocNavigate}
-          />
-        </div>
       </div>
     </StyledWrapper>
   )

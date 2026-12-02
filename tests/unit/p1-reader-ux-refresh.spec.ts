@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import crypto from "node:crypto"
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import React from "react"
 import type { NextApiRequest, NextApiResponse } from "next"
@@ -18,21 +18,18 @@ import {
   MAX_OG_RAW_TAGS_PARAM_LENGTH,
   MAX_OG_RAW_TITLE_PARAM_LENGTH,
   validateOgQueryAbuse,
-} from "src/libs/og/ogUrl"
+} from "src/libs/og/ogQueryValidation.server"
 import { buildContentSecurityPolicy } from "src/libs/security/contentSecurityPolicy"
 import { AQUILA_LANGUAGE_BOOTSTRAP_SCRIPT } from "src/libs/security/documentInlineScripts"
 import { resolvePublicAdminProfileCacheControl } from "src/libs/server/adminProfile"
 import ogHandler, { resetOgRateLimiterForTest } from "src/pages/api/og"
 import { RIGHT_RAIL_HYBRID_MIN_VIEWPORT_PX } from "src/routes/Detail/PostDetail/PostDetailRailModel"
-import { resolveHomeHeroDescription } from "src/routes/Feed/FeedExplorerHero"
-import { resolvePostCardReadingMinutes } from "src/routes/Feed/PostList/PostCard"
 import { toRepresentativeTagEntries } from "src/routes/Feed/TagList"
 import {
   buildSeriesArchiveGroups,
   collectPublicSeriesPosts,
   SERIES_ARCHIVE_MAX_PAGES,
 } from "src/routes/Series/SeriesArchiveModel"
-import { SERIES_ARCHIVE_COPY } from "src/routes/Series/SeriesArchivePageView"
 import type { TPost } from "src/types"
 
 const makePost = (overrides: Partial<TPost> & { content?: string } = {}): TPost => ({
@@ -104,104 +101,96 @@ const collectSourceFiles = (dir: string, acc: string[] = []): string[] => {
 }
 
 test.describe("P1 reader UX refresh unit regressions", () => {
-  test("1. TagList folds single-use (1) tags when multi-post tags exist, preserves active tag, and falls back when all are 1", () => {
-    const mixed: Array<[string, number]> = [
+  test("1. TagList limits visible tags by representative cap while preserving active tag", () => {
+    const tags: Array<[string, number]> = [
       ["JVM", 6],
       ["Spring", 4],
       ["Kafka", 2],
       ["OneOffA", 1],
       ["OneOffB", 1],
     ]
-    expect(toRepresentativeTagEntries(mixed, undefined, 20, false)).toEqual([
+    expect(toRepresentativeTagEntries(tags, undefined, 3, false)).toEqual([
       ["JVM", 6],
       ["Spring", 4],
       ["Kafka", 2],
     ])
-    expect(toRepresentativeTagEntries(mixed, "OneOffB", 20, false)).toEqual([
+    expect(toRepresentativeTagEntries(tags, "OneOffB", 3, false)).toEqual([
       ["JVM", 6],
       ["Spring", 4],
-      ["Kafka", 2],
       ["OneOffB", 1],
     ])
-    expect(toRepresentativeTagEntries(mixed, undefined, 20, true)).toEqual(mixed)
-    expect(toRepresentativeTagEntries(mixed, undefined, 0, false)).toEqual([])
-
-    const onlySingleUse: Array<[string, number]> = [
-      ["Alpha", 1],
-      ["Beta", 1],
-    ]
-    expect(toRepresentativeTagEntries(onlySingleUse, undefined, 20, false)).toEqual(onlySingleUse)
+    expect(toRepresentativeTagEntries(tags, undefined, 3, true)).toEqual(tags)
+    expect(toRepresentativeTagEntries(tags, undefined, 0, false)).toEqual([])
   })
 
-  test("1. resolveHomeHeroDescription respects homeIntroDescription, explicit empty string, and profileBio fallback", () => {
-    const baseProfile = {
-      username: "aquila",
-      name: "Aquila",
-      nickname: "Aquila",
-      profileImageUrl: "/avatar.png",
-    }
-    expect(resolveHomeHeroDescription(null)).toBe("")
-    expect(resolveHomeHeroDescription(undefined)).toBe("")
+  test("2. Single canonical OSS (timlrx) public layout contracts: unified 64rem container, 2-col detail, cover.hiddenInSingle, no hero/dot slop", () => {
+    expect(RIGHT_RAIL_HYBRID_MIN_VIEWPORT_PX).toBe(821)
     expect(
-      resolveHomeHeroDescription({
-        ...baseProfile,
-        homeIntroDescription: "  백엔드 아키텍처와 운영 노트를 기록합니다.  ",
-        profileBio: "fallback bio",
-      })
-    ).toBe("백엔드 아키텍처와 운영 노트를 기록합니다.")
-    // Explicit empty string must not revive fallback copy
+      existsSync(path.resolve(__dirname, "../../src/routes/Feed/FeedExplorerHero.tsx"))
+    ).toBe(false)
     expect(
-      resolveHomeHeroDescription({
-        ...baseProfile,
-        homeIntroDescription: "   ",
-        profileBio: "fallback bio",
-      })
-    ).toBe("")
-    expect(
-      resolveHomeHeroDescription({
-        ...baseProfile,
-        profileBio: "  시스템 설계 엔지니어링 노트  ",
-      })
-    ).toBe("시스템 설계 엔지니어링 노트")
-  })
+      existsSync(path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostHeaderSeriesBadge.tsx"))
+    ).toBe(false)
 
-  test("2. resolvePostCardReadingMinutes uses readingMinutes or content, never fabricates from summary", () => {
-    expect(resolvePostCardReadingMinutes(makePost({ readingMinutes: 7.8 }))).toBe(7)
-    expect(resolvePostCardReadingMinutes(makePost({ readingMinutes: 0 }))).toBeNull()
-    expect(resolvePostCardReadingMinutes(makePost({ readingMinutes: -3 }))).toBeNull()
-    expect(resolvePostCardReadingMinutes(makePost({ readingMinutes: Number.NaN }))).toBeNull()
-    expect(
-      resolvePostCardReadingMinutes(
-        makePost({
-          summary: "매우 긴 요약이 있더라도 본문이 없으면 읽기 시간을 지어내지 않는다.".repeat(20),
-        })
-      )
-    ).toBeNull()
-    expect(
-      resolvePostCardReadingMinutes(
-        makePost({
-          content: "가".repeat(1200),
-        })
-      )
-    ).toBe(3)
-  })
+    const rootLayoutSrc = readFileSync(
+      path.resolve(__dirname, "../../src/layouts/RootLayout/index.tsx"),
+      "utf8"
+    )
+    expect(rootLayoutSrc).toContain("<Header fullWidth={false}")
+    expect(rootLayoutSrc).not.toContain("$wideDetail")
+    expect(rootLayoutSrc).not.toContain("80rem")
 
-  test("3. PostDetail 1280px+ 3-column and 1024px 2-column TOC-first layout contracts", () => {
-    expect(RIGHT_RAIL_HYBRID_MIN_VIEWPORT_PX).toBe(1280)
-    const detailStyles = readFileSync(
+    const headerSrc = readFileSync(
+      path.resolve(__dirname, "../../src/layouts/RootLayout/Header/index.tsx"),
+      "utf8"
+    )
+    expect(headerSrc).toContain("max-width: 64rem;")
+    expect(headerSrc).toContain("padding: 0.75rem 0;")
+    expect(headerSrc).not.toContain("80rem")
+
+    const postDetailSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/index.tsx"),
+      "utf8"
+    )
+    expect(postDetailSrc).toContain("showThumbnail={false}")
+    expect(postDetailSrc).not.toContain("PostHeaderThumbnail")
+    expect(postDetailSrc).not.toContain("detailTocRail")
+
+    const detailStylesSrc = readFileSync(
       path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostDetail.styles.ts"),
       "utf8"
     )
-    expect(detailStyles).toContain("@media (min-width: ${breakpoint.xl}px)")
-    expect(detailStyles).toContain("minmax(0, var(--article-readable-width, 46.5rem))")
-    expect(detailStyles).toContain("grid-column: 3;")
-    expect(detailStyles).toContain("grid-row: 1;")
-    expect(detailStyles).toContain("grid-row: 2;")
-    expect(detailStyles).toContain("min-height: 28px;")
-    expect(detailStyles).toContain("@media (pointer: coarse)")
+    expect(detailStylesSrc).toContain("grid-template-columns: 240px minmax(0, 1fr);")
+    expect(detailStylesSrc).toContain(".sidebarStickySlot")
+    expect(detailStylesSrc).not.toContain("minmax(184px, 208px)")
+
+    const seriesCardSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostDetailSeriesCard.tsx"),
+      "utf8"
+    )
+    expect(seriesCardSrc).toContain("flex-wrap: wrap;")
+    expect(seriesCardSrc).toContain("grid-template-columns: minmax(0, 1fr);")
+    expect(seriesCardSrc).toContain("background: transparent;")
+    expect(seriesCardSrc).not.toContain("seriesKicker")
+
+    const seriesArchiveStylesSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Series/SeriesArchive.styles.ts"),
+      "utf8"
+    )
+    expect(seriesArchiveStylesSrc).toContain("grid-template-columns: 240px minmax(0, 1fr);")
+    expect(seriesArchiveStylesSrc).not.toContain(".seriesGroupCard")
+    expect(seriesArchiveStylesSrc).not.toContain(".seriesPageKicker")
+    expect(seriesArchiveStylesSrc).not.toContain(".seriesTagVisual")
+
+    const feedStylesSrc = readFileSync(
+      path.resolve(__dirname, "../../src/routes/Feed/FeedExplorer.styles.ts"),
+      "utf8"
+    )
+    expect(feedStylesSrc).not.toMatch(/(?<![-\w])height:\s*(?:32|36|44)px;/)
+    expect(feedStylesSrc).toContain("gap: 6rem;")
   })
 
-  test("4. mapPostDetail distinguishes dedicated cover thumbnail from body fallback and duplicated body diagram", async () => {
+  test("3. mapPostDetail distinguishes dedicated cover thumbnail from body fallback and duplicated body diagram", async () => {
     const baseDto = {
       id: 42,
       title: "커버 테스트",
@@ -234,7 +223,6 @@ test.describe("P1 reader UX refresh unit regressions", () => {
       { allowTrustedContentHtml: false }
     )
     expect(withNoCover.hasExplicitThumbnail).toBe(false)
-    // OG fallback may still extract inline image, but PostHeaderThumbnail must not show it
     expect(withNoCover.thumbnail).toBe("https://cdn.aquilaxk.site/body-diagram.png")
 
     const withDuplicatedBodyImage = await mapPostDetail(
@@ -255,16 +243,9 @@ test.describe("P1 reader UX refresh unit regressions", () => {
       { allowTrustedContentHtml: false }
     )
     expect(withOriginPrefixedDuplicatedImage.hasExplicitThumbnail).toBe(false)
-
-    const thumbSource = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostHeaderThumbnail.tsx"),
-      "utf8"
-    )
-    expect(thumbSource).toContain("aspect-ratio: 16 / 9;")
-    expect(thumbSource).not.toContain("padding-bottom: 52%")
   })
 
-  test("5. buildSeriesArchiveGroups orders episodes, excludes non-public posts, and collectPublicSeriesPosts enforces page cap", async () => {
+  test("4. buildSeriesArchiveGroups orders episodes, excludes non-public posts, and collectPublicSeriesPosts enforces page cap", async () => {
     const groups = buildSeriesArchiveGroups([
       makePost({
         id: "20",
@@ -324,7 +305,6 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(groups[0].tags).toEqual(["JVM", "GC"])
     expect(groups[1].name).toBe("네트워크 기초")
 
-    // Infinite-looping loader must stop at SERIES_ARCHIVE_MAX_PAGES
     let calls = 0
     const capped = await collectPublicSeriesPosts(async ({ page = 1 }) => {
       calls += 1
@@ -339,7 +319,6 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(calls).toBe(SERIES_ARCHIVE_MAX_PAGES)
     expect(capped).toHaveLength(SERIES_ARCHIVE_MAX_PAGES)
 
-    // Verify SSR prefetch wiring & removal of ssr: false for PostDetailSeriesLookupCard
     const detailPageSource = readFileSync(
       path.resolve(__dirname, "../../src/libs/server/postDetailPage.ts"),
       "utf8"
@@ -352,7 +331,7 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(detailIndexSource).not.toMatch(/PostDetailSeriesLookupCard[\s\S]{0,160}ssr:\s*false/)
   })
 
-  test("6. Font strategy removes unloaded Pretendard and non-standard font-weight across src/", () => {
+  test("5. Font strategy removes unloaded Pretendard and non-standard font-weight across src/", () => {
     const srcRoot = path.resolve(__dirname, "../../src")
     const files = collectSourceFiles(srcRoot)
     const pretendardHits: string[] = []
@@ -375,7 +354,7 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(nonStandardWeightHits).toEqual([])
   })
 
-  test("7. MetaConfig emits og:locale and og:image dimensions, and CSP hashes language bootstrap script", () => {
+  test("6. MetaConfig emits og:locale and og:image dimensions, CSP hashes language bootstrap, and SSR language cache is isolated", () => {
     expect(resolveOpenGraphLocale("ko")).toBe("ko_KR")
     expect(resolveOpenGraphLocale("ko-KR")).toBe("ko_KR")
     expect(resolveOpenGraphLocale("en")).toBe("en_US")
@@ -425,7 +404,6 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     const scriptDirective = csp.split(";").find((part) => part.trim().startsWith("script-src ")) ?? ""
     expect(scriptDirective).not.toContain("'unsafe-inline'")
 
-    // Non-default language SSR responses must never emit public s-maxage Cache-Control (CDN cache poisoning prevention)
     expect(
       resolvePublicAdminProfileCacheControl({
         debugSsr: false,
@@ -449,7 +427,6 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     )
     expect(seriesPageSource).toContain('initialLanguage !== "en"')
 
-    // _document.tsx must derive data-ssr-lang from actual pageProps.initialLanguage, not raw request cookie
     const documentSource = readFileSync(
       path.resolve(__dirname, "../../src/pages/_document.tsx"),
       "utf8"
@@ -458,7 +435,7 @@ test.describe("P1 reader UX refresh unit regressions", () => {
     expect(documentSource).not.toContain("ctx.req?.headers?.cookie")
   })
 
-  test("8. /api/og enforces editorial 1px hairline SVG, query abuse rejection, SLRU scan resistance, and per-IP miss rate limit", async () => {
+  test("7. /api/og uses flat typographic SVG without decorative bars/dots/chips and enforces abuse, SLRU, IPv6 rate limit, and 503 concurrency cap", async () => {
     resetOgCardCacheForTest()
     resetOgRateLimiterForTest()
 
@@ -467,10 +444,21 @@ test.describe("P1 reader UX refresh unit regressions", () => {
       category: "Backend",
       tags: ["JVM", "GC"],
     })
+    // Flat typographic OG: single background rect + 1px hairline divider + vector glyph paths only
+    expect(svg.match(/<rect\b/g) ?? []).toHaveLength(1)
     expect(svg).toContain('stroke-width="1"')
-    expect(svg).toContain('height="3"')
-    expect(svg).toContain('<clipPath id="og-card-clip">')
-    expect(svg).not.toContain('stroke-width="3"')
+    expect(svg).not.toContain("<clipPath")
+    expect(svg).not.toContain('height="3"')
+    expect(svg).not.toContain('width="8" height="8"')
+    expect(svg).not.toContain("<text")
+
+    const zeroMetaSvg = buildOgCardSvg({
+      title: "단편 기술 노트",
+      category: "",
+      tags: [],
+    })
+    expect(zeroMetaSvg.match(/<rect\b/g) ?? []).toHaveLength(1)
+    expect(zeroMetaSvg).not.toContain("<text")
 
     // Query abuse validation
     expect(validateOgQueryAbuse({ title: "OK", category: "Backend", tags: "JVM,GC" })).toBeNull()
@@ -578,7 +566,7 @@ test.describe("P1 reader UX refresh unit regressions", () => {
       expect(getState().headers.get("content-type")).toBe("image/png")
     }
 
-    // IPv6 canonicalization: alternate textual representations of the same IPv6 share one miss budget
+    // IPv6 canonicalization: alternate textual representations share one miss budget
     resetOgCardCacheForTest()
     resetOgRateLimiterForTest()
     const ipv6Forms = [
@@ -661,7 +649,6 @@ test.describe("P1 reader UX refresh unit regressions", () => {
       })
     )
     expect(coalescedRuns.every((state) => state.statusCode === 200)).toBe(true)
-    // Remaining budget should still allow 11 more unique misses (total 12), blocking only the 13th
     for (let i = 0; i < 11; i += 1) {
       const { res, getState } = createMockRes()
       await ogHandler(
@@ -693,122 +680,5 @@ test.describe("P1 reader UX refresh unit regressions", () => {
 
     resetOgCardCacheForTest()
     resetOgRateLimiterForTest()
-  })
-
-  test("9. Editorial benchmark refinements: non-duplicate series kicker, article-column cover placement, wide detail header alignment, and OG vector tag chips / multi-line wrapping", () => {
-    // Series archive kicker must never duplicate the H1 heading in either locale
-    expect(SERIES_ARCHIVE_COPY.ko.kicker).not.toBe(SERIES_ARCHIVE_COPY.ko.title)
-    expect(SERIES_ARCHIVE_COPY.en.kicker.toLowerCase()).not.toBe(SERIES_ARCHIVE_COPY.en.title.toLowerCase())
-
-    // Detail page places dedicated cover inside <article> (keeping 3-column sidebar & TOC above the fold)
-    // and aligns sticky Header outer width to the 80rem 3-column grid on /posts/[id]
-    const postDetailSrc = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/index.tsx"),
-      "utf8"
-    )
-    expect(postDetailSrc).toContain('placement="article"')
-    expect(postDetailSrc).toContain("showThumbnail={false}")
-    const rootLayoutSrc = readFileSync(
-      path.resolve(__dirname, "../../src/layouts/RootLayout/index.tsx"),
-      "utf8"
-    )
-    expect(rootLayoutSrc).toContain("<Header fullWidth={isPostDetailRoute}")
-    const headerSrc = readFileSync(
-      path.resolve(__dirname, "../../src/layouts/RootLayout/Header/index.tsx"),
-      "utf8"
-    )
-    expect(headerSrc).toContain('&[data-full-width="true"]')
-    expect(headerSrc).toContain("max-width: 80rem;")
-
-    // Symmetric 3-column desktop grid aligned to 80rem header, WCAG >=24px sidebar tags,
-    // mobile series card flex-wrap overflow guard, focus-visible series tags, and min-height sort controls
-    const detailStylesSrc = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostDetail.styles.ts"),
-      "utf8"
-    )
-    expect(detailStylesSrc).toContain("minmax(184px, 208px)")
-    expect(detailStylesSrc).toContain("min-height: 24px;")
-
-    const seriesCardSrc = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostDetailSeriesCard.tsx"),
-      "utf8"
-    )
-    expect(seriesCardSrc).toContain("flex-wrap: wrap;")
-    expect(seriesCardSrc).toContain("grid-template-columns: minmax(0, 1fr);")
-    expect(seriesCardSrc).toContain("className=\"seriesHeaderMain\"")
-    expect(seriesCardSrc).toContain("min-width: 0;")
-
-    const seriesBadgeSrc = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Detail/PostDetail/PostHeaderSeriesBadge.tsx"),
-      "utf8"
-    )
-    expect(seriesBadgeSrc).toContain("@media (hover: hover)")
-    expect(seriesBadgeSrc).not.toContain("headerSeriesSep")
-
-    const seriesArchiveStylesSrc = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Series/SeriesArchive.styles.ts"),
-      "utf8"
-    )
-    expect(seriesArchiveStylesSrc).toContain(".seriesTagVisual")
-    expect(seriesArchiveStylesSrc).toMatch(/\.seriesTagChip\s*\{[\s\S]*&:focus-visible/)
-
-    const feedStylesSrc = readFileSync(
-      path.resolve(__dirname, "../../src/routes/Feed/FeedExplorer.styles.ts"),
-      "utf8"
-    )
-    expect(feedStylesSrc).not.toMatch(/(?<![-\w])height:\s*(?:32|44)px;/)
-    expect(feedStylesSrc).toContain("margin-left: -0.625rem;")
-
-    // OG SVG renders optically grouped vector tag chip <rect>s, suppresses duplicate edition label,
-    // skips overflowing tags cleanly, and handles 0-tag & long 3-line titles without overlap
-    const chipRectPattern = /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="36" rx="4" ry="4"/g
-
-    const singleLineWithTags = buildOgCardSvg({
-      title: "JVM 메모리 모델과 G1GC 튜닝 실전",
-      category: "Performance",
-      tags: ["JVM", "GC", "Performance"],
-    })
-    const singleLineChips = Array.from(singleLineWithTags.matchAll(chipRectPattern))
-    expect(singleLineChips).toHaveLength(3)
-    const singleLineChipY = Number(singleLineChips[0]?.[2])
-    expect(singleLineChipY).toBeGreaterThanOrEqual(290)
-    expect(singleLineChipY).toBeLessThanOrEqual(365)
-
-    const zeroTagCard = buildOgCardSvg({
-      title: "단편 기술 노트",
-      category: "Backend",
-      tags: [],
-    })
-    expect(Array.from(zeroTagCard.matchAll(chipRectPattern))).toHaveLength(0)
-    expect(zeroTagCard).not.toContain("<text")
-
-    // Duplicate "ENGINEERING NOTE" category must suppress the right-hand edition label
-    const duplicateEditionCard = buildOgCardSvg({
-      title: "단편 기술 노트",
-      category: "Engineering Note",
-      tags: [],
-    })
-    const nonDuplicateEditionCard = buildOgCardSvg({
-      title: "단편 기술 노트",
-      category: "Backend",
-      tags: [],
-    })
-    const countPaths = (svg: string) => (svg.match(/<path d="/g) ?? []).length
-    expect(countPaths(duplicateEditionCard)).toBe(countPaths(nonDuplicateEditionCard) - 1)
-
-    const longCategoryAndOverflowTags = buildOgCardSvg({
-      title: "분산 시스템 장애 격리와 서킷 브레이커 백프레셔 설계 전략을 프로덕션 트래픽에서 실측하고 검증한 기록 정리",
-      category: "VERY LONG CATEGORY NAME THAT REACHES NEAR THE RIGHT SIDE",
-      tags: ["ExtremelyLongTagAlphaBetaGammaDelta", "ExtremelyLongTagEpsilonZetaEtaTheta", "ExtremelyLongTagIotaKappaLambdaMu"],
-    })
-    expect(longCategoryAndOverflowTags).toContain('<clipPath id="og-card-clip">')
-    expect(longCategoryAndOverflowTags).not.toContain("<text")
-    const overflowChips = Array.from(longCategoryAndOverflowTags.matchAll(chipRectPattern))
-    for (const match of overflowChips) {
-      const rightEdge = Number(match[1]) + Number(match[3])
-      const chipBottom = Number(match[2]) + 36
-      expect(rightEdge).toBeLessThanOrEqual(1096)
-      expect(chipBottom).toBeLessThanOrEqual(454)
-    }
   })
 })

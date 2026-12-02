@@ -1,6 +1,6 @@
 // 참조 구현: jackyzha0/quartz (MIT) & fuma-nama/fumadocs (MIT) — 아티클 본문 스크롤 진행률 정규화
-export const RIGHT_RAIL_HYBRID_MIN_VIEWPORT_PX = 1280
-export const LEFT_RAIL_HYBRID_MIN_VIEWPORT_PX = 1280
+export const RIGHT_RAIL_HYBRID_MIN_VIEWPORT_PX = 821
+export const LEFT_RAIL_HYBRID_MIN_VIEWPORT_PX = 821
 
 const DETAIL_RAIL_GAP_FROM_HEADER_PX = 20
 const STICKY_BLOCKING_OVERFLOW_VALUES = new Set(["auto", "scroll", "hidden", "clip"])

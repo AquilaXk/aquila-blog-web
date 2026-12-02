@@ -1,7 +1,12 @@
+/**
+ * 참조 구현:
+ * - timlrx/tailwind-nextjs-starter-blog (layouts/PostLayout.tsx, MIT License)
+ */
 import styled from "@emotion/styled"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { queryKey } from "src/constants/queryKey"
+import { control } from "src/design-system/tokens"
 import { useLanguage } from "src/libs/language"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import { getPostSeries, type PublicSeriesPostItem } from "src/apis/backend/posts/PostApiSeriesRequests"
@@ -17,49 +22,38 @@ export type PostDetailSeriesLookupCardProps = {
   postId: string
 }
 
-const SeriesCard = styled.section`
-  margin-top: 2rem;
-  padding: 1.15rem 1.25rem;
-  border: 1px solid var(--aq-border);
-  border-radius: 0.375rem;
-  background: var(--aq-surface);
+const SeriesSection = styled.section`
+  margin-top: 2.5rem;
+  padding: 1.75rem 0 0;
+  border-top: 1px solid var(--aq-border);
+  background: transparent;
   scroll-margin-top: calc(var(--app-header-height, 65px) + 1.5rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   box-sizing: border-box;
-  gap: 0.75rem;
+  gap: 0.875rem;
 `
 
 const SeriesHeader = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem 0.75rem;
+  gap: 0.375rem 0.75rem;
   min-width: 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--aq-border);
 
   .seriesHeaderMain {
     min-width: 0;
     flex: 1 1 12rem;
   }
 
-  .seriesKicker {
-    display: block;
-    color: var(--aq-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-
   h2 {
-    margin: 0.2rem 0 0;
-    font-size: 1rem;
-    line-height: 1.4;
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.45;
     font-weight: 700;
+    letter-spacing: -0.02em;
     color: var(--aq-text);
     overflow-wrap: break-word;
     word-break: keep-all;
@@ -68,30 +62,32 @@ const SeriesHeader = styled.div`
 
   .seriesHeaderRight {
     display: flex;
-    align-items: center;
-    gap: 0.65rem;
+    align-items: baseline;
+    gap: 0.75rem;
     flex-shrink: 0;
   }
 
   .seriesCount {
     flex-shrink: 0;
     font-family: var(--aq-font-mono);
-    font-size: 0.78rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     color: var(--aq-muted);
     font-variant-numeric: tabular-nums;
   }
 
   .seriesArchiveLink {
-    font-size: 0.78rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     color: var(--aq-accent-link, var(--aq-accent));
     text-decoration: none;
     white-space: nowrap;
+    transition: color 120ms ease;
 
-    &:hover {
-      text-decoration: underline;
-      text-underline-offset: 3px;
+    @media (hover: hover) {
+      &:hover {
+        color: var(--aq-text);
+      }
     }
 
     &:focus-visible {
@@ -103,7 +99,7 @@ const SeriesHeader = styled.div`
     @media (pointer: coarse) {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
+      min-height: ${control.lg}px;
     }
   }
 `
@@ -115,7 +111,6 @@ const SeriesList = styled.ol`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 0.2rem;
 
   li {
     min-width: 0;
@@ -126,27 +121,25 @@ const SeriesItemLink = styled(Link, {
   shouldForwardProp: (prop) => prop !== "$active",
 })<{ $active: boolean }>`
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
+  align-items: baseline;
+  gap: 0.5rem;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   min-height: 36px;
-  padding: 0.35rem 0.6rem;
-  border-radius: 0.25rem;
+  padding: 0.375rem 0;
   text-decoration: none;
-  font-size: 0.88rem;
-  line-height: 1.45;
+  font-size: 0.9375rem;
+  line-height: 1.5;
   color: ${({ $active }) => ($active ? "var(--aq-accent-link, var(--aq-accent))" : "var(--aq-text-secondary)")};
   font-weight: ${({ $active }) => ($active ? 700 : 500)};
-  background: ${({ $active }) => ($active ? "var(--aq-surface-subtle)" : "transparent")};
+  transition: color 120ms ease;
 
-  .orderBadge {
+  .orderIndex {
     flex-shrink: 0;
-    min-width: 1.5rem;
+    min-width: 1.25rem;
     color: var(--aq-muted);
-    font-family: var(--aq-font-mono);
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -159,18 +152,19 @@ const SeriesItemLink = styled(Link, {
 
   @media (hover: hover) {
     &:hover {
-      background: var(--aq-surface-subtle);
-      color: var(--aq-text);
+      color: var(--aq-accent-link, var(--aq-accent));
     }
   }
 
   &:focus-visible {
     outline: 2px solid var(--aq-focus-ring);
     outline-offset: 2px;
+    border-radius: 2px;
   }
 
   @media (pointer: coarse) {
-    min-height: 44px;
+    align-items: center;
+    min-height: ${control.lg}px;
   }
 `
 
@@ -185,14 +179,13 @@ export const PostDetailSeriesCard = ({
   const currentIdx = items.findIndex((item) => item.id === currentPostId)
 
   return (
-    <SeriesCard
+    <SeriesSection
       id="post-series-card"
       aria-label={isEn ? `Series: ${seriesName}` : `연재 시리즈: ${seriesName}`}
       data-testid="post-series-card"
     >
       <SeriesHeader>
         <div className="seriesHeaderMain">
-          <span className="seriesKicker">{t("seriesKicker")}</span>
           <h2>{seriesName}</h2>
         </div>
         <div className="seriesHeaderRight">
@@ -218,14 +211,14 @@ export const PostDetailSeriesCard = ({
                 $active={isActive}
                 aria-current={isActive ? "page" : undefined}
               >
-                <span className="orderBadge">{String(orderNum).padStart(2, "0")}.</span>
+                <span className="orderIndex">{`${orderNum}.`}</span>
                 <span className="itemTitle">{item.title}</span>
               </SeriesItemLink>
             </li>
           )
         })}
       </SeriesList>
-    </SeriesCard>
+    </SeriesSection>
   )
 }
 

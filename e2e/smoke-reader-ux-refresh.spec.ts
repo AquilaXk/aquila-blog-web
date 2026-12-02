@@ -83,7 +83,7 @@ const mockSeriesFeed = async (page: Page) => {
 }
 
 test.describe("P1 reader UX refresh E2E smoke", () => {
-  test("홈 피드 PostCard 위계(제목→요약→시리즈/태그)와 ISR 영문 쿠키 새로고침·og:locale 연동을 검증한다", async ({ page }) => {
+  test("홈 피드 단일 OSS(timlrx) 카드 위계와 ISR 영문 쿠키 새로고침·og:locale 연동을 검증한다", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await mockSeriesFeed(page)
 
@@ -92,25 +92,25 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
       hasText: "JVM 메모리 모델과 힙 영역 이해",
     })
     await expect(card).toBeVisible()
-    await expect(card.locator(".seriesBadge")).toContainText("JVM 심화 시리즈")
-    await expect(card.locator(".seriesBadge")).toHaveAttribute("href", "/series#JVM%20%EC%8B%AC%ED%99%94%20%EC%8B%9C%EB%A6%AC%EC%A6%88")
+    // 단일 OSS(timlrx) 리스트 카드: 점 배지·칩 박스 없이 날짜 -> 제목 -> 텍스트 태그 -> 요약 순서를 유지
+    await expect(card.locator(".seriesBadge")).toHaveCount(0)
+    await expect(card.locator(".tagRow .tagLink")).toHaveText(["JVM", "Performance"])
 
-    // 제목 -> 요약 -> 푸터 메타(시리즈 배지 + 태그 칩) 수직 순서 보장
     const order = await card.evaluate((el) => {
       const title = el.querySelector("h2")?.getBoundingClientRect()
+      const tags = el.querySelector(".tagRow")?.getBoundingClientRect()
       const summary = el.querySelector(".summary")?.getBoundingClientRect()
-      const footer = el.querySelector(".cardFooterMeta")?.getBoundingClientRect()
-      if (!title || !summary || !footer) return null
+      if (!title || !tags || !summary) return null
       return {
         titleTop: Math.round(title.top),
+        tagsTop: Math.round(tags.top),
         summaryTop: Math.round(summary.top),
-        footerTop: Math.round(footer.top),
       }
     })
     expect(order).not.toBeNull()
     if (order) {
-      expect(order.titleTop).toBeLessThan(order.summaryTop)
-      expect(order.summaryTop).toBeLessThan(order.footerTop)
+      expect(order.titleTop).toBeLessThan(order.tagsTop)
+      expect(order.tagsTop).toBeLessThan(order.summaryTop)
     }
 
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "ko_KR")
@@ -150,31 +150,35 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
     expect(bootstrapLog.some((entry) => entry.op === "remove")).toBe(true)
   })
 
-  test("공개 /series 아카이브 페이지가 연재 순서대로 묶어 렌더링되고 모바일에서도 overflow가 없다", async ({ page }) => {
+  test("공개 /series 아카이브 페이지가 헤어라인 목록으로 렌더링되고 모바일(390px/320px)에서도 overflow가 없다", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await mockSeriesFeed(page)
 
     await page.goto("/series")
     await expect(page.locator('[data-ui="series-archive-shell"]')).toBeVisible()
     await expect(page.getByRole("heading", { level: 1, name: "연재 시리즈" })).toBeVisible()
-    const seriesCards = page.locator('[data-ui="series-archive-card"]')
-    await expect(seriesCards).toHaveCount(1)
-    await expect(seriesCards.first().getByRole("heading", { level: 2, name: "JVM 심화 시리즈" })).toBeVisible()
-    await expect(seriesCards.first().locator(".seriesEpisodeLink .episodeTitle")).toHaveText([
+    await expect(page.locator(".seriesPageKicker")).toHaveCount(0)
+    await expect(page.locator(".seriesCardIndex")).toHaveCount(0)
+    const seriesSections = page.locator('[data-ui="series-archive-card"]')
+    await expect(seriesSections).toHaveCount(1)
+    await expect(seriesSections.first().getByRole("heading", { level: 2, name: "JVM 심화 시리즈" })).toBeVisible()
+    await expect(seriesSections.first().locator(".seriesEpisodeLink .episodeTitle")).toHaveText([
       "JVM 메모리 모델과 힙 영역 이해",
       "G1GC Pause Time 튜닝 실전",
     ])
-    await expect(seriesCards.first().locator(".seriesStartLink")).toHaveAttribute("href", "/posts/9501")
+    await expect(seriesSections.first().locator(".seriesStartLink")).toHaveAttribute("href", "/posts/9501")
     await expect(page.getByText("단편 글: Caddy TLS 설정 메모")).toHaveCount(0)
 
-    await page.setViewportSize({ width: 390, height: 844 })
-    const overflow = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }))
-    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1)
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1)
+    }
 
-    // 클라이언트 페치(/series shell) 완료 후에도 URL 해시 대상 시리즈 카드로 자동 스크롤된다
+    // 클라이언트 페치(/series shell) 완료 후에도 URL 해시 대상 시리즈 섹션으로 자동 스크롤된다
     await page.setViewportSize({ width: 1440, height: 700 })
     const multiSeriesPosts = Array.from({ length: 10 }, (_, idx) =>
       createExplorePost({
@@ -236,10 +240,14 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
     expect(anchorPos.top).toBeLessThan(700)
   })
 
-  test("포스트 상세는 전용 커버 설정 시 16:9 썸네일과 상단 시리즈 배지를 노출하고, 커버 미설정 시 숨긴다", async ({ page }) => {
+  test("포스트 상세는 단일 OSS 2열(1024px)과 cover.hiddenInSingle을 유지하고 헤더 폭 점프 없이 하단 시리즈 목록을 렌더링한다", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await mockAvatarAsset(page)
-    await mockPublicAdminProfile(page)
+    await mockSeriesFeed(page)
+
+    await page.goto("/")
+    const homeHeaderWidth = await page
+      .locator('[data-ui="app-header"] .container')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().width))
 
     await page.route("**/post/api/v1/images/mock-dedicated-cover.png", async (route) => {
       await route.fulfill({
@@ -281,11 +289,11 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
           authorUsername: "aquila",
           authorProfileImageDirectUrl: "/avatar.png",
           title: "전용 커버와 시리즈가 있는 글",
-          content: "## 개요\n\n전용 커버와 연재 시리즈 배지를 함께 검증합니다.",
+          content: "## 개요\n\n전용 커버가 있어도 단일 글 화면에서는 본문이 첫 화면에 바로 시작됩니다.",
           thumbnail: "/post/api/v1/images/mock-dedicated-cover.png",
           seriesName: "JVM 심화 시리즈",
           seriesOrder: 1,
-          summary: "전용 커버 16:9 비율과 상단 시리즈 배지 검증",
+          summary: "타이포그래피 중심 단일 글 헤더와 하단 연재 목록 검증",
           summarySource: "MANUAL",
           tags: ["JVM"],
           category: ["Backend"],
@@ -302,63 +310,31 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
     await page.goto("/posts/9601")
     await expect(page.getByRole("heading", { level: 1, name: "전용 커버와 시리즈가 있는 글" })).toBeVisible()
 
-    const headerSeries = page.locator('[data-ui="post-header-series"]')
-    await expect(headerSeries).toBeVisible()
-    await expect(headerSeries.locator(".headerSeriesJump")).toHaveAttribute("href", "#post-series-card")
-    await expect(headerSeries.locator(".headerSeriesArchiveLink")).toHaveAttribute(
+    // 홈과 글 상세의 헤더 컨테이너 폭이 1024px(64rem)로 정확히 일치한다 (폭 점프 금지)
+    const detailHeaderWidth = await page
+      .locator('[data-ui="app-header"] .container')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().width))
+    expect(detailHeaderWidth).toBe(homeHeaderWidth)
+    expect(detailHeaderWidth).toBe(1024)
+
+    // cover.hiddenInSingle 유지 및 상단 시리즈 점 배지 미노출
+    await expect(page.locator(".thumbnailTrigger")).toHaveCount(0)
+    await expect(page.locator('[data-ui="post-header-series"]')).toHaveCount(0)
+    await expect(page.locator("#post-series-card")).toBeVisible()
+    await expect(page.locator("#post-series-card .seriesArchiveLink")).toHaveAttribute(
       "href",
       "/series#JVM%20%EC%8B%AC%ED%99%94%20%EC%8B%9C%EB%A6%AC%EC%A6%88"
     )
-    await expect(page.locator("#post-series-card")).toBeVisible()
 
-    const thumbBox = await page.locator(".thumbnailTrigger").boundingBox()
-    expect(thumbBox).not.toBeNull()
-    if (thumbBox) {
-      const ratio = thumbBox.width / thumbBox.height
-      expect(Math.abs(ratio - 16 / 9)).toBeLessThan(0.08)
+    // 320px/390px 모바일에서 긴 시리즈 제목이 가로 오버플로우를 만들지 않는다
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1)
     }
-
-    // 커버가 없는 글은 타이포 중심 헤더를 유지하며 thumbnailTrigger를 렌더하지 않는다
-    await page.route("**/post/api/v1/posts/9602/hit", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ resultCode: "200-1", msg: "ok", data: { hitCount: 2 } }),
-      })
-    })
-    await page.route("**/post/api/v1/posts/9602", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          id: 9602,
-          createdAt: "2026-06-16T00:00:00Z",
-          modifiedAt: "2026-06-16T00:00:00Z",
-          authorId: 1,
-          authorName: "Aquila",
-          authorUsername: "aquila",
-          authorProfileImageDirectUrl: "/avatar.png",
-          title: "커버 없는 타이포 헤더 글",
-          content: "## 본문\n\n커버 이미지가 없는 일반 기술 글입니다.",
-          thumbnail: "",
-          summary: "",
-          summarySource: "NONE",
-          tags: ["Infra"],
-          category: [],
-          published: true,
-          listed: true,
-          likesCount: 0,
-          hitCount: 2,
-          actorCanModify: false,
-          actorCanDelete: false,
-        }),
-      })
-    })
-
-    await page.goto("/posts/9602")
-    await expect(page.getByRole("heading", { level: 1, name: "커버 없는 타이포 헤더 글" })).toBeVisible()
-    await expect(page.locator(".thumbnailTrigger")).toHaveCount(0)
-    await expect(page.locator('[data-ui="post-header-series"]')).toHaveCount(0)
   })
 
   test("/api/og 엔드포인트는 정상 요청에 PNG를 반환하고 비허용 쿼리 남용은 400으로 차단한다", async ({ request }) => {

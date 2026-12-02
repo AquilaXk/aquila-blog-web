@@ -114,7 +114,7 @@ const mockEmptyProfileLinks = async (page: Page) => {
 }
 
 test.describe("home feed product redesign", () => {
-  test("1440px 이상 홈은 간결한 intro hero·시리즈/RSS 진입점·topics rail·list card 구조를 사용한다", async ({ page }) => {
+  test("1440px 이상 홈은 intro 없이 topics rail·list card 구조를 사용한다", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await mockHomeFeedRedesignEndpoints(page)
 
@@ -131,11 +131,9 @@ test.describe("home feed product redesign", () => {
     await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630")
     await expect(page.locator(".desktopPanel")).toBeVisible()
     await expect(page.getByRole("heading", { level: 1, name: "최근 글" })).toBeVisible()
-    await expect(page.locator('[data-ui="feed-intro-hero"]')).toBeVisible()
-    await expect(page.locator('[data-ui="feed-intro-description"]')).toBeVisible()
-    await expect(page.locator('[data-ui="feed-entry-links"] a[href="/series"]')).toBeVisible()
-    await expect(page.locator('[data-ui="feed-entry-links"] a[href="/feed"]')).toBeVisible()
-    await expect(page.locator("header .searchButton")).toBeHidden()
+    await expect(page.locator(".feedDescription")).toHaveCount(0)
+    await expect(page.locator(".feedTitle p")).toHaveCount(0)
+    await expect(page.locator("header .searchButton")).toBeVisible()
     const headerHeight = await page.locator("header").evaluate((el) => Math.round(el.getBoundingClientRect().height))
     expect(headerHeight).toBeLessThanOrEqual(84)
     await expect(page.locator('[data-ui="feed-post-card"]').nth(2)).toBeVisible()
@@ -186,8 +184,8 @@ test.describe("home feed product redesign", () => {
     await expect(entry.getByRole("heading")).toHaveCSS("font-weight", "700")
     await expect(entry.locator(".summary")).toHaveCSS("font-size", "16px")
     await expect(entry.locator(".summary")).toHaveCSS("line-height", "26px")
-    await expect(entry.locator(".summary")).toHaveCSS("-webkit-line-clamp", "3")
-    await expect(entry.locator(".meta")).toHaveCSS("font-size", "14px")
+    await expect(entry.locator(".summary")).toHaveCSS("-webkit-line-clamp", "5")
+    await expect(entry.locator(".meta")).toHaveCSS("font-size", "15px")
     await expect(entry).toHaveCSS("box-shadow", "none")
     await expect(entry).toHaveCSS("border-top-width", "0px")
     await expect(page.locator("body")).toHaveCSS("font-family", /-apple-system/)

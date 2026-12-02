@@ -57,18 +57,13 @@ test.describe("core smoke detail layout", () => {
     expect(detailStyles).toContain("padding: 2rem 0 4.5rem;")
     expect(detailStyles).toContain(".postSidebar")
     expect(detailStyles).toContain("border-bottom: 1px solid var(--aq-border);")
-    expect(detailStyles).toContain(".detailTocRail")
-    expect(detailStyles).toContain("@media (min-width: ${breakpoint.xl}px)")
-    expect(detailStyles).toContain("minmax(0, var(--article-readable-width, 46.5rem))")
+    expect(detailStyles).toContain(".sidebarStickySlot")
     expect(detailStyles).toContain("top: calc(var(--app-header-height, 65px) + 1.25rem);")
     expect(detailStyles).not.toContain("top: 94px;")
     expect(detailStyles).not.toContain("translateY(-1px)")
     expect(detailStyles).not.toContain("transform 0.18s ease")
     expect(detailStyles).toContain("border-left: 1px solid var(--aq-border);")
     expect(detailStyles).toContain("padding: 0 0 0 0.875rem;")
-    expect(detailStyles).toContain("min-height: 28px;")
-    expect(detailStyles).toContain("padding: 0.25rem 0;")
-    expect(detailStyles).toContain("@media (pointer: coarse)")
     expect(detailStyles).toContain("min-height: ${control.lg}px;")
     expect(detailStyles).toContain("padding: 0.5rem 0;")
     expect(detailStyles).toContain("font-size: 0.8125rem;")
@@ -76,7 +71,6 @@ test.describe("core smoke detail layout", () => {
     expect(detailStyles).not.toContain("button[data-active=\"true\"]::before")
     expect(detailSource).toContain('data-toc={showStickyToc ? "true" : "false"}')
     expect(detailSource).toContain("PostLayoutSidebar")
-    expect(detailSource).toContain("RightTocRail")
     expect(detailStyles).not.toContain("width: min(100%, 864px);")
     expect(detailStyles).toContain("@media (max-width: ${breakpoint.lg - 1}px)")
     expect(detailStyles).toContain("display: block;")
@@ -431,37 +425,10 @@ test.describe("core smoke detail layout", () => {
   })
 
   expect(tocDensityMetrics.listHeight).toBeLessThanOrEqual(560)
-  // P1 상세 데스크톱 TOC 밀도 압축: fine pointer(데스크톱)는 28~38px, coarse(터치)만 44px 유지
-  expect(tocDensityMetrics.maxRowHeight).toBeGreaterThanOrEqual(24)
-  expect(tocDensityMetrics.maxRowHeight).toBeLessThanOrEqual(38)
+  // HIG P5-1(#1331): TOC row hit area ≥44 (dense ≤34 계약 폐기)
+  expect(tocDensityMetrics.maxRowHeight).toBeGreaterThanOrEqual(44)
+  expect(tocDensityMetrics.maxRowHeight).toBeLessThanOrEqual(64)
   expect(tocDensityMetrics.rowFontSize).toBeLessThanOrEqual(13.5)
-
-  // 1440px 데스크톱 3열 배치 검증: [좌측 메타 | 중앙 744px 본문 | 우측 스티키 TOC] 및 히어로 구분선 정렬
-  const threeColGeometry = await page.evaluate(() => {
-    const hero = document.querySelector<HTMLElement>(".detailHero")?.getBoundingClientRect()
-    const sidebar = document.querySelector<HTMLElement>(".postSidebar")?.getBoundingClientRect()
-    const article = document.querySelector<HTMLElement>("article")?.getBoundingClientRect()
-    const tocRail = document.querySelector<HTMLElement>(".detailTocRail")?.getBoundingClientRect()
-    if (!hero || !sidebar || !article || !tocRail) return null
-    return {
-      heroLeft: Math.round(hero.left),
-      heroRight: Math.round(hero.right),
-      sidebarX: Math.round(sidebar.left),
-      articleX: Math.round(article.left),
-      articleWidth: Math.round(article.width),
-      tocX: Math.round(tocRail.left),
-      tocRight: Math.round(tocRail.right),
-    }
-  })
-  expect(threeColGeometry).not.toBeNull()
-  if (threeColGeometry) {
-    expect(threeColGeometry.sidebarX).toBeLessThan(threeColGeometry.articleX)
-    expect(threeColGeometry.articleX).toBeLessThan(threeColGeometry.tocX)
-    expect(threeColGeometry.articleWidth).toBeGreaterThanOrEqual(740)
-    expect(threeColGeometry.articleWidth).toBeLessThanOrEqual(748)
-    expect(Math.abs(threeColGeometry.heroLeft - threeColGeometry.sidebarX)).toBeLessThanOrEqual(8)
-    expect(Math.abs(threeColGeometry.heroRight - threeColGeometry.tocRight)).toBeLessThanOrEqual(8)
-  }
 
   await expect(page.locator("article h2", { hasText: "자동 표시 섹션 28" })).toHaveCount(1)
 
@@ -663,23 +630,5 @@ test.describe("core smoke detail layout", () => {
   await expect(rightToc).toBeVisible()
   await expect(rightToc.getByRole("button", { name: "태블릿 목차 섹션 01" })).toBeVisible()
   await expect(page.locator('[aria-label="접이식 목차"]')).toBeHidden()
-  // 1024px~1279px 2열 레이아웃에서는 TOC가 좌측 사이드바 메타보다 상단에 우선 배치된다.
-  const twoColGeometry = await page.evaluate(() => {
-    const toc = document.querySelector<HTMLElement>(".detailTocRail")?.getBoundingClientRect()
-    const sidebar = document.querySelector<HTMLElement>(".postSidebar")?.getBoundingClientRect()
-    const article = document.querySelector<HTMLElement>("article")?.getBoundingClientRect()
-    if (!toc || !sidebar || !article) return null
-    return {
-      tocTop: Math.round(toc.top),
-      sidebarTop: Math.round(sidebar.top),
-      tocLeft: Math.round(toc.left),
-      articleLeft: Math.round(article.left),
-    }
-  })
-  expect(twoColGeometry).not.toBeNull()
-  if (twoColGeometry) {
-    expect(twoColGeometry.tocTop).toBeLessThan(twoColGeometry.sidebarTop)
-    expect(twoColGeometry.tocLeft).toBeLessThan(twoColGeometry.articleLeft)
-  }
 })
 })

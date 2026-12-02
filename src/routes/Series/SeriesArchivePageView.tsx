@@ -1,3 +1,7 @@
+/**
+ * 참조 구현:
+ * - timlrx/tailwind-nextjs-starter-blog (app/Main.tsx, layouts/ListLayout.tsx, components/Tag.tsx, MIT License)
+ */
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import React, { useEffect, useRef } from "react"
@@ -19,7 +23,6 @@ export type SeriesArchiveStatus = "ready" | "degraded" | "shell"
 
 export const SERIES_ARCHIVE_COPY = {
   ko: {
-    kicker: "아카이브",
     title: "연재 시리즈",
     description: "주제별로 이어서 읽을 수 있도록 연재 글을 모았습니다.",
     emptyTitle: "아직 공개된 연재 시리즈가 없습니다.",
@@ -31,14 +34,13 @@ export const SERIES_ARCHIVE_COPY = {
     updatedLabel: "최근 업데이트",
   },
   en: {
-    kicker: "ARCHIVE",
     title: "Series",
-    description: "Curated multi-part writing grouped by topic.",
+    description: "Multi-part writing organized in reading order.",
     emptyTitle: "No series published yet.",
     emptyDesc: "Multi-part articles will appear here once published.",
     errorTitle: "Failed to load series.",
     errorDesc: "Please try again shortly or browse all posts.",
-    startReading: "Start reading",
+    startReading: "Read from start",
     postCountUnit: " posts",
     updatedLabel: "Updated",
   },
@@ -99,7 +101,6 @@ export const SeriesArchivePageView: React.FC<Props> = ({
     <SeriesArchiveShell data-ui="series-archive-shell">
       <header className="seriesPageHeader">
         <div className="seriesPageTitleGroup">
-          <span className="seriesPageKicker">{copy.kicker}</span>
           <h1 className="seriesPageHeading">{copy.title}</h1>
           <p className="seriesPageDesc">{copy.description}</p>
         </div>
@@ -113,8 +114,8 @@ export const SeriesArchivePageView: React.FC<Props> = ({
       <div className="seriesBody">
         {isLoading ? (
           <div className="seriesSkeletonList" role="status" aria-busy="true" aria-label={t("loadingMore")}>
-            <div className="seriesSkeletonCard" />
-            <div className="seriesSkeletonCard" />
+            <div className="seriesSkeletonRow" />
+            <div className="seriesSkeletonRow" />
           </div>
         ) : isError ? (
           <ErrorState
@@ -145,69 +146,72 @@ export const SeriesArchivePageView: React.FC<Props> = ({
               <section
                 key={group.name}
                 id={group.anchorId}
-                className="seriesGroupCard"
+                className="seriesGroupSection"
                 data-ui="series-archive-card"
                 aria-labelledby={`series-heading-${groupIndex}`}
               >
-                <div className="seriesCardHead">
-                  <div className="seriesCardTitleBlock">
-                    <div className="seriesCardMetaRow">
-                      <span className="seriesCardIndex">
-                        {`SERIES ${String(groupIndex + 1).padStart(2, "0")}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{`${group.postCount}${copy.postCountUnit}`}</span>
-                      {updatedLabel ? (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{`${copy.updatedLabel} ${updatedLabel}`}</span>
-                        </>
-                      ) : null}
-                    </div>
-                    <h2 id={`series-heading-${groupIndex}`} className="seriesCardTitle">
+                <dl className="seriesMetaColumn">
+                  <dt className="srOnly">{copy.updatedLabel}</dt>
+                  {updatedLabel ? (
+                    <dd className="seriesMetaDate">
+                      <time dateTime={group.latestUpdatedAt}>{updatedLabel}</time>
+                    </dd>
+                  ) : null}
+                  <dd className="seriesMetaCount">{`${group.postCount}${copy.postCountUnit}`}</dd>
+                </dl>
+
+                <div className="seriesContentColumn">
+                  <div className="seriesTitleGroup">
+                    <h2 id={`series-heading-${groupIndex}`} className="seriesTitle">
                       {group.name}
                     </h2>
+                    {group.tags.length > 0 ? (
+                      <div className="seriesTagRow">
+                        {group.tags.map((tag) => (
+                          <Link
+                            key={tag}
+                            href={`/?tag=${encodeURIComponent(tag)}`}
+                            className="seriesTagLink"
+                          >
+                            {tag}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
+
+                  <ol className="seriesEpisodeList">
+                    {group.items.map((item, idx) => {
+                      const orderNum = item.seriesOrder ?? idx + 1
+                      const dateText = formatDate(item.createdAt, locale)
+                      return (
+                        <li key={item.id} className="seriesEpisodeItem">
+                          <Link href={toCanonicalPostPath(item.id)} className="seriesEpisodeLink">
+                            <span className="episodeOrder">{`${orderNum}.`}</span>
+                            <span className="episodeTitle">{item.title}</span>
+                            {dateText ? (
+                              <time className="episodeDate" dateTime={item.createdAt}>
+                                {dateText}
+                              </time>
+                            ) : null}
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ol>
+
                   {firstPost ? (
-                    <Link
-                      href={toCanonicalPostPath(firstPost.id)}
-                      className="seriesStartLink"
-                    >
-                      <span>{copy.startReading}</span>
-                      <span aria-hidden="true">→</span>
-                    </Link>
+                    <div className="seriesReadAction">
+                      <Link
+                        href={toCanonicalPostPath(firstPost.id)}
+                        className="seriesStartLink"
+                      >
+                        <span>{copy.startReading}</span>
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                    </div>
                   ) : null}
                 </div>
-
-                <ol className="seriesEpisodeList">
-                  {group.items.map((item, idx) => {
-                    const orderNum = item.seriesOrder ?? idx + 1
-                    const dateText = formatDate(item.createdAt, locale)
-                    return (
-                      <li key={item.id} className="seriesEpisodeItem">
-                        <Link href={toCanonicalPostPath(item.id)} className="seriesEpisodeLink">
-                          <span className="episodeOrder">{String(orderNum).padStart(2, "0")}.</span>
-                          <span className="episodeTitle">{item.title}</span>
-                          {dateText ? <time className="episodeDate" dateTime={item.createdAt}>{dateText}</time> : null}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ol>
-
-                {group.tags.length > 0 ? (
-                  <div className="seriesTagRow">
-                    {group.tags.map((tag) => (
-                      <Link
-                        key={tag}
-                        href={`/?tag=${encodeURIComponent(tag)}`}
-                        className="seriesTagChip"
-                      >
-                        <span className="seriesTagVisual">{tag}</span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
               </section>
             )
           })

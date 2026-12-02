@@ -1,5 +1,5 @@
-// 참조 구현: satnaing/astro-paper (MIT, Copyright (c) 2023 Sat Naing) & adityatelange/hugo-PaperMod (MIT)
-// 1200x630 기술블로그 동적 OpenGraph PNG 렌더러 (에디토리얼 1px 헤어라인 + TrueType <path> + sharp + SLRU 스캔 내성 캐시)
+// 참조 구현: timlrx/tailwind-nextjs-starter-blog (MIT, Copyright (c) 2021 Timothy Lin)
+// 1200x630 기술블로그 동적 OpenGraph PNG 렌더러 (플랫 타이포그래피·1px 헤어라인 + TrueType <path> + sharp + SLRU 스캔 내성 캐시)
 import fs from "node:fs"
 import path from "node:path"
 import sharp from "sharp"
@@ -18,7 +18,7 @@ const MAX_PROBATION_CACHE_ENTRIES = 16
 const MAX_CONCURRENT_OG_RENDERS = 4
 const FONT_REL_PATH = "public/fonts/IBMPlexSansKR-SemiBold.ttf"
 const MASCOT_REL_PATH = "public/brand-mascot.d43c0dc3.png"
-const MASCOT_SIZE = 40
+const MASCOT_SIZE = 44
 
 export class OgRenderBusyError extends Error {
   constructor() {
@@ -54,7 +54,7 @@ const getRoundedMascotBuffer = (): Promise<Buffer | null> => {
     const mascotPath = resolvePublicAssetPath(MASCOT_REL_PATH)
     if (!fs.existsSync(mascotPath)) return null
     const maskSvg = Buffer.from(
-      `<svg width="${MASCOT_SIZE}" height="${MASCOT_SIZE}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${MASCOT_SIZE}" height="${MASCOT_SIZE}" rx="8" ry="8" fill="${colors.light.gray1}"/></svg>`
+      `<svg width="${MASCOT_SIZE}" height="${MASCOT_SIZE}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${MASCOT_SIZE}" height="${MASCOT_SIZE}" rx="10" ry="10" fill="${colors.light.gray1}"/></svg>`
     )
     return sharp(mascotPath)
       .resize(MASCOT_SIZE, MASCOT_SIZE, { fit: "cover" })
@@ -85,36 +85,10 @@ export const buildOgCardSvg = (
   const siteTitle = (CONFIG.blog.title || "AquilaLog").trim()
   const siteDomain = resolveSiteDomainLabel()
 
-  const cardLeft = 48
-  const cardTop = 44
-  const cardWidth = 1104
-  const cardHeight = 542
-  const contentLeft = 104
-  const contentRight = 1096
+  const contentLeft = 88
+  const contentRight = 1112
   const maxTextWidth = contentRight - contentLeft
-
-  const rawKickerLabel = (params.category || "TECH POST").toUpperCase()
-  const kickerFontSize = 18
-  const kickerTextX = contentLeft + 18
-  const kickerLabel =
-    font.wrapTextLines(rawKickerLabel, kickerFontSize, maxTextWidth - 18, 1, 1.1)[0] ??
-    rawKickerLabel
-  const kickerWidth = font.measureTextWidth(kickerLabel, kickerFontSize, 1.1)
-  const kickerPath = font.renderTextToSvgPathD(
-    kickerLabel,
-    kickerTextX,
-    118,
-    kickerFontSize,
-    1.1
-  )
-
-  const editionLabel = "ENGINEERING NOTE"
-  const editionWidth = font.measureTextWidth(editionLabel, 15, 1.3)
-  const editionX = contentRight - editionWidth
-  const editionPath =
-    kickerLabel !== editionLabel && editionX > kickerTextX + kickerWidth + 36
-      ? font.renderTextToSvgPathD(editionLabel, editionX, 117, 15, 1.3)
-      : ""
+  const footerDividerY = 486
 
   const linesAt62 = font.wrapTextLines(params.title, 62, maxTextWidth, 2, -0.8)
   let titleFontSize: number
@@ -141,34 +115,36 @@ export const buildOgCardSvg = (
     }
   }
 
-  const chipHeight = 36
-  const chipPadX = 14
-  const chipGap = 10
-  const tagFontSize = 18
-  const fittedChips: Array<{ label: string; x: number; width: number }> = []
-  let cursorX = contentLeft
-  for (const rawTag of params.tags) {
-    const label = `#${rawTag}`
-    const textWidth = font.measureTextWidth(label, tagFontSize, 0)
-    const chipWidth = Math.ceil(textWidth + chipPadX * 2)
-    if (cursorX + chipWidth > contentRight) break
-    fittedChips.push({ label, x: cursorX, width: chipWidth })
-    cursorX += chipWidth + chipGap
-  }
+  const categoryFontSize = 22
+  const categoryLine = params.category
+    ? (font.wrapTextLines(params.category, categoryFontSize, maxTextWidth, 1, 0)[0] ?? "")
+    : ""
+  const hasCategory = Boolean(categoryLine)
 
-  const bandTop = 144
-  const bandBottom = 478
+  const tagFontSize = 22
+  const rawTagText = params.tags.length > 0 ? params.tags.join("   ") : ""
+  const tagLine = rawTagText
+    ? (font.wrapTextLines(rawTagText, tagFontSize, maxTextWidth, 1, 0)[0] ?? "")
+    : ""
+  const hasTags = Boolean(tagLine)
+
+  const bandTop = 76
+  const bandBottom = footerDividerY - 24
   const capHeight = titleFontSize * 0.72
   const titleBlockHeight = Math.max(0, titleLines.length - 1) * titleLineHeight + capHeight
-  const hasFittedTags = fittedChips.length > 0
-  const titleToChipsGap = titleLines.length <= 1 ? 40 : titleLines.length === 2 ? 34 : 28
-  const compositeHeight = hasFittedTags
-    ? titleBlockHeight + titleToChipsGap + chipHeight
-    : titleBlockHeight
+  const categoryHeight = hasCategory ? categoryFontSize + 24 : 0
+  const tagsHeight = hasTags ? 32 + tagFontSize : 0
+  const compositeHeight = categoryHeight + titleBlockHeight + tagsHeight
   const groupTop = Math.round(
-    bandTop + Math.max(20, (bandBottom - bandTop - compositeHeight) * 0.46)
+    bandTop + Math.max(16, (bandBottom - bandTop - compositeHeight) * 0.48)
   )
-  const firstTitleBaselineY = Math.round(groupTop + capHeight)
+
+  const categoryBaselineY = Math.round(groupTop + categoryFontSize * 0.8)
+  const categoryPath = hasCategory
+    ? font.renderTextToSvgPathD(categoryLine, contentLeft, categoryBaselineY, categoryFontSize, 0)
+    : ""
+
+  const firstTitleBaselineY = Math.round(groupTop + categoryHeight + capHeight)
   const lastTitleBaselineY =
     firstTitleBaselineY + Math.max(0, titleLines.length - 1) * titleLineHeight
 
@@ -186,55 +162,29 @@ export const buildOgCardSvg = (
     }
   }
 
-  let tagsMarkup = ""
-  if (hasFittedTags) {
-    const tagChips: string[] = []
-    const chipY = Math.min(
-      bandBottom - chipHeight - 24,
-      Math.round(lastTitleBaselineY + titleToChipsGap)
-    )
-    for (const chip of fittedChips) {
-      const tagPathD = font.renderTextToSvgPathD(
-        chip.label,
-        chip.x + chipPadX,
-        chipY + 24,
-        tagFontSize,
-        0
-      )
-      if (tagPathD) {
-        tagChips.push(
-          `<rect x="${chip.x}" y="${chipY}" width="${chip.width}" height="${chipHeight}" rx="4" ry="4" fill="${editorial.surfaceElevated}" stroke="${editorial.border}" stroke-width="1"/>`,
-          `<path d="${tagPathD}" fill="${palette.gray11}"/>`
-        )
-      }
-    }
-    tagsMarkup = tagChips.join("")
-  }
+  const tagBaselineY = Math.min(bandBottom - 8, Math.round(lastTitleBaselineY + 48))
+  const tagPath = hasTags
+    ? font.renderTextToSvgPathD(tagLine, contentLeft, tagBaselineY, tagFontSize, 0)
+    : ""
 
-  const brandNameX = hasMascot ? contentLeft + MASCOT_SIZE + 14 : contentLeft
-  const brandNamePath = font.renderTextToSvgPathD(siteTitle, brandNameX, 534, 24, -0.2)
-  const domainWidth = font.measureTextWidth(siteDomain, 19, 0)
+  const brandNameX = hasMascot ? contentLeft + MASCOT_SIZE + 16 : contentLeft
+  const brandNamePath = font.renderTextToSvgPathD(siteTitle, brandNameX, 558, 26, -0.2)
+  const domainWidth = font.measureTextWidth(siteDomain, 20, 0)
   const domainPath = font.renderTextToSvgPathD(
     siteDomain,
     Math.max(brandNameX + 220, contentRight - domainWidth),
-    533,
-    19,
+    557,
+    20,
     0
   )
 
   return [
     `<svg width="${OG_IMAGE_WIDTH}" height="${OG_IMAGE_HEIGHT}" viewBox="0 0 ${OG_IMAGE_WIDTH} ${OG_IMAGE_HEIGHT}" xmlns="http://www.w3.org/2000/svg">`,
-    `<defs><clipPath id="og-card-clip"><rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="4" ry="4"/></clipPath></defs>`,
-    `<rect width="${OG_IMAGE_WIDTH}" height="${OG_IMAGE_HEIGHT}" fill="${editorial.pageBackgroundColor}"/>`,
-    `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="4" ry="4" fill="${editorial.readableSurface}" stroke="${editorial.border}" stroke-width="1"/>`,
-    `<rect x="${cardLeft}" y="${cardTop}" width="${cardWidth}" height="3" fill="${editorial.accent}" clip-path="url(#og-card-clip)"/>`,
-    `<rect x="${contentLeft}" y="107" width="8" height="8" rx="2" fill="${editorial.accent}"/>`,
-    kickerPath ? `<path d="${kickerPath}" fill="${palette.accentLink}"/>` : "",
-    editionPath ? `<path d="${editionPath}" fill="${palette.gray9}"/>` : "",
-    `<line x1="${contentLeft}" y1="144" x2="${contentRight}" y2="144" stroke="${editorial.border}" stroke-width="1"/>`,
+    `<rect width="${OG_IMAGE_WIDTH}" height="${OG_IMAGE_HEIGHT}" fill="${editorial.readableSurface}"/>`,
+    categoryPath ? `<path d="${categoryPath}" fill="${palette.accentLink}"/>` : "",
     titlePaths.join(""),
-    tagsMarkup,
-    `<line x1="${contentLeft}" y1="478" x2="${contentRight}" y2="478" stroke="${editorial.border}" stroke-width="1"/>`,
+    tagPath ? `<path d="${tagPath}" fill="${palette.gray10}"/>` : "",
+    `<line x1="${contentLeft}" y1="${footerDividerY}" x2="${contentRight}" y2="${footerDividerY}" stroke="${editorial.border}" stroke-width="1"/>`,
     brandNamePath ? `<path d="${brandNamePath}" fill="${palette.gray12}"/>` : "",
     domainPath ? `<path d="${domainPath}" fill="${palette.gray10}"/>` : "",
     `</svg>`,
@@ -308,7 +258,7 @@ export const renderOgCardPngBuffer = async (params: OgCardQueryParams): Promise<
 
     let pipeline = sharp(Buffer.from(svgMarkup))
     if (mascotBuffer) {
-      pipeline = pipeline.composite([{ input: mascotBuffer, left: 104, top: 506 }])
+      pipeline = pipeline.composite([{ input: mascotBuffer, left: 88, top: 526 }])
     }
     const pngBuffer = await pipeline.png({ compressionLevel: 6 }).toBuffer()
 

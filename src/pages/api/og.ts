@@ -1,4 +1,4 @@
-// 참조 구현: satnaing/astro-paper (MIT) — 게시물 공유용 동적 OpenGraph 이미지 엔드포인트
+// 참조 구현: timlrx/tailwind-nextjs-starter-blog (MIT) — 게시물 공유용 동적 OpenGraph 이미지 엔드포인트
 import type { NextApiRequest, NextApiResponse } from "next"
 import { CONFIG } from "site.config"
 import {
@@ -7,11 +7,11 @@ import {
   OgRenderBusyError,
   renderOgCardPngBuffer,
 } from "src/libs/og/ogCardRenderer.server"
+import { parseOgQueryParams } from "src/libs/og/ogUrl"
 import {
   MAX_OG_RAW_QUERY_LENGTH,
-  parseOgQueryParams,
   validateOgQueryAbuse,
-} from "src/libs/og/ogUrl"
+} from "src/libs/og/ogQueryValidation.server"
 import { parseIpv6Words } from "src/libs/network/publicHostSafety"
 import { resolveTrustedClientIp } from "src/libs/server/backend"
 

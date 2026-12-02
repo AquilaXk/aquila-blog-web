@@ -21,17 +21,18 @@
 
 ## 2. 3대 표면 체계 정량 규격
 
-| 항목 | 공개 에디토리얼 (`/`, `/posts/[id]`, `/about`) | 회사·제품 쇼케이스 (`/company`, `/download`, `/easysubway`) | 관리자 스튜디오 (`/admin/*`, `MarkdownEditor`) |
+| 항목 | 공개 에디토리얼 (`/`, `/posts/[id]`, `/series`, `/about`) | 회사·제품 쇼케이스 (`/company`, `/download`, `/easysubway`) | 관리자 스튜디오 (`/admin/*`, `MarkdownEditor`) |
 | --- | --- | --- | --- |
 | 기본 배경 | `#f7f7f5` (`--aq-page-bg`), 본문 면 `#ffffff` (`--aq-surface`) | `#f8f9ff` ~ `#1f2340` (`marketingPalette.ts` 브랜드 스케일) | `adminSurface` / `#ffffff` (`readableSurface`) |
-| 랜드마크 | RootLayout `<main>` 공유 | 독립 `<main>` (`StandaloneShell`로 중첩 방지) | Full-bleed 워크스페이스 (`--admin-app-bg`) |
+| 랜드마크 | RootLayout `<main>` 공유 (`64rem` 단일 컨테이너) | 독립 `<main>` (`StandaloneShell`로 중첩 방지) | Full-bleed 워크스페이스 (`--admin-app-bg`) |
 | 구획 문법 | `1px solid var(--aq-border)` 헤어라인 + 여백, 카드 그림자 미사용 | 플로팅 목업·카드 `bentoShadow` / `shadowFloating` 허용 | `--admin-border` 1px 경계 + 플랫 툴바 |
-| 버튼·칩 형태 | 사각 컨트롤(`0.25rem`~`0.625rem`), 필(pill) 버튼 배제 | CTA 필(`9999px`)·버전 칩 허용 | 사각 툴바 버튼(`6px`), 상태 dot(`statusDot`) |
+| 버튼·칩 형태 | 사각 컨트롤(`0.25rem`~`0.625rem`), 필(pill)·태그 칩 박스·상태 dot 배제 | CTA 필(`9999px`)·버전 칩 허용 | 사각 툴바 버튼(`6px`), 상태 dot(`statusDot`) |
 | 본문 가독 폭 | `46.5rem` (`744px`) | 섹션 그리드 `1080px` / `75rem` | 에디터 라이브 시트 `744px` 단일 패리티 |
 | 본문 타이포 | `1rem` / `line-height: 1.74` / `word-break: keep-all` | 디스플레이 헤딩 강조 계층 | 본문 `1rem / 1.74` + 고정폭 모노 보조 배지 |
 | 집중 모드 크롬 | 해당 없음 | 해당 없음 | `data-writing-focus="hidden"` 최소 불투명도 `0.48`~`0.52` |
 
-- 파스텔 상태 배경 박스, box-in-box 장식 카드, 이모지 상태 배지 대신 텍스트·1px 보더·상태 dot·모노 라벨(`editorialLabel`: `11px`, `700`, `0.08em`, `uppercase`)을 쓴다.
+- **공개 에디토리얼 표면 (`/`, `/posts/[id]`, `/series`, `/about`)**: 단일 OSS 정본(`timlrx/tailwind-nextjs-starter-blog`)의 타이포그래피·`1px` 헤어라인·텍스트 링크 문법만 따른다. 파스텔 상태 배경 박스, box-in-box 장식 카드, 상태 dot, 모노 uppercase 키커(`SERIES 01`, `ENGINEERING NOTE` 등), 태그 칩 박스를 쓰지 않는다.
+- **관리자 스튜디오 (`/admin/*`)**: 파스텔 상태 배경 박스나 이모지 배지 대신 텍스트·1px 보더·상태 dot(`statusDot`)·모노 라벨(`editorialLabel`: `11px`, `700`, `0.08em`, `uppercase`)을 관리자 운영·상태 표시에 한정해 쓴다.
 - 피드 본문 태그 목록(`.tagLink`)·태그 레일 버튼·칩 레일은 영문 대소문자 보존(`text-transform` 미적용)을 원칙으로 한다.
 
 ## 3. 반응형 브레이크포인트 및 레일 계약
@@ -43,7 +44,7 @@
 | `breakpoint.lg` | `1024` | 포스트 상세 좌측 메타·목차 레일 표시, 본문 하단 `.mobileMetaTags`·`.mobileBackWrap` 숨김(`AdjacentNav`는 전 해상도 노출) |
 | `FEED_TAG_RAIL_CHIP_MAX_PX` | `1200` | 홈 태그 세로 레일 숨김, 1열 상단 가로 칩 레일(`.chipRail`) 표시 |
 | `FEED_TAG_RAIL_DESKTOP_MIN_PX` | `1201` | 홈 `220px` 좌측 헤어라인 스티키 태그 레일(`.desktopPanel`) 표시 |
-| `breakpoint.xl` | `1280` | 피드 본문-레일 간격 `3.5rem` 확장, 상세 3열(`80rem`) 헤더·본문 폭 정렬 |
+| `breakpoint.xl` | `1280` | 피드 본문-레일 간격 `6rem` 확장, 공개 전 라우트 헤더·본문 `64rem`(`1024px`) 폭 고정 |
 
 ## 4. 레이어(`zIndexes`) 및 오버레이 계약
 

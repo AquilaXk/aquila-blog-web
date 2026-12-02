@@ -63,7 +63,6 @@ export const StyledWrapper = styled.div`
     width: 100%;
     margin: 0 auto;
     grid-template-columns: 240px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
     column-gap: 2.5rem;
     align-items: start;
     padding: 2rem 0 4.5rem;
@@ -71,27 +70,7 @@ export const StyledWrapper = styled.div`
     overflow: visible;
   }
 
-  .detailTocRail {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--aq-border);
-  }
-
-  .detailLayout[data-toc="false"] .detailTocRail {
-    display: none;
-  }
-
-  .postSidebar {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
   article {
-    grid-column: 2;
-    grid-row: 1 / span 2;
     margin: 0;
     max-width: none;
     display: grid;
@@ -100,39 +79,6 @@ export const StyledWrapper = styled.div`
     width: 100%;
     position: relative;
     z-index: 0;
-  }
-
-  @media (min-width: ${breakpoint.xl}px) {
-    .detailLayout {
-      grid-template-columns:
-        minmax(184px, 208px)
-        minmax(0, var(--article-readable-width, 46.5rem))
-        minmax(184px, 208px);
-      grid-template-rows: auto;
-      justify-content: center;
-      column-gap: 2.25rem;
-    }
-
-    .postSidebar {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    article {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    .detailTocRail {
-      grid-column: 3;
-      grid-row: 1;
-      position: sticky;
-      top: calc(var(--app-header-height, 65px) + 1.25rem);
-      align-self: start;
-      margin-bottom: 0;
-      padding-bottom: 0;
-      border-bottom: 0;
-    }
   }
 
   article > * {
@@ -155,7 +101,7 @@ export const StyledWrapper = styled.div`
 
   .sidebarAuthorList {
     margin: 0;
-    padding: 0 0 1.125rem;
+    padding: 0 0 1.5rem;
     border-bottom: 1px solid var(--aq-border);
   }
 
@@ -222,12 +168,12 @@ export const StyledWrapper = styled.div`
   }
 
   .sidebarSection {
-    padding: 1rem 0;
+    padding: 1.25rem 0;
     border-bottom: 1px solid var(--aq-border);
   }
 
   .sidebarHeading {
-    margin: 0 0 0.45rem;
+    margin: 0 0 0.375rem;
     color: var(--aq-muted);
     font-size: 0.75rem;
     line-height: 1rem;
@@ -239,29 +185,19 @@ export const StyledWrapper = styled.div`
   .sidebarTagList {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.25rem 0.75rem;
   }
 
   .sidebarTagLink {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 24px;
-    padding: 0.1875rem 0.5rem;
-    border-radius: 0.25rem;
-    background: var(--aq-surface-subtle);
-    color: var(--aq-text-secondary);
-    font-size: 0.78rem;
-    line-height: 1.35;
+    color: var(--aq-accent-link, var(--aq-accent));
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 500;
     text-decoration: none;
-    transition: color 120ms ease, background-color 120ms ease;
+    transition: color 120ms ease;
 
-    @media (hover: hover) {
-      &:hover {
-        background: var(--aq-surface);
-        color: var(--aq-accent-link, var(--aq-accent));
-      }
+    &:hover {
+      color: var(--aq-text);
     }
 
     &:focus-visible {
@@ -271,9 +207,10 @@ export const StyledWrapper = styled.div`
     }
 
     @media (pointer: coarse) {
+      display: inline-flex;
+      align-items: center;
       min-height: ${control.lg}px;
       min-width: ${control.lg}px;
-      padding: 0 0.5rem;
     }
   }
 
@@ -328,24 +265,21 @@ export const StyledWrapper = styled.div`
 
   .sidebarAdjacentGroup {
     display: grid;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .sidebarAdjacentLink {
     display: block;
-    color: var(--aq-text);
-    font-size: 0.84rem;
-    line-height: 1.42;
+    color: var(--aq-accent-link, var(--aq-accent));
+    font-size: 0.875rem;
+    line-height: 1.375rem;
     font-weight: 500;
     text-decoration: none;
     overflow-wrap: break-word;
     word-break: keep-all;
-    transition: color 120ms ease;
 
-    @media (hover: hover) {
-      &:hover {
-        color: var(--aq-accent-link, var(--aq-accent));
-      }
+    &:hover {
+      color: var(--aq-text);
     }
 
     &:focus-visible {
@@ -355,8 +289,16 @@ export const StyledWrapper = styled.div`
     }
   }
 
+  .sidebarStickySlot {
+    position: sticky;
+    top: calc(var(--app-header-height, 65px) + 1.25rem);
+    align-self: stretch;
+    margin-top: 1.25rem;
+    padding-top: 0;
+  }
+
   .sidebarBackWrap {
-    padding: 1rem 0;
+    padding: 1.25rem 0;
     border-bottom: 1px solid var(--aq-border);
 
     &:last-child {
@@ -370,16 +312,13 @@ export const StyledWrapper = styled.div`
     align-items: center;
     gap: 0.375rem;
     min-height: 36px;
-    color: var(--aq-muted);
-    font-size: 0.84rem;
+    color: var(--aq-accent-link, var(--aq-accent));
+    font-size: 0.875rem;
     font-weight: 500;
     text-decoration: none;
-    transition: color 120ms ease;
 
-    @media (hover: hover) {
-      &:hover {
-        color: var(--aq-text);
-      }
+    &:hover {
+      color: var(--aq-text);
     }
 
     &:focus-visible {
@@ -466,7 +405,7 @@ export const StyledWrapper = styled.div`
       padding: 0;
       list-style: none;
       display: block;
-      max-height: min(34rem, calc(100vh - var(--app-header-height, 65px) - 7rem));
+      max-height: min(28rem, calc(100vh - 14rem));
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-width: thin;
@@ -503,24 +442,19 @@ export const StyledWrapper = styled.div`
       text-align: left;
       border: 0;
       border-radius: 0;
-      min-height: 28px;
+      min-height: ${control.lg}px;
       box-sizing: border-box;
       max-width: 100%;
-      padding: 0.25rem 0;
+      padding: 0.5rem 0;
       background: transparent;
       color: var(--aq-text-secondary);
       font-size: 0.8125rem;
-      line-height: 1.38;
+      line-height: 1.4;
       cursor: pointer;
       white-space: normal;
       overflow-wrap: anywhere;
       word-break: keep-all;
       transition: color 0.15s ease;
-
-      @media (pointer: coarse) {
-        min-height: ${control.lg}px;
-        padding: 0.5rem 0;
-      }
     }
 
     button:hover {
@@ -541,10 +475,6 @@ export const StyledWrapper = styled.div`
     }
 
     .postSidebar {
-      display: none;
-    }
-
-    .detailTocRail {
       display: none;
     }
 

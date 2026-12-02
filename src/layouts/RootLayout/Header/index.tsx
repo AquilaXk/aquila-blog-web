@@ -124,20 +124,15 @@ const StyledWrapper = styled.header`
     width: 100%;
     max-width: 64rem;
     margin: 0 auto;
-    padding: 0.625rem 1rem;
+    padding: 1.25rem 1rem;
     gap: 1rem;
 
     @media (min-width: 640px) {
-      padding: 0.75rem 1.5rem;
+      padding: 1.5rem 1.5rem;
     }
 
     @media (min-width: 1280px) {
       padding: 0.75rem 0;
-
-      &[data-full-width="true"] {
-        max-width: 80rem;
-        padding: 0.75rem 1.5rem;
-      }
     }
   }
 `

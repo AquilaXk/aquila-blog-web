@@ -105,7 +105,6 @@ const SeriesPage: NextPageWithLayout<SeriesPageProps> = ({
   const ogImage = resolveMetadataImageUrl(
     buildPostOgImagePath({
       title: copy.title,
-      category: "SERIES",
     }),
     CONFIG.link
   )

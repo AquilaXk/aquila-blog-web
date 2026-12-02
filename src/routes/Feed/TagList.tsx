@@ -27,19 +27,16 @@ export const toRepresentativeTagEntries = (
   currentTag: string | undefined,
   limit: number,
   expanded: boolean
-): TagEntry[] => {
-  if (expanded) return tagEntries
+) => {
+  if (expanded || tagEntries.length <= limit) return tagEntries
   if (limit <= 0) return []
 
-  const multiPostEntries = tagEntries.filter(([, count]) => count >= 2)
-  const candidatePool = multiPostEntries.length > 0 ? multiPostEntries : tagEntries
-  const leadingEntries = candidatePool.slice(0, limit)
+  const leadingEntries = tagEntries.slice(0, limit)
   if (!currentTag) return leadingEntries
 
-  if (leadingEntries.some(([tag]) => tag === currentTag)) return leadingEntries
   const currentEntry = tagEntries.find(([tag]) => tag === currentTag)
   if (!currentEntry) return leadingEntries
-  if (leadingEntries.length < limit) return [...leadingEntries, currentEntry]
+  if (leadingEntries.some(([tag]) => tag === currentTag)) return leadingEntries
   if (limit === 1) return [currentEntry]
 
   return [...leadingEntries.slice(0, limit - 1), currentEntry]
@@ -103,32 +100,30 @@ const TagList: React.FC = () => {
     [handleClickTag]
   )
 
-  const collapsedDesktopEntries = useMemo(
+  const desktopTagEntries = useMemo(
     () =>
       toRepresentativeTagEntries(
         tagEntries,
         currentTag,
         FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT,
-        false
+        desktopExpanded
       ),
-    [currentTag, tagEntries]
+    [currentTag, desktopExpanded, tagEntries]
   )
-  const collapsedChipEntries = useMemo(
+  const chipTagEntries = useMemo(
     () =>
       toRepresentativeTagEntries(
         tagEntries,
         currentTag,
         FEED_TAG_REPRESENTATIVE_CHIP_LIMIT,
-        false
+        chipExpanded
       ),
-    [currentTag, tagEntries]
+    [chipExpanded, currentTag, tagEntries]
   )
-  const desktopTagEntries = desktopExpanded ? tagEntries : collapsedDesktopEntries
-  const chipTagEntries = chipExpanded ? tagEntries : collapsedChipEntries
-  const hiddenDesktopTagCount = Math.max(tagEntries.length - collapsedDesktopEntries.length, 0)
-  const hiddenChipTagCount = Math.max(tagEntries.length - collapsedChipEntries.length, 0)
-  const hasExcessDesktopTags = hiddenDesktopTagCount > 0
-  const hasExcessChipTags = hiddenChipTagCount > 0
+  const hasExcessDesktopTags = tagEntries.length > FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT
+  const hasExcessChipTags = tagEntries.length > FEED_TAG_REPRESENTATIVE_CHIP_LIMIT
+  const hiddenDesktopTagCount = Math.max(tagEntries.length - FEED_TAG_REPRESENTATIVE_DESKTOP_LIMIT, 0)
+  const hiddenChipTagCount = Math.max(tagEntries.length - FEED_TAG_REPRESENTATIVE_CHIP_LIMIT, 0)
 
   return (
     <StyledWrapper id="topics">
@@ -143,7 +138,7 @@ const TagList: React.FC = () => {
             onClick={handleClickAll}
           >
             <span>{t("tagAll")}</span>
-            {typeof allCount === "number" ? <span className="allCount">{allCount}</span> : null}
+            {typeof allCount === "number" ? <span className="allCount">({allCount})</span> : null}
           </button>
           <ul className="desktopList">
             {desktopTagEntries.map(([key, count]) => (
@@ -156,7 +151,7 @@ const TagList: React.FC = () => {
                   onClick={handleClickTagButton}
                 >
                   <span className="name">{key}</span>
-                  <span className="count">{count}</span>
+                  <span className="count">({count})</span>
                 </button>
               </li>
             ))}
@@ -188,10 +183,8 @@ const TagList: React.FC = () => {
           aria-label={t("tagViewAllAria")}
           onClick={handleClickAll}
         >
-          <span className="chipVisual">
-            <span className="name">{t("tagAll")}</span>
-            {typeof allCount === "number" && <span className="count">{allCount}</span>}
-          </span>
+          <span className="name">{t("tagAll")}</span>
+          {typeof allCount === "number" && <span className="count">({allCount})</span>}
         </button>
         {chipTagEntries.map(([key, count]) => (
           <button
@@ -202,10 +195,8 @@ const TagList: React.FC = () => {
             aria-pressed={key === currentTag}
             onClick={handleClickTagButton}
           >
-            <span className="chipVisual">
-              <span className="name">{key}</span>
-              <span className="count">{count}</span>
-            </span>
+            <span className="name">{key}</span>
+            <span className="count">({count})</span>
           </button>
         ))}
         {hasExcessChipTags && (
@@ -215,10 +206,8 @@ const TagList: React.FC = () => {
             aria-expanded={chipExpanded}
             onClick={() => setExpandMask((prev) => prev ^ TAG_EXPAND_CHIP)}
           >
-            <span className="chipVisual">
-              <span className="name">{chipExpanded ? t("foldTags") : t("moreTags")}</span>
-              {!chipExpanded && <span className="count">(+{hiddenChipTagCount})</span>}
-            </span>
+            <span className="name">{chipExpanded ? t("foldTags") : t("moreTags")}</span>
+            {!chipExpanded && <span className="count">(+{hiddenChipTagCount})</span>}
           </button>
         )}
       </div>
@@ -261,40 +250,34 @@ const StyledWrapper = styled.div`
   .panelInner {
     display: flex;
     flex-direction: column;
-    padding: 0 1.25rem 0 0;
+    padding: 0.25rem 1.25rem 0.25rem 0;
     max-height: inherit;
     min-height: 0;
   }
 
   .allPostsButton {
-    width: 100%;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0.625rem;
+    gap: 0.35rem;
+    padding: 0.25rem 0;
     border: 0;
-    border-radius: 0.375rem;
     background: transparent;
     color: var(--aq-text);
     font-size: 0.875rem;
-    line-height: 1.4;
-    font-weight: 600;
+    line-height: 1.25rem;
+    font-weight: 700;
     text-align: left;
     cursor: pointer;
     flex-shrink: 0;
-    transition: color 120ms ease, background-color 120ms ease;
+    transition: color 120ms ease;
 
     &[data-active="true"] {
-      background: var(--aq-surface-subtle);
       color: var(--aq-accent-link, var(--aq-accent));
-      font-weight: 700;
       cursor: default;
     }
 
     @media (hover: hover) {
       &:hover:not([data-active="true"]) {
-        background: var(--aq-surface-subtle);
         color: var(--aq-accent-link, var(--aq-accent));
       }
     }
@@ -302,17 +285,12 @@ const StyledWrapper = styled.div`
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
-      border-radius: 0.375rem;
+      border-radius: 0.25rem;
     }
 
     .allCount {
-      font-size: 0.78rem;
-      font-weight: 500;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: var(--aq-subtle);
-    }
-
-    &[data-active="true"] .allCount {
       color: inherit;
       opacity: 0.82;
     }
@@ -320,7 +298,7 @@ const StyledWrapper = styled.div`
 
   .desktopList {
     list-style: none;
-    margin: 0.25rem 0 0;
+    margin: 0.35rem 0 0;
     padding: 0;
     flex: 1 1 auto;
     min-height: 0;
@@ -337,31 +315,30 @@ const StyledWrapper = styled.div`
   }
 
   .desktopList li {
-    margin: 0.125rem 0;
+    margin: 0.75rem 0;
     min-width: 0;
   }
 
   .desktopList button {
     width: 100%;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.375rem 0.625rem;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
     border: 0;
-    border-radius: 0.375rem;
+    border-radius: 0.25rem;
     background: transparent;
-    color: var(--aq-text-secondary);
+    color: var(--aq-muted);
     font-size: 0.875rem;
-    line-height: 1.4;
+    line-height: 1.25rem;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: color 120ms ease, background-color 120ms ease;
+    transition: color 120ms ease;
 
     @media (hover: hover) {
       &:hover {
-        background: var(--aq-surface-subtle);
         color: var(--aq-accent-link, var(--aq-accent));
       }
     }
@@ -372,7 +349,6 @@ const StyledWrapper = styled.div`
     }
 
     &[data-active="true"] {
-      background: var(--aq-surface-subtle);
       color: var(--aq-accent-link, var(--aq-accent));
       font-weight: 700;
     }
@@ -386,36 +362,26 @@ const StyledWrapper = styled.div`
 
     .count {
       flex-shrink: 0;
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: var(--aq-subtle);
       font-variant-numeric: tabular-nums;
-    }
-
-    &[data-active="true"] .count {
-      color: inherit;
-      opacity: 0.82;
     }
   }
 
   .toggleButton {
-    margin-top: 0.375rem;
+    margin-top: 0.5rem;
     min-height: 32px;
     border: 0;
-    border-radius: 0.375rem;
     background: transparent;
     color: var(--aq-muted);
     font-size: 0.8125rem;
     font-weight: 600;
     text-align: left;
-    padding: 0.375rem 0.625rem;
+    padding: 0.25rem 0.75rem;
     cursor: pointer;
     flex-shrink: 0;
-    transition: color 120ms ease, background-color 120ms ease;
+    transition: color 120ms ease;
 
     @media (hover: hover) {
       &:hover {
-        background: var(--aq-surface-subtle);
         color: var(--aq-accent-link, var(--aq-accent));
       }
     }
@@ -423,7 +389,7 @@ const StyledWrapper = styled.div`
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
-      border-radius: 0.375rem;
+      border-radius: 0.25rem;
     }
   }
 
@@ -440,82 +406,54 @@ const StyledWrapper = styled.div`
     width: 100%;
     max-width: 100%;
     flex-wrap: wrap;
-    flex-wrap: balance;
     justify-content: flex-start;
     align-items: center;
-    gap: 0 0.375rem;
+    gap: 0.375rem 0.5rem;
   }
 
   .chipRail button {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-width: ${MOBILE_TOUCH_TARGET_MIN_PX}px;
+    gap: 0.25rem;
     min-height: ${MOBILE_TOUCH_TARGET_MIN_PX}px;
-    padding: 0;
-    border: 0;
-    border-radius: 0.375rem;
-    background: transparent;
-    color: var(--aq-text-secondary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--aq-border);
+    background: var(--aq-surface);
+    color: var(--aq-muted);
     font-size: 0.8125rem;
-    line-height: 1.3;
     font-weight: 500;
     cursor: pointer;
+    transition:
+      border-color 120ms ease,
+      color 120ms ease;
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--aq-border-strong);
+        color: var(--aq-text);
+      }
+    }
+
+    &[data-active="true"] {
+      border-color: var(--aq-accent);
+      background: var(--aq-surface-subtle);
+      color: var(--aq-accent-link, var(--aq-accent));
+      font-weight: 700;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--aq-focus-ring);
       outline-offset: 2px;
     }
-  }
-
-  .chipRail .chipVisual {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-    width: 100%;
-    min-height: 30px;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.375rem;
-    border: 1px solid transparent;
-    background: var(--aq-surface-subtle);
-    color: inherit;
-    transition:
-      border-color 120ms ease,
-      background-color 120ms ease,
-      color 120ms ease;
 
     .count {
-      font-size: 0.75rem;
       font-variant-numeric: tabular-nums;
-      color: var(--aq-subtle);
     }
   }
 
-  @media (hover: hover) {
-    .chipRail button:hover .chipVisual {
-      border-color: var(--aq-border);
-      background: var(--aq-surface);
-      color: var(--aq-text);
-    }
-  }
-
-  .chipRail button[data-active="true"] .chipVisual {
-    border-color: var(--aq-accent);
-    background: var(--aq-surface);
-    color: var(--aq-accent-link, var(--aq-accent));
-    font-weight: 700;
-
-    .count {
-      color: inherit;
-      opacity: 0.82;
-    }
-  }
-
-  .chipRail .chipToggle .chipVisual {
-    background: transparent;
-    border: 1px dashed var(--aq-border-strong);
-    color: var(--aq-muted);
+  .chipRail .chipToggle {
+    background: var(--aq-surface-subtle);
   }
 
   @media (min-width: ${FEED_TAG_RAIL_DESKTOP_MIN_PX}px) {

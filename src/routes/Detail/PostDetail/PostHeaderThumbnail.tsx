@@ -13,17 +13,14 @@ import { useLanguage } from "src/libs/language"
 export type PostHeaderThumbnailProps = {
   rawThumbnail: string
   alt: string
-  placement?: "header" | "article"
 }
 
-const StyledThumbnailBox = styled.div<{ $placement: "header" | "article" }>`
+const StyledThumbnailBox = styled.div`
   overflow: hidden;
   position: relative;
-  margin: ${({ $placement }) => ($placement === "article" ? "0 0 1.25rem" : "1.75rem auto 0")};
-  border-radius: ${({ $placement }) => ($placement === "article" ? "0.5rem" : "0.375rem")};
+  margin-top: 2rem;
+  border-radius: 0.375rem;
   width: 100%;
-  max-width: ${({ $placement }) =>
-    $placement === "article" ? "100%" : "var(--article-readable-width, 46.5rem)"};
   border: 1px solid var(--aq-border);
   background-color: var(--aq-surface);
   aspect-ratio: 16 / 9;
@@ -48,7 +45,6 @@ const StyledThumbnailBox = styled.div<{ $placement: "header" | "article" }>`
 export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
   rawThumbnail,
   alt,
-  placement = "header",
 }) => {
   const { t } = useLanguage()
   const thumbnailSrc = rawThumbnail
@@ -61,7 +57,7 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
   const zoom = parseThumbnailZoomFromUrl(rawThumbnail)
 
   return (
-    <StyledThumbnailBox className="thumbnail" $placement={placement} data-placement={placement}>
+    <StyledThumbnailBox className="thumbnail">
       <button
         type="button"
         className="thumbnailTrigger"
