@@ -13,6 +13,8 @@ import {
 } from "./ogUrl"
 import { TrueTypeOutlineFont } from "./ttfOutlineRenderer"
 
+// 임의·조정 가능 값: OG PNG SLRU 캐시 세그먼트 크기와 동시 sharp 렌더 슬롯(4)이다.
+// 벤치마크 근거가 없으므로 Node 프로세스 힙·CPU 한도에 맞춰 조정할 수 있다.
 const MAX_PROTECTED_CACHE_ENTRIES = 64
 const MAX_PROBATION_CACHE_ENTRIES = 16
 const MAX_CONCURRENT_OG_RENDERS = 4

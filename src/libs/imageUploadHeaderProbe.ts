@@ -1,3 +1,5 @@
+// 임의·조정 가능 값: 클라이언트 이미지 디코딩 전 픽셀 폭탄 방어 상한과 JPEG 헤더 선탐색 윈도우 예산이다.
+// 벤치마크 근거가 없으므로 브라우저 메모리 여유와 허용 업로드 해상도 정책에 맞춰 조정할 수 있다.
 export const MAX_IMAGE_UPLOAD_DIMENSION = 8192
 export const MAX_IMAGE_UPLOAD_PIXELS = 33_554_432
 export const IMAGE_HEADER_PROBE_BYTES = 65_536

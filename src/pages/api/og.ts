@@ -16,6 +16,7 @@ import { parseIpv6Words } from "src/libs/network/publicHostSafety"
 import { resolveTrustedClientIp } from "src/libs/server/backend"
 
 const OG_CACHE_CONTROL = "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+// 임의·조정 가능 값: OG 캐시 미스 IP별 분당 요청 상한과 메모리 버킷 수 상한(실측 근거 없음)
 const OG_MISS_RATE_WINDOW_MS = 60_000
 const OG_MISS_RATE_LIMIT_PER_IP = 12
 const OG_RATE_LIMIT_MAX_CLIENTS = 512

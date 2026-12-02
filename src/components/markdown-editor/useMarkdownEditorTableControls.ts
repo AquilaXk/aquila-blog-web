@@ -57,6 +57,10 @@ export const isTableEditActionDisabled = (
       return false
     case "set-alignment":
       return isAlignmentDisabled(edit.alignment, availability)
+    default: {
+      const _exhaustive: never = edit
+      return _exhaustive
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib"
 import { isPrivateIpv4, isPrivateIpv6 } from "src/libs/network/publicHostSafety"
 import { invalidateServerSnapshotCache, readServerSnapshot } from "src/libs/server/serverSnapshotCache"
 
+// 임의·조정 가능 값: 외부 릴리스 메타데이터 수신 바이트·리다이렉트·체크섬 줄·타임아웃·스냅샷 TTL 상한(실측 근거 없음)
 export const MAX_RELEASE_METADATA_BYTES = 65_536
 export const MAX_RELEASE_REDIRECTS = 4
 export const MAX_CHECKSUM_LINES = 64

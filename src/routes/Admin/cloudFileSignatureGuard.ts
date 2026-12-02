@@ -8,13 +8,14 @@ export type FileSignatureValidationResult =
 
 type SignatureMessages = ReturnType<typeof getCloudSignatureMessages>
 
-// CloudStorageProperties.kt / ImageUploadAdmissionValidator.kt 정본 상한과 일치
+// 근거·제약 고정 값: 백엔드 CloudStorageProperties.kt / ImageUploadAdmissionValidator.kt 정본 상한과 일치(재검증 없이 변경 금지)
 export const MAX_CLOUD_IMAGE_BYTES = 50 * 1024 * 1024
 export const MAX_CLOUD_DOCUMENT_BYTES = 95 * 1024 * 1024
 export const MAX_CLOUD_VIDEO_BYTES = 5 * 1024 * 1024 * 1024
 export const MAX_SVG_SCAN_BYTES = 5 * 1024 * 1024
 export const MAX_CLOUD_PHOTO_DIMENSION = 16_384
 export const MAX_CLOUD_PHOTO_PIXELS = 100_000_000
+// 임의·조정 가능 값: 텍스트 UTF-8 선검증 접두 스캔 바이트 상한(실측 근거 없음)
 const TEXT_PREFIX_SCAN_BYTES = 64 * 1024
 
 // 매직바이트 Big-Endian 워드 상수

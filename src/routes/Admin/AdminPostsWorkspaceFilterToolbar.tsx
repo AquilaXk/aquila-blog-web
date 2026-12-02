@@ -115,8 +115,10 @@ export const AdminPostsWorkspaceFilterToolbar: React.FC<AdminPostsWorkspaceFilte
         return facetCounts.privateCount
       case "deleted":
         return facetCounts.deleted
-      default:
-        return undefined
+      default: {
+        const _exhaustive: never = status
+        return _exhaustive
+      }
     }
   }
 

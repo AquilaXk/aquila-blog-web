@@ -8,6 +8,7 @@ import {
 import { normalizeKeywordQuery, normalizeTagQuery } from "src/libs/query/normalize"
 import type { PostSummarySource, TPost } from "src/types"
 
+// 임의·조정 가능 값: 피드 복원 스냅샷 TTL·페이지/바이트/키 상한과 유휴 재검증·스크롤 버킷(실측 근거 없음)
 export const FEED_EXPLORER_RESTORE_TTL_MS = 15 * 60_000
 export const FEED_EXPLORER_RESTORE_MAX_PAGES = 8
 export const FEED_EXPLORER_ORDER: "asc" | "desc" = "desc"

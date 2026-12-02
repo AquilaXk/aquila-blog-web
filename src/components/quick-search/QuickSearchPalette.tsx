@@ -33,9 +33,18 @@ export type QuickSearchPaletteProps = {
   focusSignal?: number
 }
 
+// 임의·조정 가능 값: 빠른 검색 입력 디바운스(160ms)와 팔레트 노출 건수로 실측 근거 없이 체감 반응성 균형으로 정했다.
 const QUICK_SEARCH_DEBOUNCE_MS = 160
 const QUICK_SEARCH_PAGE_SIZE = 8
 const QUICK_SEARCH_RECENT_SIZE = 5
+
+type QuickSearchFetchState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "ready"; results: TPost[] }
+  | { kind: "error" }
+
+const EMPTY_SEARCH_RESULTS: TPost[] = []
 
 export const isQuickSearchImeComposing = (event: {
   nativeEvent?: { isComposing?: boolean }
@@ -102,10 +111,9 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
   const { t, language } = useLanguage()
   const [query, setQuery] = useState("")
   const [isComposing, setIsComposing] = useState(false)
-  const [results, setResults] = useState<TPost[]>([])
-  const [loading, setLoading] = useState(false)
-  const [hasError, setHasError] = useState(false)
+  const [searchState, setSearchState] = useState<QuickSearchFetchState>({ kind: "idle" })
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const results = searchState.kind === "ready" ? searchState.results : EMPTY_SEARCH_RESULTS
 
   const paletteId = useId().replace(/:/g, "")
   const listboxId = `${paletteId}-listbox`
@@ -142,9 +150,7 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
   useEffect(() => {
     if (!open) {
       setQuery("")
-      setResults([])
-      setHasError(false)
-      setLoading(false)
+      setSearchState({ kind: "idle" })
       return
     }
     if (isComposing) return
@@ -153,8 +159,7 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
     const controller = new AbortController()
     const timer = window.setTimeout(
       async () => {
-        setLoading(true)
-        setHasError(false)
+        setSearchState({ kind: "loading" })
         try {
           const page = trimmed
             ? await getSearchPostsPage({
@@ -172,17 +177,12 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
                 signal: controller.signal,
               })
           if (controller.signal.aborted) return
-          setResults(page.posts)
+          setSearchState({ kind: "ready", results: page.posts })
           setSelectedIndex(0)
         } catch (error) {
           if (controller.signal.aborted) return
           if ((error as { name?: string })?.name === "AbortError") return
-          setHasError(true)
-          setResults([])
-        } finally {
-          if (!controller.signal.aborted) {
-            setLoading(false)
-          }
+          setSearchState({ kind: "error" })
         }
       },
       trimmed ? QUICK_SEARCH_DEBOUNCE_MS : 0
@@ -242,8 +242,88 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
   if (!open || typeof document === "undefined") return null
 
   const trimmedQuery = query.trim()
-  const hasListbox = !loading && !hasError && results.length > 0
+  const hasListbox = searchState.kind === "ready" && searchState.results.length > 0
   const activeOptionId = hasListbox ? `${paletteId}-option-${selectedIndex}` : undefined
+
+  const renderStatus = (text: string) => (
+    <p data-slot="command-empty" className="qsStatus">{text}</p>
+  )
+
+  const renderBodyContent = () => {
+    const emptyText = trimmedQuery ? copy.emptyResults : copy.emptyIdle
+    switch (searchState.kind) {
+      case "loading":
+        return renderStatus(t("loadingTitle"))
+      case "error":
+        return renderStatus(copy.error)
+      case "idle":
+        return renderStatus(emptyText)
+      case "ready":
+        if (searchState.results.length === 0) {
+          return renderStatus(emptyText)
+        }
+        return (
+          <div data-slot="command-group" className="qsGroup">
+            <div className="qsGroupHeading">
+              {trimmedQuery ? copy.groupResults : copy.groupRecent}
+            </div>
+            <ul id={listboxId} className="qsList" role="listbox" aria-label={copy.aria}>
+              {searchState.results.map((post, index) => {
+                const rawDate = post.createdAt || post.date?.start_date || post.createdTime || ""
+                const dateLabel = rawDate ? formatDate(rawDate, currentLang) : ""
+                const selected = index === selectedIndex
+                const optionId = `${paletteId}-option-${index}`
+                const itemTags = post.tags?.slice(0, 3) ?? []
+                return (
+                  <li key={post.id} role="none">
+                    <button
+                      id={optionId}
+                      ref={(node) => {
+                        itemRefs.current[index] = node
+                      }}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      tabIndex={-1}
+                      data-slot="command-item"
+                      className={selected ? "qsItemButton active" : "qsItemButton"}
+                      data-selected={selected}
+                      onMouseEnter={() => setSelectedIndex(index)}
+                      onClick={() => navigateToPost(post)}
+                    >
+                      <span className="qsItemTitleRow">
+                        <span className="qsItemTitle">
+                          {renderHighlightedText(post.title, tokens, `qs-t-${post.id}`)}
+                        </span>
+                        {dateLabel ? <span className="qsItemDate">{dateLabel}</span> : null}
+                      </span>
+                      {post.summary ? (
+                        <p className="qsItemSummary">
+                          {renderHighlightedText(post.summary, tokens, `qs-s-${post.id}`)}
+                        </p>
+                      ) : null}
+                      {itemTags.length > 0 ? (
+                        <span className="qsItemTags">
+                          {itemTags.map((tag) => (
+                            <span key={`${post.id}-tag-${tag}`} className="qsItemTag">
+                              {renderHighlightedText(tag, tokens, `qs-tag-${post.id}-${tag}`)}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )
+      default: {
+        const _exhaustive: never = searchState
+        return _exhaustive
+      }
+    }
+  }
 
   return createPortal(
     <QuickSearchBackdrop
@@ -320,70 +400,7 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
           </div>
 
           <div data-slot="command-list" className="qsBody" role="region" aria-live="polite">
-            {loading ? (
-              <p data-slot="command-empty" className="qsStatus">{t("loadingTitle")}</p>
-            ) : hasError ? (
-              <p data-slot="command-empty" className="qsStatus">{copy.error}</p>
-            ) : results.length === 0 ? (
-              <p data-slot="command-empty" className="qsStatus">
-                {trimmedQuery ? copy.emptyResults : copy.emptyIdle}
-              </p>
-            ) : (
-              <div data-slot="command-group" className="qsGroup">
-                <div className="qsGroupHeading">
-                  {trimmedQuery ? copy.groupResults : copy.groupRecent}
-                </div>
-                <ul id={listboxId} className="qsList" role="listbox" aria-label={copy.aria}>
-                  {results.map((post, index) => {
-                    const rawDate = post.createdAt || post.date?.start_date || post.createdTime || ""
-                    const dateLabel = rawDate ? formatDate(rawDate, currentLang) : ""
-                    const selected = index === selectedIndex
-                    const optionId = `${paletteId}-option-${index}`
-                    const itemTags = post.tags?.slice(0, 3) ?? []
-                    return (
-                      <li key={post.id} role="none">
-                        <button
-                          id={optionId}
-                          ref={(node) => {
-                            itemRefs.current[index] = node
-                          }}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          tabIndex={-1}
-                          data-slot="command-item"
-                          className={selected ? "qsItemButton active" : "qsItemButton"}
-                          data-selected={selected}
-                          onMouseEnter={() => setSelectedIndex(index)}
-                          onClick={() => navigateToPost(post)}
-                        >
-                          <span className="qsItemTitleRow">
-                            <span className="qsItemTitle">
-                              {renderHighlightedText(post.title, tokens, `qs-t-${post.id}`)}
-                            </span>
-                            {dateLabel ? <span className="qsItemDate">{dateLabel}</span> : null}
-                          </span>
-                          {post.summary ? (
-                            <p className="qsItemSummary">
-                              {renderHighlightedText(post.summary, tokens, `qs-s-${post.id}`)}
-                            </p>
-                          ) : null}
-                          {itemTags.length > 0 ? (
-                            <span className="qsItemTags">
-                              {itemTags.map((tag) => (
-                                <span key={`${post.id}-tag-${tag}`} className="qsItemTag">
-                                  {renderHighlightedText(tag, tokens, `qs-tag-${post.id}-${tag}`)}
-                                </span>
-                              ))}
-                            </span>
-                          ) : null}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )}
+            {renderBodyContent()}
           </div>
 
           <div data-slot="command-separator" className="qsSeparator" />

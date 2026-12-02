@@ -34,7 +34,10 @@ export const getSectionTitle = (section: AdminShellSection, language: SiteLangua
     case "cloud": return adminShellT("shellSectionCloud", language)
     case "profile": return adminShellT("shellSectionProfile", language)
     case "tools": return adminShellT("shellSectionTools", language)
-    default: return ""
+    default: {
+      const _exhaustive: never = section
+      return _exhaustive
+    }
   }
 }
 

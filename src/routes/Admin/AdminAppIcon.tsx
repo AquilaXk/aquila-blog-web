@@ -232,8 +232,11 @@ const renderAdminIconChildren = (name: AdminCoreIconName): React.ReactNode => {
           <path d="M12 8h.01" />
         </>
       )
-    default:
+    default: {
+      const _exhaustive: never = name
+      void _exhaustive
       return null
+    }
   }
 }
 

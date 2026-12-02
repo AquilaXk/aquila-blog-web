@@ -8,6 +8,7 @@ import { EDITOR_SURFACE_ZEN_BITS } from "./editorStudioDedicatedSurfaceModel"
 
 export type WritingFocus = "shown" | "hidden"
 
+// 임의·조정 가능 값: 집중 작성 중 포인터 미세 진동으로 툴바가 다시 뜨지 않도록 둔 이동 거리 임계치(10px)다.
 export const POINTER_TRAVEL_TO_REVEAL = 10
 
 export type WritingFocusPoint = {
@@ -52,6 +53,10 @@ export const nextWritingFocus = (
     }
     case "reveal":
       return state.hidden ? CHROME_SHOWN : state
+    default: {
+      const _exhaustive: never = event
+      return _exhaustive
+    }
   }
 }
 

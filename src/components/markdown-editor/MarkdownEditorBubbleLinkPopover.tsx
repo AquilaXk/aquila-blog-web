@@ -325,6 +325,12 @@ export const MarkdownEditorBubbleLinkPopover = ({
       $left={clampedLeft}
       onSubmit={handleSubmit}
       onKeyDown={handleKeyDown}
+      onBlur={(event) => {
+        const nextFocus = event.relatedTarget as Node | null
+        if (nextFocus && !event.currentTarget.contains(nextFocus)) {
+          onClose()
+        }
+      }}
     >
       <LinkEditPill>
         <LinkUrlInput

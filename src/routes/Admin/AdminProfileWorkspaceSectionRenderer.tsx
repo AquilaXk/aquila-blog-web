@@ -14,7 +14,9 @@ export const renderAdminProfileWorkspaceSection = (props: AdminProfileWorkspaceS
       return renderAdminProfileHomeSection(props)
     case "links":
       return renderAdminProfileLinksSection(props)
-    default:
-      return null
+    default: {
+      const _exhaustive: never = props.activeSection
+      return _exhaustive
+    }
   }
 }

@@ -14,6 +14,7 @@ export const MERMAID_RISKY_STYLE_DIRECTIVE_PATTERN = /^\s*(style|linkStyle|class
 export const MERMAID_INIT_DIRECTIVE_PATTERN = /^\s*%%\{\s*(init|initialize)\s*:\s*([\s\S]*?)\}\s*%%(?:\r?\n)?/i
 export const MERMAID_RISKY_INIT_KEY_PATTERN = /^(theme|themeVariables|themeCSS|darkMode)$/i
 
+// 임의·조정 가능 값: Mermaid 데스크톱 레이아웃 기준·렌더 타임아웃·복잡도 판별 및 캐시 상한(실측 근거 없음)
 export const DESKTOP_MERMAID_MIN_VIEWPORT_PX = 1201
 export const MERMAID_DESKTOP_WIDE_MAX_PX = 980
 export const MERMAID_DESKTOP_SAFE_MARGIN_PX = 24
@@ -25,6 +26,7 @@ export const MERMAID_COMPLEX_SCALE_CAP = 0.88
 const MERMAID_VISUAL_PRESET: MermaidVisualPreset = "github"
 const GITHUB_MERMAID_FONT_STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji"'
+// 임의·조정 가능 값: 대형 다이어그램 복잡도 임계값과 인메모리 SVG 캐시 엔트리 상한(실측 근거 없음)
 const MERMAID_COMPLEX_EDGE_THRESHOLD = 80
 const MERMAID_COMPLEX_NODE_THRESHOLD = 72
 const MERMAID_COMPLEX_SOURCE_THRESHOLD = 16000

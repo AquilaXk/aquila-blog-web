@@ -17,7 +17,11 @@ export type CloudVideoUploadSession = components["schemas"]["CloudVideoUploadSes
 type CloudVideoUploadPartResult = components["schemas"]["CloudVideoUploadPartResultDto"]
 type RsDataCloudVideoUploadSession = components["schemas"]["RsDataCloudVideoUploadSessionDto"]
 
+// 근거·제약 고정 값: Cloudflare free plan 요청 본문(100 MiB)에서 multipart 여유를 뺀 백엔드 실효 상한(95 MiB)과 일치시킨다.
 export const CLOUD_SYNC_UPLOAD_MAX_BYTES = 95 * 1024 * 1024
+
+// 임의·조정 가능 값: 분할 업로드 청크 크기(64 MiB, 95 MiB 이하 제약 유지)와 청크 타임아웃(5분)은
+// 벤치마크 근거 없이 전송 효율과 재시도 단위 균형으로 정했다.
 const CLOUD_VIDEO_RESUMABLE_PART_BYTES = 64 * 1024 * 1024
 const CLOUD_VIDEO_RESUMABLE_CHUNK_TIMEOUT_MS = 5 * 60_000
 const CLOUD_VIDEO_UPLOAD_SESSION_STORAGE_PREFIX = "aquila-cloud-video-upload-session"

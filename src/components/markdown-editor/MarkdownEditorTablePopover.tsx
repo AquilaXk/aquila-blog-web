@@ -19,8 +19,11 @@ import {
 import type { MarkdownEditorToolbarMenuAction } from "./MarkdownEditorToolbarMenu"
 import { useMarkdownEditorPanelPosition } from "./useMarkdownEditorPanelPosition"
 
+// 임의·조정 가능 값: 빠른 표 크기 선택기 6×6 행열 격자 크기로 실측 근거 없이 팝오버 폭 균형으로 정했다.
 const MATRIX_SIZE = 6
 const TABLE_SELECT_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8] as const
+
+const clampMatrixCoord = (value: number): number => Math.max(1, Math.min(MATRIX_SIZE, value))
 
 const TableMatrixSection = styled.div`
   display: grid;
@@ -168,6 +171,7 @@ export const MarkdownEditorTablePopover = ({
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const rowsSelectRef = useRef<HTMLSelectElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
+  const matrixCellRefs = useRef<Array<HTMLButtonElement | null>>([])
   const dialogId = useId()
   const { horizontalOffset, fixedPosition, resetHorizontalOffset } = useMarkdownEditorPanelPosition({
     open,
@@ -213,6 +217,15 @@ export const MarkdownEditorTablePopover = ({
   const triggerLabel = editorT("tableTriggerLabel", language)
   const activeR = hoverSize?.r ?? rows
   const activeC = hoverSize?.c ?? columns
+  const rovingR = clampMatrixCoord(activeR)
+  const rovingC = clampMatrixCoord(activeC)
+
+  const focusMatrixCell = (nextR: number, nextC: number) => {
+    const r = clampMatrixCoord(nextR)
+    const c = clampMatrixCoord(nextC)
+    setHoverSize({ r, c })
+    matrixCellRefs.current[(r - 1) * MATRIX_SIZE + (c - 1)]?.focus()
+  }
 
   return (
     <ToolbarMenuRoot ref={rootRef} data-table-popover="true" data-testid="markdown-editor-table-popover">
@@ -286,15 +299,20 @@ export const MarkdownEditorTablePopover = ({
               <span>{editorT("tableSelectSize", language)}</span>
               <span>{`${activeR} × ${activeC}`}</span>
             </TableMatrixHeader>
-            <TableMatrixGrid role="grid" aria-label={editorT("tableGridAria", language)}>
+            <TableMatrixGrid role="group" aria-label={editorT("tableGridAria", language)}>
               {Array.from({ length: MATRIX_SIZE * MATRIX_SIZE }, (_, idx) => {
                 const r = Math.floor(idx / MATRIX_SIZE) + 1
                 const c = (idx % MATRIX_SIZE) + 1
                 const isActive = r <= activeR && c <= activeC
+                const isRovingStop = r === rovingR && c === rovingC
                 return (
                   <TableMatrixCell
                     key={`${r}x${c}`}
+                    ref={(node) => {
+                      matrixCellRefs.current[idx] = node
+                    }}
                     type="button"
+                    tabIndex={isRovingStop ? 0 : -1}
                     data-matrix-cell="true"
                     $active={isActive}
                     aria-label={`${r}${editorT("tableRowUnit", language)} ${c}${editorT("tableColUnit", language)} ${editorT("tableSelectSuffix", language)}`}
@@ -303,6 +321,27 @@ export const MarkdownEditorTablePopover = ({
                     }}
                     onFocus={() => {
                       setHoverSize({ r, c })
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowRight") {
+                        event.preventDefault()
+                        focusMatrixCell(r, c + 1)
+                      } else if (event.key === "ArrowLeft") {
+                        event.preventDefault()
+                        focusMatrixCell(r, c - 1)
+                      } else if (event.key === "ArrowDown") {
+                        event.preventDefault()
+                        focusMatrixCell(r + 1, c)
+                      } else if (event.key === "ArrowUp") {
+                        event.preventDefault()
+                        focusMatrixCell(r - 1, c)
+                      } else if (event.key === "Home") {
+                        event.preventDefault()
+                        focusMatrixCell(r, 1)
+                      } else if (event.key === "End") {
+                        event.preventDefault()
+                        focusMatrixCell(r, MATRIX_SIZE)
+                      }
                     }}
                     onClick={() => {
                       onRowsChange(r)

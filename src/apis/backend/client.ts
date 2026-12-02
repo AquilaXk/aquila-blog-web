@@ -11,6 +11,8 @@ import {
 } from "./serverMetricsBridge"
 
 const DEFAULT_API_BASE_URL = "http://localhost:8080"
+
+// 임의·조정 가능 값: 일반 API·업로드 타임아웃 및 일시 오류 재시도 지연으로 실측 근거 없이 응답성과 내결함 균형으로 정했다.
 const DEFAULT_API_FETCH_TIMEOUT_MS = 12_000
 export const DEFAULT_UPLOAD_TIMEOUT_MS = 90_000
 const DEFAULT_GET_TRANSIENT_RETRY_COUNT = 1

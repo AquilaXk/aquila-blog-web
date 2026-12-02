@@ -58,6 +58,7 @@ const DEFAULT_PORT_BY_PROTOCOL: Record<"http:" | "https:", string> = {
 }
 
 const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308])
+// 임의·조정 가능 값: 외부 링크 unfurl 최대 리다이렉트 추적 홉 수 상한(실측 근거 없음)
 const MAX_UNFURL_REDIRECTS = 4
 
 type ResolvedPublicAddress = {

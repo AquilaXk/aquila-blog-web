@@ -74,7 +74,7 @@ export type UploadTransferMetrics = {
   etaSeconds: number | null
 }
 
-// transloadit/uppy @uppy/utils/src/emaFilter.ts 알고리즘 (time-weighted EMA)
+// 임의·조정 가능 값: transloadit/uppy 시간 가중 EMA 반감기(2s)와 최소 표본 간격(80ms)으로 실측 근거 없이 표시 안정성 균형으로 정했다.
 const EMA_HALF_LIFE_MS = 2_000
 const MIN_SAMPLE_DELTA_MS = 80
 
@@ -127,6 +127,7 @@ export type XhrUploadParams = {
   onProgress?: (loadedBytes: number, totalBytes: number) => void
 }
 
+// 임의·조정 가능 값: XHR 업로드 진행 콜백 스로틀 간격(실측 근거 없음)
 const PROGRESS_THROTTLE_MS = 80
 
 export const sendCloudUploadXhr = <T>({

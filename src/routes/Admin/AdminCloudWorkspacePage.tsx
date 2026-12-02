@@ -67,7 +67,16 @@ import { useCloudWorkspaceUrlAndShortcuts } from "./cloud/useCloudWorkspaceUrlAn
 import { useAdminCloudWorkspaceActions } from "./useAdminCloudWorkspaceActions"
 
 const toBooleanAttr = (value: boolean) => (value ? "true" : "false")
+
+// 임의·조정 가능 값: 클라우드 자산 그리드·테이블의 페이지당 항목 수로 실측 근거 없이 DOM 크기 균형으로 정했다.
 const CLOUD_PAGE_SIZE = 40
+
+type CloudActionModalState =
+  | { kind: "closed" }
+  | { kind: "new-folder" }
+  | { kind: "move"; targets: CloudFile[] }
+  | { kind: "rename"; target: CloudFile }
+  | { kind: "share"; target: CloudFile }
 
 const triggerFileDownload = (file: CloudFile) => {
   if (typeof document === "undefined") return
@@ -154,10 +163,19 @@ const AdminCloudWorkspacePage = () => {
   const [page, setPage] = useState(1)
   const [lightboxFileId, setLightboxFileId] = useState<number | null>(null)
   const [contextMenu, setContextMenu] = useState<CloudContextMenuState>(null)
-  const [newFolderModalOpen, setNewFolderModalOpen] = useState(false)
-  const [moveTargets, setMoveTargets] = useState<CloudFile[] | null>(null)
-  const [renameTarget, setRenameTarget] = useState<CloudFile | null>(null)
-  const [shareTarget, setShareTarget] = useState<CloudFile | null>(null)
+  const [actionModal, setActionModal] = useState<CloudActionModalState>({ kind: "closed" })
+  const closeActionModal = useCallback(() => setActionModal({ kind: "closed" }), [])
+  const setRenameTarget = useCallback(
+    (target: CloudFile | null) =>
+      setActionModal((current) =>
+        target ? { kind: "rename", target } : current.kind === "rename" ? { kind: "closed" } : current
+      ),
+    []
+  )
+  const newFolderModalOpen = actionModal.kind === "new-folder"
+  const moveTargets = actionModal.kind === "move" ? actionModal.targets : null
+  const renameTarget = actionModal.kind === "rename" ? actionModal.target : null
+  const shareTarget = actionModal.kind === "share" ? actionModal.target : null
 
   const totalPages = Math.max(1, Math.ceil(files.length / CLOUD_PAGE_SIZE))
   const clampedPage = Math.min(page, totalPages)
@@ -185,10 +203,7 @@ const AdminCloudWorkspacePage = () => {
 
   const anyOverlayModalOpen =
     Boolean(deleteConfirm) ||
-    newFolderModalOpen ||
-    moveTargets !== null ||
-    renameTarget !== null ||
-    shareTarget !== null ||
+    actionModal.kind !== "closed" ||
     lightboxFile !== null
 
   useCloudWorkspaceUrlAndShortcuts({
@@ -251,7 +266,7 @@ const AdminCloudWorkspacePage = () => {
       const f = filesById.get(id)
       return f ? [f] : []
     })
-    if (targets.length > 0) setMoveTargets(targets)
+    if (targets.length > 0) setActionModal({ kind: "move", targets })
   }, [checkedFileIds, filesById])
 
   const handleBulkDownload = useCallback(() => {
@@ -402,7 +417,7 @@ const AdminCloudWorkspacePage = () => {
             activeFolderPath={activeFolderPath}
             childFolders={childFolders}
             onSelectFolder={handleSelectFolder}
-            onOpenNewFolder={() => setNewFolderModalOpen(true)}
+            onOpenNewFolder={() => setActionModal({ kind: "new-folder" })}
           />
 
           <AdminCloudUploadQueue
@@ -502,7 +517,7 @@ const AdminCloudWorkspacePage = () => {
             onClose={() => setIsDetailPanelOpen(false)}
             onCopyFileLink={handleCopyFileLink}
             onOpenLightbox={(fileId) => setLightboxFileId(fileId)}
-            onOpenShareModal={(file) => setShareTarget(file)}
+            onOpenShareModal={(file) => setActionModal({ kind: "share", target: file })}
             onRequestDeleteFile={handleRequestDeleteFile}
             onUpdateFile={handleUpdateFile}
             selectedFile={selectedFile}
@@ -529,10 +544,10 @@ const AdminCloudWorkspacePage = () => {
         deleteDialogRef={deleteDialogRef}
         deleteCancelButtonRef={deleteCancelButtonRef}
         onCloseContextMenu={() => setContextMenu(null)}
-        onCloseNewFolder={() => setNewFolderModalOpen(false)}
-        onCloseMove={() => setMoveTargets(null)}
+        onCloseNewFolder={closeActionModal}
+        onCloseMove={closeActionModal}
         onCloseRename={() => setRenameTarget(null)}
-        onCloseShare={() => setShareTarget(null)}
+        onCloseShare={closeActionModal}
         onCloseLightbox={() => setLightboxFileId(null)}
         onCloseDelete={closeDeleteConfirm}
         onClearToast={() => setToast(null)}
@@ -542,9 +557,9 @@ const AdminCloudWorkspacePage = () => {
         onClearSelection={() => setCheckedFileIds([])}
         onOpenLightbox={(fileId) => setLightboxFileId(fileId)}
         onSelectFile={setSelectedFileId}
-        onOpenRename={(file) => setRenameTarget(file)}
-        onOpenMove={(targets) => setMoveTargets(targets)}
-        onOpenShare={(file) => setShareTarget(file)}
+        onOpenRename={setRenameTarget}
+        onOpenMove={(targets) => setActionModal({ kind: "move", targets })}
+        onOpenShare={(target) => setActionModal({ kind: "share", target })}
         onDownloadFile={triggerFileDownload}
         onRequestDeleteFile={handleRequestDeleteFile}
         onCreateFolder={handleCreateFolder}

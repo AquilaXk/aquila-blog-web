@@ -57,8 +57,12 @@ const renderOsGlyph = (os: DownloadOsKey, size = 17) => {
       return <WindowsOsGlyph size={size} />
     case "linux":
       return <LinuxOsGlyph size={size} />
-    default:
+    case "macos":
       return <AppleOsGlyph size={size} />
+    default: {
+      const _exhaustive: never = os
+      return _exhaustive
+    }
   }
 }
 

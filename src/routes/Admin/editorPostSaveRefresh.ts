@@ -2,6 +2,7 @@ import type { SiteLanguage } from "src/libs/language"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 
 type RefreshNotice = { tone: "success" | "error"; text: string }
+// 임의·조정 가능 값: 글 저장 직후 공개 화면 재검증 요청 취소 타임아웃(실측 근거 없음)
 const POST_SAVE_REFRESH_TIMEOUT_MS = 8_000
 
 export const revalidateSavedPost = async (postId: string | number): Promise<void> => {

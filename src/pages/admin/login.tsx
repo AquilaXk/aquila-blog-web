@@ -17,14 +17,16 @@ import { fetchServerAdminSession } from "src/libs/server/authSession"
 import { withSsrMetrics } from "src/libs/server/withSsrMetrics"
 import { isValidAuthEmail, normalizeAuthEmail } from "src/libs/validation/auth"
 import {
+  ADMIN_LOGIN_RESEND_COOLDOWN_SECONDS,
   formatRemainingTime,
+  INITIAL_LOGIN_FLOW,
   LOGIN_PREF_KEEP_SIGNED_IN,
   LOGIN_PREF_SAVE_EMAIL,
   normalizeCodeInput,
   persistSavedAdminEmail,
   readSavedAdminEmail,
-  type LoginPhase,
-  type LoginStep,
+  resolveLoginSubmitLabelKey,
+  type LoginFlowState,
 } from "src/routes/Admin/AdminLoginModel"
 import {
   LoginBackLink,
@@ -112,17 +114,13 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
       ),
     []
   )
-  const [step, setStep] = useState<LoginStep>("request")
-  const [challengeId, setChallengeId] = useState("")
+  const [flowState, setFlowState] = useState<LoginFlowState>(INITIAL_LOGIN_FLOW)
   const [code, setCode] = useState("")
   const [statusMessage, setStatusMessage] = useState("")
   const [error, setError] = useState("")
-  const [phase, setPhase] = useState<LoginPhase>("idle")
-  const [challengeExpiresAt, setChallengeExpiresAt] = useState<number | null>(
-    null
-  )
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
   const [resendCooldownSeconds, setResendCooldownSeconds] = useState(0)
+  const challengeExpiresAt = flowState.kind === "verify" ? flowState.expiresAt : null
 
   const emailInputRef = useRef<HTMLInputElement | null>(null)
   const codeInputRef = useRef<HTMLInputElement | null>(null)
@@ -159,11 +157,8 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
   }, [challengeExpiresAt])
 
   const resetChallenge = () => {
-    setPhase("idle")
-    setStep("request")
-    setChallengeId("")
+    setFlowState(INITIAL_LOGIN_FLOW)
     setCode("")
-    setChallengeExpiresAt(null)
     setRemainingSeconds(null)
     setResendCooldownSeconds(0)
     setStatusMessage("")
@@ -186,11 +181,13 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
     }
 
     setError("")
-    setChallengeId("")
     setCode("")
-    setChallengeExpiresAt(null)
     setRemainingSeconds(null)
-    setPhase("requesting")
+    setFlowState((current) =>
+      current.kind === "request"
+        ? { kind: "request", phase: "requesting" }
+        : { kind: "verify-resending" }
+    )
     setStatusMessage(adminT("loginSendingCode", language))
     try {
       persistSavedAdminEmail(normalizedEmail, saveEmail)
@@ -216,15 +213,17 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
       }
 
       setEmail(normalizedEmail)
-      setChallengeId(nextChallengeId)
       setCode("")
       const normalizedExpiresInSeconds = Math.ceil(nextExpiresInSeconds)
       setRemainingSeconds(normalizedExpiresInSeconds)
-      setChallengeExpiresAt(Date.now() + normalizedExpiresInSeconds * 1_000)
-      setStep("verify")
+      setFlowState({
+        kind: "verify",
+        challengeId: nextChallengeId,
+        expiresAt: Date.now() + normalizedExpiresInSeconds * 1_000,
+        phase: "idle",
+      })
       setStatusMessage(adminT("loginCodeSent", language))
-      setResendCooldownSeconds(60)
-      setPhase("idle")
+      setResendCooldownSeconds(ADMIN_LOGIN_RESEND_COOLDOWN_SECONDS)
     } catch (requestError) {
       setError(
         toAuthErrorMessage(
@@ -235,23 +234,21 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
             : "인증 코드를 전송하지 못했습니다."
         )
       )
-      setStep("request")
-      setChallengeId("")
-      setChallengeExpiresAt(null)
+      setFlowState(INITIAL_LOGIN_FLOW)
       setRemainingSeconds(null)
       setStatusMessage("")
-      setPhase("idle")
       emailInputRef.current?.focus()
     }
   }
 
   const verifyCode = async () => {
-    if (!challengeId || challengeExpiresAt === null) {
+    if (flowState.kind !== "verify") {
       resetChallenge()
       setError(adminT("loginRequestCodeFirst", language))
       return
     }
-    if (challengeExpiresAt <= Date.now() || remainingSeconds === 0) {
+    const { challengeId: activeChallengeId, expiresAt: activeExpiresAt } = flowState
+    if (activeExpiresAt <= Date.now() || remainingSeconds === 0) {
       setRemainingSeconds(0)
       setError(adminT("loginCodeExpired", language))
       return
@@ -262,10 +259,15 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
       return
     }
 
-    setPhase("verifying")
+    setFlowState({
+      kind: "verify",
+      challengeId: activeChallengeId,
+      expiresAt: activeExpiresAt,
+      phase: "verifying",
+    })
     setStatusMessage(adminT("loginCheckingCode", language))
     try {
-      const requestBody: AdminEmailCodeVerifyRequest = { challengeId, code }
+      const requestBody: AdminEmailCodeVerifyRequest = { challengeId: activeChallengeId, code }
       await apiFetch("/member/api/v1/auth/admin-email/verify", {
         method: "POST",
         body: JSON.stringify(requestBody),
@@ -305,7 +307,12 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
       }
 
       setStatusMessage(adminT("loginOpeningAdmin", language))
-      setPhase("navigating")
+      setFlowState({
+        kind: "verify",
+        challengeId: activeChallengeId,
+        expiresAt: activeExpiresAt,
+        phase: "navigating",
+      })
       window.location.assign(destination)
     } catch (verifyError) {
       setError(
@@ -318,7 +325,12 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
         )
       )
       setStatusMessage("")
-      setPhase("idle")
+      setFlowState({
+        kind: "verify",
+        challengeId: activeChallengeId,
+        expiresAt: activeExpiresAt,
+        phase: "idle",
+      })
       codeInputRef.current?.focus()
     }
   }
@@ -326,35 +338,40 @@ const AdminLoginPage: NextPage<AdminLoginPageProps> = ({ nextPath }) => {
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
-    if (step === "request") {
-      await requestCode()
-      return
+    switch (flowState.kind) {
+      case "request":
+        await requestCode()
+        return
+      case "verify":
+      case "verify-resending":
+        await verifyCode()
+        return
+      default: {
+        const _exhaustive: never = flowState
+        return _exhaustive
+      }
     }
-    await verifyCode()
   }
 
-  const isBusy = phase !== "idle"
+  const step = flowState.kind === "request" ? "request" : "verify"
+  const challengeId = flowState.kind === "verify" ? flowState.challengeId : ""
+  const isBusy =
+    flowState.kind === "verify-resending" ||
+    flowState.phase !== "idle"
   const isChallengeExpired =
-    step === "verify" && Boolean(challengeId) && remainingSeconds === 0
+    flowState.kind === "verify" && remainingSeconds === 0
   const isVerificationUnavailable =
-    step === "verify" &&
-    (!challengeId || remainingSeconds === null || isChallengeExpired)
+    flowState.kind === "verify-resending" ||
+    (flowState.kind === "verify" && (remainingSeconds === null || isChallengeExpired))
   const displayedError = isChallengeExpired
     ? adminT("loginCodeExpired", language)
     : error
   const hasRequestError = Boolean(displayedError) && step === "request"
   const hasVerifyError = Boolean(displayedError) && step === "verify"
-
-  const submitLabel =
-    phase === "verifying"
-      ? adminT("loginVerifying", language)
-      : phase === "navigating"
-      ? adminT("loginNavigating", language)
-      : step === "request"
-      ? adminT("loginSubmitRequest", language)
-      : isChallengeExpired
-      ? adminT("loginSubmitExpired", language)
-      : adminT("loginSubmitVerify", language)
+  const submitLabel = adminT(
+    resolveLoginSubmitLabelKey(flowState, isChallengeExpired),
+    language
+  )
 
   const describedByVerify = [
     "admin-login-otp-hint",

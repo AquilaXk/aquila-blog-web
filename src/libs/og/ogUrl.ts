@@ -1,8 +1,10 @@
 // 참조 구현: timlrx/tailwind-nextjs-starter-blog (MIT) — 동적 포스트 OG 이미지 경로 및 메타 정규화
 import { isDefaultCategoryValue, splitCategoryDisplay } from "src/libs/utils/category"
 
+// 근거·제약 고정 값: Open Graph 표준 공유 카드 해상도 1.91:1 규격(재검증 없이 변경 금지)
 export const OG_IMAGE_WIDTH = 1200
 export const OG_IMAGE_HEIGHT = 630
+// 임의·조정 가능 값: OG 카드 제목·카테고리·태그 코드 포인트 및 개수 상한(실측 근거 없음)
 export const MAX_OG_TITLE_CODE_POINTS = 120
 export const MAX_OG_CATEGORY_CODE_POINTS = 32
 export const MAX_OG_TAG_CODE_POINTS = 24

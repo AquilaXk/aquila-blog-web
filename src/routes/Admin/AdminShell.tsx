@@ -369,6 +369,7 @@ const AdminShell = ({
               <button
                 type="button"
                 className="railExpandBtn"
+                aria-expanded={!effectiveCollapsed}
                 aria-label={
                   effectiveCollapsed
                     ? isEn

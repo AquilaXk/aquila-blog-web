@@ -9,6 +9,8 @@ import {
   inflateSync,
 } from "node:zlib"
 
+// 임의·조정 가능 값: 비신뢰 외부 URL unfurl의 수신/압축해제 바이트 상한(256 KiB)과 중첩 인코딩 상한(3겹)이다.
+// 벤치마크 근거가 없으므로 메모리·CPU 방어 예산에 맞춰 조정할 수 있다.
 export const MAX_UNFURL_RESPONSE_BYTES = 262_144
 const MAX_UNFURL_ENCODING_LAYERS = 3
 const HEAD_CLOSE_BYTES_LOWER = Buffer.from("</head>")

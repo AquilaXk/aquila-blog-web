@@ -4,6 +4,7 @@ import { fetchServerAdminSession } from "src/libs/server/authSession"
 import { safeTokenCompare } from "src/libs/server/safeTokenCompare"
 import { invalidateServerSnapshotCache } from "src/libs/server/serverSnapshotCache"
 
+// 임의·조정 가능 값: 단일 재검증 요청당 허용 경로 수 상한(실측 근거 없음)
 const MAX_REVALIDATE_PATHS_PER_CALL = 32
 
 const readSingleHeader = (value: string | string[] | undefined): string => {

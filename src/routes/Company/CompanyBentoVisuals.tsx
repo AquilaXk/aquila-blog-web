@@ -429,7 +429,7 @@ export const renderMagicBentoStage = (id: string) => {
               <span className="beamNode">308 Formats</span>
               <span className="beamNode">HWPX / PDF</span>
             </div>
-            <svg className="beamConnectorSvg" viewBox="0 0 60 40" fill="none">
+            <svg className="beamConnectorSvg" viewBox="0 0 60 40" fill="none" aria-hidden="true" focusable="false">
               <path d="M0 10C22 10 38 20 60 20" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
               <path d="M0 30C22 30 38 20 60 20" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
             </svg>
@@ -437,7 +437,7 @@ export const renderMagicBentoStage = (id: string) => {
               <CompanyVectorIcon name="cpu" size={16} strokeWidth={1.9} />
               <span>Sandbox</span>
             </div>
-            <svg className="beamConnectorSvg" viewBox="0 0 60 40" fill="none">
+            <svg className="beamConnectorSvg" viewBox="0 0 60 40" fill="none" aria-hidden="true" focusable="false">
               <path d="M0 20C22 20 38 20 60 20" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
             </svg>
             <span className="beamNode">

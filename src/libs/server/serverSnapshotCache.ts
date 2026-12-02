@@ -8,6 +8,7 @@ type SnapshotReadResult<T> = {
   source: "snapshot" | "live"
 }
 
+// 임의·조정 가능 값: 서버 프로세스 인메모리 스냅샷 캐시 엔트리 상한(실측 근거 없음)
 const MAX_SNAPSHOT_CACHE_ENTRIES = 128
 
 const snapshotCache = new Map<string, SnapshotEntry>()

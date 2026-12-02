@@ -10,19 +10,32 @@ import { acquireBodyScrollLock } from "src/libs/utils/bodyScrollLock"
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-const canRestoreFocus = (element: HTMLElement) => {
+const isHiddenOrInert = (element: HTMLElement): boolean => {
+  if (element.closest) {
+    return Boolean(element.closest('[aria-hidden="true"],[inert]'))
+  }
+  for (let current: HTMLElement | null = element; current; current = current.parentElement) {
+    if (current.getAttribute("aria-hidden") === "true" || current.hasAttribute("inert")) {
+      return true
+    }
+  }
+  return false
+}
+
+export const canRestoreFocus = (element: HTMLElement) => {
   if (!element.isConnected) return false
   if (element.matches(":disabled") || element.getAttribute("aria-disabled") === "true") return false
+  if (isHiddenOrInert(element)) return false
   return element.matches(FOCUSABLE_SELECTOR)
 }
 
-const getFocusableElements = (container: HTMLElement | null): HTMLElement[] => {
+export const getFocusableElements = (container: HTMLElement | null): HTMLElement[] => {
   if (!container) return []
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     (element) =>
       !element.hasAttribute("disabled") &&
       element.tabIndex !== -1 &&
-      element.getAttribute("aria-hidden") !== "true" &&
+      !isHiddenOrInert(element) &&
       (element.offsetParent !== null || element.getClientRects().length > 0)
   )
 }
@@ -165,7 +178,7 @@ export const useModalFocusTrap = ({
       if (event.key === "Escape") {
         event.preventDefault()
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key === "Tab") {
@@ -186,7 +199,7 @@ export const useModalFocusTrap = ({
       }
       handleCleanup()
     }
-  }, [trapActive, onClose, containerRef])
+  }, [trapActive, containerRef])
 
   const handleKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {

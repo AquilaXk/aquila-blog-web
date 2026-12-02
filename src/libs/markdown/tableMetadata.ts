@@ -1,5 +1,7 @@
+// 근거·제약 고정 값: 터치 기기 최소 44x44px 접근성 불변식 기준 셀 하한(재검증 없이 변경 금지)
 export const TABLE_MIN_COLUMN_WIDTH_PX = 44
 export const TABLE_MIN_ROW_HEIGHT_PX = 44
+// 임의·조정 가능 값: 와이드 표 승격 판별 열 너비 예산(실측 근거 없음)
 export const TABLE_WIDE_COLUMN_MIN_WIDTH_PX = 180
 export const TABLE_WIDE_PROMOTION_COLUMN_BUDGET_PX = 180
 

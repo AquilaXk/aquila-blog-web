@@ -118,6 +118,8 @@ const GutterDragMenuButton = styled(GutterHandleButtonBase)`
   &[data-dragging="true"] { cursor: grabbing; opacity: 1; }
 `
 
+type BlockChromePopover = "none" | "block-menu" | "link" | "color"
+
 export const MarkdownEditorBlockChrome = ({
   containerRef, mode, disabled, value, selection, isSlashMenuOpen, isFindReplaceOpen,
   resolveCoords, resolvePosAtCoords, requestMeasure, linkPopoverTriggerNonce = 0, onSelectGutterLine,
@@ -127,9 +129,10 @@ export const MarkdownEditorBlockChrome = ({
   const { language } = useLanguage()
   const labels = getBlockChromeLabels(language)
   const [isDismissed, setIsDismissed] = useState(false)
-  const [isBlockMenuOpen, setIsBlockMenuOpen] = useState(false)
-  const [isLinkPopoverOpen, setIsLinkPopoverOpen] = useState(false)
-  const [isColorPopoverOpen, setIsColorPopoverOpen] = useState(false)
+  const [activePopover, setActivePopover] = useState<BlockChromePopover>("none")
+  const isBlockMenuOpen = activePopover === "block-menu"
+  const isLinkPopoverOpen = activePopover === "link"
+  const isColorPopoverOpen = activePopover === "color"
   const [hoveredLineStart, setHoveredLineStart] = useState<number | null>(null)
   const [isTypingDimmed, setIsTypingDimmed] = useState(false)
   const [layoutTick, setLayoutTick] = useState(0)
@@ -168,9 +171,7 @@ export const MarkdownEditorBlockChrome = ({
     )
     suppressedLinkSelectionRef.current = null
     setIsDismissed(keepDismissed)
-    setIsBlockMenuOpen(false)
-    setIsLinkPopoverOpen(false)
-    setIsColorPopoverOpen(false)
+    setActivePopover("none")
   }, [selection.from, selection.to, mode, disabled, isSlashMenuOpen])
 
   useEffect(() => {
@@ -212,8 +213,7 @@ export const MarkdownEditorBlockChrome = ({
       (selection.from < selection.to || activeCursorLink !== null)
     ) {
       setIsDismissed(false)
-      setIsColorPopoverOpen(false)
-      setIsLinkPopoverOpen(true)
+      setActivePopover("link")
     }
   }, [activeCursorLink, disabled, isFindReplaceOpen, isSlashMenuOpen, linkPopoverTriggerNonce, mode, selection.from, selection.to])
 
@@ -227,7 +227,7 @@ export const MarkdownEditorBlockChrome = ({
   )
   const effectiveGutterLineStart = targetLineState.activeLineStart
   const effectiveBlockKind = targetLineState.currentBlockKind
-  const closeBlockMenu = () => setIsBlockMenuOpen(false)
+  const closeBlockMenu = () => setActivePopover((prev) => (prev === "block-menu" ? "none" : prev))
   const {
     dragPreview,
     isDraggingBlock,
@@ -274,30 +274,34 @@ export const MarkdownEditorBlockChrome = ({
       const target = event.target as Node | null
       if (!target) return
       if (isBlockMenuOpen && !blockMenuRef.current?.contains(target) && !gutterHandleRef.current?.contains(target)) {
-        setIsBlockMenuOpen(false)
+        setActivePopover("none")
       }
       if ((canShowBubble || activeCursorLink) && !bubbleRef.current?.contains(target) && !colorPopoverRef.current?.contains(target)) {
         const element = target instanceof Element ? target : target.parentElement
         if (!element?.closest('[data-testid="markdown-editor-content"], [data-testid="markdown-bubble-link-popover"]')) {
           setIsDismissed(true)
-          setIsLinkPopoverOpen(false)
-          setIsColorPopoverOpen(false)
+          setActivePopover("none")
         }
       }
     }
     const handleKeyDownCapture = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (cancelBlockDrag()) return
-        if (isColorPopoverOpen) {
-          setIsColorPopoverOpen(false)
-          return
+        switch (activePopover) {
+          case "color":
+          case "link":
+            setActivePopover("none")
+            return
+          case "block-menu":
+          case "none":
+            setIsDismissed(true)
+            setActivePopover("none")
+            return
+          default: {
+            const _exhaustive: never = activePopover
+            return _exhaustive
+          }
         }
-        if (isLinkPopoverOpen) {
-          setIsLinkPopoverOpen(false)
-          return
-        }
-        setIsDismissed(true)
-        setIsBlockMenuOpen(false)
       }
     }
     document.addEventListener("mousedown", handleMouseDownCapture, true)
@@ -306,7 +310,7 @@ export const MarkdownEditorBlockChrome = ({
       document.removeEventListener("mousedown", handleMouseDownCapture, true)
       window.removeEventListener("keydown", handleKeyDownCapture, true)
     }
-  }, [activeCursorLink, canShowBubble, cancelBlockDrag, isBlockMenuOpen, isColorPopoverOpen, isLinkPopoverOpen])
+  }, [activeCursorLink, activePopover, canShowBubble, cancelBlockDrag, isBlockMenuOpen])
 
   const canShowGutterPlus =
     isLivePreviewSurfaceMode(mode) && !disabled && !isSlashMenuOpen && selection.from === selection.to && !targetLineState.insideFence && targetGutterPos >= 0
@@ -381,21 +385,21 @@ export const MarkdownEditorBlockChrome = ({
 
   const handleBlockMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Tab") {
-      setIsBlockMenuOpen(false)
+      setActivePopover("none")
       return
     }
     const items = Array.from(blockMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])
     if (items.length === 0) return
     const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement)
     const handled = moveBlockMenuFocus(event.key, items, currentIndex, () => {
-      setIsBlockMenuOpen(false)
+      setActivePopover("none")
       gutterHandleRef.current?.focus()
     })
     if (handled) event.preventDefault()
   }
 
   const handleTriggerSlashAtCurrentLine = () => {
-    setIsBlockMenuOpen(false)
+    setActivePopover("none")
     setIsTypingDimmed(false)
     const insertPos =
       hoveredLineStart !== null && hoveredLineStart !== activeLineStart
@@ -443,10 +447,7 @@ export const MarkdownEditorBlockChrome = ({
       icon: <EditorIconLink size={14} />,
       active: Boolean(parseMarkdownLinkSelection(selectedText)) || isLinkPopoverOpen,
       expanded: isLinkPopoverOpen,
-      run: () => {
-        setIsColorPopoverOpen(false)
-        setIsLinkPopoverOpen((prev) => !prev)
-      },
+      run: () => setActivePopover((prev) => (prev === "link" ? "none" : "link")),
     },
   ]
 
@@ -481,7 +482,7 @@ export const MarkdownEditorBlockChrome = ({
               if (!isBlockMenuOpen && hoveredLineStart !== null && hoveredLineStart !== activeLineStart) {
                 onSelectGutterLine?.(hoveredLineStart)
               }
-              setIsBlockMenuOpen((prev) => !prev)
+              setActivePopover((prev) => (prev === "block-menu" ? "none" : "block-menu"))
             }}
           >
             <EditorIconGripSixDots size={15} />
@@ -501,7 +502,7 @@ export const MarkdownEditorBlockChrome = ({
           position={blockMenuPosition}
           activeBlockKind={effectiveBlockKind}
           onKeyDown={handleBlockMenuKeyDown}
-          onClose={() => setIsBlockMenuOpen(false)}
+          onClose={() => setActivePopover("none")}
           onApplySnippet={onApplySnippet}
           onApplyListCommand={onApplyListCommand}
           onStripBlockPrefix={onStripBlockPrefix}
@@ -536,10 +537,7 @@ export const MarkdownEditorBlockChrome = ({
             aria-pressed={hasInlineColorActive}
             aria-expanded={isColorPopoverOpen}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setIsLinkPopoverOpen(false)
-              setIsColorPopoverOpen((prev) => !prev)
-            }}
+            onClick={() => setActivePopover((prev) => (prev === "color" ? "none" : "color"))}
           >
             <BubbleColorTriggerGlyph>A</BubbleColorTriggerGlyph>
           </BubbleActionButton>
@@ -563,7 +561,7 @@ export const MarkdownEditorBlockChrome = ({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 applyLineColorSwatch(swatch.token)
-                setIsColorPopoverOpen(false)
+                setActivePopover("none")
               }}
             >
               <ColorSwatchDot $color={swatch.hex} />
@@ -585,7 +583,7 @@ export const MarkdownEditorBlockChrome = ({
             onTriggerSlashCommand(plan)
           }}
           onClose={() => {
-            setIsLinkPopoverOpen(false)
+            setActivePopover("none")
             if (activeCursorLink) setIsDismissed(true)
           }}
         />

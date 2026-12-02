@@ -25,6 +25,7 @@ export const TAG_CATALOG_STORAGE_KEY = "admin.editor.customTags"
 export const CATEGORY_CATALOG_STORAGE_KEY = "admin.editor.customCategories"
 export const LOCAL_DRAFT_CREATE_STORAGE_KEY = "admin.editor.localDraft.create.v3"
 export const LOCAL_DRAFT_POST_STORAGE_KEY_PREFIX = "admin.editor.localDraft.post."
+// 임의·조정 가능 값: 브라우저 로컬 초안 보관 기간과 포스트 슬롯 상한(실측 근거 없음)
 export const LOCAL_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 export const LOCAL_DRAFT_POST_SLOT_LIMIT = 20
 

@@ -107,7 +107,6 @@ const renderCalloutIcon = (kind: CalloutKind): ReactNode => {
         </svg>
       )
     case "info":
-    default:
       return (
         <svg {...commonProps}>
           <circle cx="12" cy="12" r="10" />
@@ -115,6 +114,10 @@ const renderCalloutIcon = (kind: CalloutKind): ReactNode => {
           <path d="M12 8h.01" />
         </svg>
       )
+    default: {
+      const _exhaustive: never = kind
+      return _exhaustive
+    }
   }
 }
 

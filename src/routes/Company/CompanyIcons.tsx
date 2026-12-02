@@ -273,7 +273,6 @@ export const CompanyVectorIcon: React.FC<IconProps & { name: CompanyIconName }> 
         </svg>
       )
     case "globe":
-    default:
       return (
         <svg {...props}>
           <circle cx="12" cy="12" r="10" />
@@ -281,5 +280,10 @@ export const CompanyVectorIcon: React.FC<IconProps & { name: CompanyIconName }> 
           <path d="M2 12h20" />
         </svg>
       )
+    default: {
+      const _exhaustive: never = name
+      void _exhaustive
+      return null
+    }
   }
 }

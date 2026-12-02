@@ -505,6 +505,7 @@ export const EditorStudioDedicatedEditorSurface = ({
                 />
                 <MobilePropertiesToggle
                   type="button"
+                  aria-expanded={isMobilePropertiesOpen}
                   onClick={() => setIsMobilePropertiesOpen((prev) => !prev)}
                   aria-label={adminT("editorPropsToggleAria", language)}
                 >

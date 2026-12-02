@@ -72,6 +72,10 @@ const pickWorkspaceSectionContent = (
         serviceLinks: content.serviceLinks,
         contactLinks: content.contactLinks,
       }
+    default: {
+      const _exhaustive: never = sectionId
+      return _exhaustive
+    }
   }
 }
 

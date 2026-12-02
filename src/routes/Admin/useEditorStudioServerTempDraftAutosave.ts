@@ -3,6 +3,7 @@ import type { EditorMode, PostVisibility } from "./editorStudioState"
 import type { SummaryIntent } from "./EditorStudioWorkspaceControllerRootModel"
 import { buildEditorStateFingerprint } from "./editorStudioMetaModel"
 
+// 임의·조정 가능 값: 서버 임시저장 자동 저장 디바운스 대기 시간(실측 근거 없음)
 const SERVER_TEMP_DRAFT_AUTOSAVE_DEBOUNCE_MS = 2500
 
 type UseEditorStudioServerTempDraftAutosaveParams = {

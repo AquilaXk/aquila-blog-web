@@ -38,6 +38,8 @@ const SPOOFABLE_FORWARDING_HEADERS = new Set([
 
 const DECODED_RESPONSE_HEADERS = new Set(["content-encoding", "content-length"])
 const BODYLESS_METHODS = new Set(["GET", "HEAD"])
+// 임의·조정 가능 값: Next API 프록시 업스트림 타임아웃(10분, 대용량 업로드 허용)과
+// 단일/동시 요청 본문 버퍼 상한으로 벤치마크 근거 없이 서버 힙 보호 균형으로 정했다.
 const BACKEND_PROXY_TIMEOUT_MS = 10 * 60_000
 const DEFAULT_BACKEND_PROXY_MAX_BODY_BYTES = 1 * 1024 * 1024
 const DEFAULT_BACKEND_PROXY_MAX_IN_FLIGHT_BODY_BYTES = 8 * 1024 * 1024

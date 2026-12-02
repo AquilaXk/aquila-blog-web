@@ -2,6 +2,7 @@ import { normalizeKeywordQuery, normalizeTagQuery } from "src/libs/query/normali
 import { asOpenApiPath } from "../openapiContract"
 import type { ExplorePostsParams, FeedSortMode } from "./PostApiDtos"
 
+// 임의·조정 가능 값: 공개 피드 기본 페이지 크기와 클라이언트·SSR 부트스트랩 캐시 TTL/엔트리 상한이다.
 export const PAGE_SIZE = 30
 export const POSTS_CACHE_TTL_MS = 90_000
 export const POSTS_BOOTSTRAP_SSR_CACHE_TTL_MS = 60_000
@@ -11,6 +12,8 @@ export const isServerRuntime = typeof window === "undefined"
 export const POSTS_TAGS_API_PATH = asOpenApiPath("/post/api/v1/posts/tags")
 export const POSTS_SITEMAP_API_PATH = asOpenApiPath("/post/api/v1/posts/sitemap")
 export const POSTS_WIKILINK_CATALOG_API_PATH = asOpenApiPath("/post/api/v1/posts/wikilink-catalog")
+
+// 근거·제약 고정 값: 백엔드 공개 사이트맵 조회 상한(`MAX_SITEMAP_LIMIT = 10_000`)과 맞춘 계약 상한이다.
 export const SITEMAP_API_MAX_LIMIT = 10_000
 
 const POSTS_EXPLORE_API_PATH = asOpenApiPath("/post/api/v1/posts/explore")

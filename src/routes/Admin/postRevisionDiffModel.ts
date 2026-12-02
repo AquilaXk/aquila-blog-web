@@ -5,6 +5,7 @@
  */
 import { parseEditorMeta } from "./editorStudioMetaModel"
 
+// 임의·조정 가능 값: 리비전 줄 단위 Diff 계산 최대 줄 수 및 입력 문자 수 예산(실측 근거 없음)
 export const MAX_DIFF_LINES = 800
 export const MAX_INPUT_CHARS = 200_000
 

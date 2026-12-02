@@ -269,8 +269,17 @@ const applyGridActionToTableLayout = (
     case "delete-column":
       applyColDeleteLayout(layout, activeCol)
       return
-    default:
+    case "add-row-and-column":
+    case "clear-row":
+    case "clear-column":
+    case "set-alignment":
+    case "tab":
+    case "enter":
       return
+    default: {
+      const _exhaustive: never = action
+      return _exhaustive
+    }
   }
 }
 

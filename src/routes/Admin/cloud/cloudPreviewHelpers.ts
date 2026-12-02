@@ -10,6 +10,7 @@ import {
   type CloudAssetDimensions,
 } from "../AdminCloudWorkspaceModel"
 
+// 임의·조정 가능 값: 클라우드 텍스트·SVG 미리보기 바이트 및 줄 수 상한(실측 근거 없음)
 export const MAX_TEXT_PREVIEW_BYTES = 256 * 1024
 export const MAX_INLINE_TEXT_SNIPPET_BYTES = 16 * 1024
 export const MAX_TEXT_PREVIEW_LINES = 2500

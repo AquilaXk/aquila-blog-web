@@ -61,8 +61,12 @@ const resolveToneDotColor = (tone: BullQueueTone): string => {
       return adminStatusInfoDot
     case "primary":
       return adminTeal
-    default:
+    case "neutral":
       return adminTextMuted
+    default: {
+      const _exhaustive: never = tone
+      return _exhaustive
+    }
   }
 }
 

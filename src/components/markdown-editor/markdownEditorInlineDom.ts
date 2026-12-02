@@ -480,6 +480,10 @@ const createInlineElementForToken = (
       span.textContent = token.display
       return span
     }
+    default: {
+      const _exhaustive: never = token
+      return _exhaustive
+    }
   }
 }
 

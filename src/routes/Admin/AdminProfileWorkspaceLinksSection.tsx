@@ -41,18 +41,14 @@ import type { AdminProfileWorkspaceSectionProps } from "src/routes/Admin/AdminPr
 const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
   const {
     appendLinkItem,
-    dragOverLinkIndex,
-    dragOverLinkPosition,
-    draggingLinkIndex,
     draft,
+    linkDragState,
     linkTab,
     moveLinkItem,
     openIconPicker,
     removeLinkItem,
     reorderLinkItems,
-    setDragOverLinkIndex,
-    setDragOverLinkPosition,
-    setDraggingLinkIndex,
+    setLinkDragState,
     setLinkTab,
     setOpenIconPicker,
     updateLinkItem,
@@ -96,16 +92,26 @@ const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
               const previewHref = normalizeProfileLinkHref(section, item.href)
               const optionLabel = options.find((option) => option.id === item.icon)?.label || "아이콘"
               const iconFieldLabelId = `profile-link-icon-label-${section}-${index}`
+              const iconValueLabelId = `profile-link-icon-value-${section}-${index}`
               const labelInputId = `profile-link-label-${section}-${index}`
               const hrefInputId = `profile-link-href-${section}-${index}`
+              const isDraggingThis = linkDragState.kind === "dragging" && linkDragState.sourceIndex === index
+              const isDropTarget =
+                linkDragState.kind === "dragging" &&
+                linkDragState.overIndex === index &&
+                linkDragState.sourceIndex !== index
+              const dropPosition =
+                linkDragState.kind === "dragging" && linkDragState.overIndex === index
+                  ? linkDragState.overPosition
+                  : undefined
 
               return (
                 <LinkRowCard
                   key={`${section}-${index}`}
                   draggable={armedDragIndex === index}
-                  data-dragging={draggingLinkIndex === index ? "true" : "false"}
-                  data-drop-target={dragOverLinkIndex === index && draggingLinkIndex !== index ? "true" : "false"}
-                  data-drop-position={dragOverLinkIndex === index ? dragOverLinkPosition || undefined : undefined}
+                  data-dragging={isDraggingThis ? "true" : "false"}
+                  data-drop-target={isDropTarget ? "true" : "false"}
+                  data-drop-position={dropPosition}
                   onDragStart={(event) => {
                     const targetEl = event.target instanceof HTMLElement ? event.target : null
                     if (
@@ -117,19 +123,25 @@ const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
                     }
                     event.dataTransfer.effectAllowed = "move"
                     event.dataTransfer.setData("text/plain", `${section}:${index}`)
-                    setDraggingLinkIndex(index)
-                    setDragOverLinkIndex(index)
-                    setDragOverLinkPosition("after")
+                    setLinkDragState({
+                      kind: "dragging",
+                      sourceIndex: index,
+                      overIndex: index,
+                      overPosition: "after",
+                    })
                   }}
                   onDragOver={(event) => {
                     event.preventDefault()
                     event.dataTransfer.dropEffect = "move"
                     const bounds = (event.currentTarget as HTMLDivElement).getBoundingClientRect()
                     const nextPosition = event.clientY < bounds.top + bounds.height / 2 ? "before" : "after"
-                    if (dragOverLinkIndex !== index) {
-                      setDragOverLinkIndex(index)
-                    }
-                    setDragOverLinkPosition(nextPosition)
+                    setLinkDragState((current) =>
+                      current.kind === "dragging"
+                        ? current.overIndex === index && current.overPosition === nextPosition
+                          ? current
+                          : { ...current, overIndex: index, overPosition: nextPosition }
+                        : current
+                    )
                   }}
                   onDrop={(event) => {
                     event.preventDefault()
@@ -137,22 +149,20 @@ const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
                     const [dragSection, rawIndex] = payload.split(":")
                     const fromIndex = Number.parseInt(rawIndex ?? "", 10)
                     if (dragSection === section && Number.isFinite(fromIndex)) {
+                      const activePosition =
+                        linkDragState.kind === "dragging" ? linkDragState.overPosition : "after"
                       const rawTargetIndex =
-                        dragOverLinkPosition === "after" && index < visibleLinks.length - 1 ? index + 1 : index
+                        activePosition === "after" && index < visibleLinks.length - 1 ? index + 1 : index
                       const normalizedTargetIndex = fromIndex < rawTargetIndex ? rawTargetIndex - 1 : rawTargetIndex
                       const nextTargetIndex = Math.max(0, Math.min(visibleLinks.length - 1, normalizedTargetIndex))
                       reorderLinkItems(section, fromIndex, nextTargetIndex)
                     }
                     setArmedDragIndex(null)
-                    setDraggingLinkIndex(null)
-                    setDragOverLinkIndex(null)
-                    setDragOverLinkPosition(null)
+                    setLinkDragState({ kind: "idle" })
                   }}
                   onDragEnd={() => {
                     setArmedDragIndex(null)
-                    setDraggingLinkIndex(null)
-                    setDragOverLinkIndex(null)
-                    setDragOverLinkPosition(null)
+                    setLinkDragState({ kind: "idle" })
                   }}
                 >
                   <IconPickerField data-icon-picker-root="true">
@@ -161,7 +171,8 @@ const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
                     </FieldLabel>
                     <IconPickerButton
                       type="button"
-                      aria-labelledby={iconFieldLabelId}
+                      aria-haspopup="listbox"
+                      aria-labelledby={`${iconFieldLabelId} ${iconValueLabelId}`}
                       aria-expanded={openIconPicker === pickerKey}
                       onClick={() =>
                         setOpenIconPicker((current: OpenIconPicker) => (current === pickerKey ? null : pickerKey))
@@ -171,7 +182,7 @@ const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
                         <AppIcon name={item.icon} />
                       </IconPreview>
                       <IconPickerCopy>
-                        <strong>{optionLabel}</strong>
+                        <strong id={iconValueLabelId}>{optionLabel}</strong>
                         <span>{item.icon}</span>
                       </IconPickerCopy>
                       <AppIcon name="chevron-down" />
@@ -233,7 +244,7 @@ const LinksSectionContent = (props: AdminProfileWorkspaceSectionProps) => {
                       onPointerUp={() => setArmedDragIndex(null)}
                       onPointerCancel={() => setArmedDragIndex(null)}
                       onMouseLeave={() => {
-                        if (draggingLinkIndex === null) setArmedDragIndex(null)
+                        if (linkDragState.kind === "idle") setArmedDragIndex(null)
                       }}
                       onKeyDown={(event) => {
                         if (event.key === "ArrowUp" && index > 0) {

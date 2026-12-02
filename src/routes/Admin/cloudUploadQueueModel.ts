@@ -2,6 +2,7 @@
 import { formatFileSize } from "src/libs/utils"
 import type { UploadQueueItem } from "./AdminCloudWorkspaceModel"
 
+// 임의·조정 가능 값: 브라우저 동시 연결 포화를 피하면서 대량 업로드를 병렬화하는 동시성 상한(3)이다.
 export const MAX_CONCURRENT_CLOUD_UPLOADS = 3
 
 export type AggregateQueueProgress = {
@@ -100,6 +101,10 @@ export const computeAggregateQueueProgress = (
       case "cancelled":
         cancelledCount += 1
         break
+      default: {
+        const _exhaustive: never = item.status
+        return _exhaustive
+      }
     }
   }
 

@@ -50,6 +50,17 @@ export type ReadyProfileWorkspaceProps = Omit<AdminProfileWorkspacePageProps, "i
   workspaceQuery: ReturnType<typeof useProfileWorkspace>
 }
 
+export type LinkDragState =
+  | { kind: "idle" }
+  | {
+      kind: "dragging"
+      sourceIndex: number
+      overIndex: number
+      overPosition: "before" | "after"
+    }
+
+const IDLE_LINK_DRAG_STATE: LinkDragState = { kind: "idle" }
+
 export const useAdminProfileWorkspacePageModel = ({
   initialMember,
   initialProfileSnapshot = null,
@@ -66,9 +77,7 @@ export const useAdminProfileWorkspacePageModel = ({
   const [linkTab, setLinkTab] = useState<LinkTab>("service")
   const [previewMode, setPreviewMode] = useState<PreviewMode>("draft")
   const [isPreviewExpanded, setIsPreviewExpanded] = useState(false)
-  const [draggingLinkIndex, setDraggingLinkIndex] = useState<number | null>(null)
-  const [dragOverLinkIndex, setDragOverLinkIndex] = useState<number | null>(null)
-  const [dragOverLinkPosition, setDragOverLinkPosition] = useState<"before" | "after" | null>(null)
+  const [linkDragState, setLinkDragState] = useState<LinkDragState>(IDLE_LINK_DRAG_STATE)
   const [openIconPicker, setOpenIconPicker] = useState<OpenIconPicker>(null)
   const [loadingKey, setLoadingKey] = useState("")
   const [workspaceNotice, setWorkspaceNotice] = useState<{ tone: NoticeTone; text: string }>({
@@ -443,8 +452,7 @@ export const useAdminProfileWorkspacePageModel = ({
   ])
 
   useEffect(() => {
-    setDraggingLinkIndex(null)
-    setDragOverLinkIndex(null)
+    setLinkDragState(IDLE_LINK_DRAG_STATE)
   }, [linkTab])
 
   if (!sessionMember) return null
@@ -459,12 +467,8 @@ export const useAdminProfileWorkspacePageModel = ({
     setPreviewMode,
     isPreviewExpanded,
     setIsPreviewExpanded,
-    draggingLinkIndex,
-    setDraggingLinkIndex,
-    dragOverLinkIndex,
-    setDragOverLinkIndex,
-    dragOverLinkPosition,
-    setDragOverLinkPosition,
+    linkDragState,
+    setLinkDragState,
     openIconPicker,
     setOpenIconPicker,
     loadingKey,

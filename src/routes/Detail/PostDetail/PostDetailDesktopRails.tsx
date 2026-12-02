@@ -18,9 +18,18 @@ export const resolveFloatingShareFeedbackLabel = (
   shareFeedback: Exclude<ShareFeedback, null>,
   isEnglish: boolean = false
 ): string => {
-  if (shareFeedback === "failed") return isEnglish ? "Failed to share" : "공유 실패"
-  if (shareFeedback === "shared") return isEnglish ? "Shared" : "공유 완료"
-  return isEnglish ? "Link copied" : "복사 완료"
+  switch (shareFeedback) {
+    case "failed":
+      return isEnglish ? "Failed to share" : "공유 실패"
+    case "shared":
+      return isEnglish ? "Shared" : "공유 완료"
+    case "copied":
+      return isEnglish ? "Link copied" : "복사 완료"
+    default: {
+      const _exhaustive: never = shareFeedback
+      return _exhaustive
+    }
+  }
 }
 
 export const formatLikeAriaLabel = (likeLabel: string, count: number, isEnglish: boolean) =>
@@ -266,7 +275,7 @@ export const PostLayoutSidebar = memo(function PostLayoutSidebar({
               />
             ) : (
               <span className="sidebarAvatarFallback" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                   <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>

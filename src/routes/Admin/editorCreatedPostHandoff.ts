@@ -42,6 +42,7 @@ export type CreatedEditorPostHandoff = CreatedEditorPostHandoffInput & {
   createdAt: number
 }
 
+// 임의·조정 가능 값: 새 글 생성 직후 편집 라우트 전환 간 인메모리 핸드오프 유효 시간(실측 근거 없음)
 const HANDOFF_TTL_MS = 15_000
 const MAX_PENDING_HANDOFFS = 8
 const pendingCreatedPostHandoffs = new Map<string, CreatedEditorPostHandoff>()
