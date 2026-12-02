@@ -184,18 +184,35 @@ jobs:
             exit 1
           fi
 
+          RUN_STATE_JQ='.workflow_runs[] | select(.event == "push" and .head_branch == "main") | select(.head_sha == "'"${SOURCE_SHA}"'") | if (.status == "completed" and .conclusion == "success") then "success:\(.id)" elif .status != "completed" then "active:\(.id)" elif .status == "completed" then "terminal:\(.id)" else empty end'
+
           for ATTEMPT in $(seq 1 80); do
             ALL_PASSED=true
             for wf in ci.yml security.yml; do
+              # Read the unfiltered recent timeline first because GitHub's head_sha index can lag by 20+ minutes.
               RUN_STATES="$(
                 gh api \
-                  "repos/${SOURCE_REPOSITORY}/actions/workflows/${wf}/runs?head_sha=${SOURCE_SHA}&per_page=50" \
-                  --paginate \
-                  --jq '.workflow_runs[] | select(.event == "push" and .head_branch == "main") | if (.status == "completed" and .conclusion == "success") then "success:\(.id)" elif .status != "completed" then "active:\(.id)" elif .status == "completed" then "terminal:\(.id)" else empty end'
+                  "repos/${SOURCE_REPOSITORY}/actions/workflows/${wf}/runs?per_page=100" \
+                  --jq "${RUN_STATE_JQ}"
               )" || {
                 echo "Workflow ${wf} API lookup failed for source_sha=${SOURCE_SHA}" >&2
                 exit 1
               }
+
+              if ! printf '%s\n' "${RUN_STATES}" | grep -qx 'success:.*' && ! printf '%s\n' "${RUN_STATES}" | grep -qx 'active:.*'; then
+                INDEXED_RUN_STATES="$(
+                  gh api \
+                    "repos/${SOURCE_REPOSITORY}/actions/workflows/${wf}/runs?head_sha=${SOURCE_SHA}&per_page=50" \
+                    --paginate \
+                    --jq "${RUN_STATE_JQ}"
+                )" || {
+                  echo "Workflow ${wf} API lookup failed for source_sha=${SOURCE_SHA}" >&2
+                  exit 1
+                }
+                if [ -n "${INDEXED_RUN_STATES}" ]; then
+                  RUN_STATES="$(printf '%s\n%s\n' "${RUN_STATES}" "${INDEXED_RUN_STATES}")"
+                fi
+              fi
 
               if printf '%s\n' "${RUN_STATES}" | grep -qx 'success:.*'; then
                 continue

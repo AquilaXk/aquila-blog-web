@@ -230,44 +230,77 @@ function runCiAndSecurityGate(overrides = {}) {
   const gate = step(workflow().document.jobs.publish, "Require successful Web CI and Web Security for source SHA")
   const directory = mkdtempSync(path.join(tmpdir(), "aquila-web-ci-gate-"))
   const sleepCalls = path.join(directory, "sleep-calls")
+  const apiCalls = path.join(directory, "api-calls")
   const gh = path.join(directory, "gh")
   const sleepBin = path.join(directory, "sleep")
   const responsesFile = path.join(directory, "responses.json")
   const countsFile = path.join(directory, "counts.json")
   const resolver = path.join(directory, "resolve.mjs")
+  const withHeadSha = (batches) => batches.map((runs) => runs.map((run) => ({ head_sha: fixture.sourceSha, ...run })))
   writeFileSync(sleepCalls, "")
-  writeFileSync(countsFile, JSON.stringify({ "ci.yml": 0, "security.yml": 0 }))
+  writeFileSync(apiCalls, "")
+  writeFileSync(countsFile, JSON.stringify({}))
   writeFileSync(responsesFile, JSON.stringify({
-    "ci.yml": overrides.ciResponses ?? [[{ id: 101, event: "push", head_branch: "main", status: "completed", conclusion: "success" }]],
-    "security.yml": overrides.securityResponses ?? [[{ id: 201, event: "push", head_branch: "main", status: "completed", conclusion: "success" }]],
+    recent: {
+      "ci.yml": withHeadSha(overrides.ciRecentResponses ?? overrides.ciResponses ?? [[{ id: 101, event: "push", head_branch: "main", status: "completed", conclusion: "success" }]]),
+      "security.yml": withHeadSha(overrides.securityRecentResponses ?? overrides.securityResponses ?? [[{ id: 201, event: "push", head_branch: "main", status: "completed", conclusion: "success" }]]),
+    },
+    indexed: {
+      "ci.yml": withHeadSha(overrides.ciIndexedResponses ?? overrides.ciResponses ?? [[]]),
+      "security.yml": withHeadSha(overrides.securityIndexedResponses ?? overrides.securityResponses ?? [[]]),
+    },
     apiErrorOn: overrides.apiErrorOn ?? null,
   }))
   writeFileSync(resolver, `
     import fs from "node:fs"
-    const [rPath, cPath, wf] = process.argv.slice(2)
+    const [rPath, cPath, mode, wf] = process.argv.slice(2)
     const r = JSON.parse(fs.readFileSync(rPath, "utf8"))
     const c = JSON.parse(fs.readFileSync(cPath, "utf8"))
-    const attempt = c[wf] ?? 0
-    c[wf] = attempt + 1
+    const key = mode + ":" + wf
+    const attempt = c[key] ?? 0
+    c[key] = attempt + 1
     fs.writeFileSync(cPath, JSON.stringify(c))
-    if (r.apiErrorOn && r.apiErrorOn.wf === wf && r.apiErrorOn.attempt === attempt) process.exit(22)
-    const runs = r[wf][Math.min(attempt, r[wf].length - 1)]
+    if (
+      r.apiErrorOn &&
+      r.apiErrorOn.wf === wf &&
+      r.apiErrorOn.attempt === attempt &&
+      (!r.apiErrorOn.mode || r.apiErrorOn.mode === mode)
+    ) process.exit(22)
+    const batches = r[mode][wf]
+    const runs = batches[Math.min(attempt, batches.length - 1)]
     process.stdout.write(JSON.stringify({ total_count: runs.length, workflow_runs: runs }))
   `)
   writeFileSync(gh, `#!/usr/bin/env bash
 set -euo pipefail
 [ "\${GH_TOKEN:-}" = "web-token-fixture" ] || exit 9
-[ "\${1:-}" = "api" ] && [ "\${3:-}" = "--paginate" ] && [ "\${4:-}" = "--jq" ] || exit 1
+[ "\${1:-}" = "api" ] || exit 1
+printf '%s\n' "$*" >> "${apiCalls}"
 case "\${2:-}" in
-  "repos/AquilaXk/aquila-blog-web/actions/workflows/ci.yml/runs?head_sha=${fixture.sourceSha}&per_page=50") wf="ci.yml" ;;
-  "repos/AquilaXk/aquila-blog-web/actions/workflows/security.yml/runs?head_sha=${fixture.sourceSha}&per_page=50") wf="security.yml" ;;
+  "repos/AquilaXk/aquila-blog-web/actions/workflows/ci.yml/runs?per_page=100")
+    [ "\${3:-}" = "--jq" ] || exit 1
+    mode="recent"; wf="ci.yml"; jq_expr="\${4:-}"
+    ;;
+  "repos/AquilaXk/aquila-blog-web/actions/workflows/security.yml/runs?per_page=100")
+    [ "\${3:-}" = "--jq" ] || exit 1
+    mode="recent"; wf="security.yml"; jq_expr="\${4:-}"
+    ;;
+  "repos/AquilaXk/aquila-blog-web/actions/workflows/ci.yml/runs?head_sha=\${EXPECTED_SOURCE_SHA}&per_page=50")
+    [ "\${3:-}" = "--paginate" ] && [ "\${4:-}" = "--jq" ] || exit 1
+    mode="indexed"; wf="ci.yml"; jq_expr="\${5:-}"
+    ;;
+  "repos/AquilaXk/aquila-blog-web/actions/workflows/security.yml/runs?head_sha=\${EXPECTED_SOURCE_SHA}&per_page=50")
+    [ "\${3:-}" = "--paginate" ] && [ "\${4:-}" = "--jq" ] || exit 1
+    mode="indexed"; wf="security.yml"; jq_expr="\${5:-}"
+    ;;
   *) exit 1 ;;
 esac
-node "${resolver}" "${responsesFile}" "${countsFile}" "\${wf}" | jq -r "\${5:-}"
+node "${resolver}" "${responsesFile}" "${countsFile}" "\${mode}" "\${wf}" | jq -r "\${jq_expr}"
 `)
   writeFileSync(sleepBin, `#!/usr/bin/env bash\nprintf '%s\n' "$*" >> "${sleepCalls}"\n`)
   chmodSync(gh, 0o755)
   chmodSync(sleepBin, 0o755)
+  const syntaxCheck = spawnSync("bash", ["-n", gh], { encoding: "utf8" })
+  assert.equal(syntaxCheck.status, 0, syntaxCheck.stderr || "mock gh script must be valid bash")
   const result = spawnSync("bash", ["-c", gate.run], {
     encoding: "utf8",
     env: {
@@ -275,12 +308,14 @@ node "${resolver}" "${responsesFile}" "${countsFile}" "\${wf}" | jq -r "\${5:-}"
       GH_TOKEN: overrides.webToken ?? fixture.webToken,
       SOURCE_REPOSITORY: overrides.sourceRepository ?? fixture.sourceRepository,
       SOURCE_SHA: overrides.sourceSha ?? fixture.sourceSha,
+      EXPECTED_SOURCE_SHA: fixture.sourceSha,
       PATH: `${directory}:${process.env.PATH}`,
     },
   })
   const sleepLog = readFileSync(sleepCalls, "utf8").trim().split("\n").filter(Boolean)
+  const callLog = readFileSync(apiCalls, "utf8").trim().split("\n").filter(Boolean)
   rmSync(directory, { recursive: true, force: true })
-  return { ...result, sleepLog }
+  return { ...result, sleepLog, callLog }
 }
 
 test("frontend image producer pins its immutable build, scan, and dispatch contract", () => {
@@ -610,6 +645,73 @@ test("CI and Security gate polls active runs to success and fails closed on term
   assert.notEqual(timedOut.status, 0)
   assert.equal(timedOut.sleepLog.length, 79)
   assert.equal(timedOut.sleepLog.every((d) => d === "15"), true)
+})
+
+test("CI and Security gate resists head_sha indexing lag, rejects other SHAs, and falls back to paginated head_sha lookup", () => {
+  const pushMain = (id, status, conclusion = null, headSha = undefined) => ({
+    id,
+    event: "push",
+    head_branch: "main",
+    status,
+    conclusion,
+    ...(headSha ? { head_sha: headSha } : {}),
+  })
+  const otherSha = "f".repeat(40)
+
+  const indexLagged = runCiAndSecurityGate({
+    ciRecentResponses: [[pushMain(100, "completed", "failure", otherSha), pushMain(101, "completed", "success")]],
+    securityRecentResponses: [[pushMain(200, "completed", "failure", otherSha), pushMain(201, "completed", "success")]],
+    ciIndexedResponses: [[]],
+    securityIndexedResponses: [[]],
+  })
+  assert.equal(indexLagged.status, 0, indexLagged.stderr)
+  assert.deepEqual(indexLagged.sleepLog, [])
+  assert.equal(indexLagged.callLog.some((call) => call.includes("head_sha=")), false)
+
+  const otherShaOnly = runCiAndSecurityGate({
+    ciRecentResponses: [[pushMain(101, "completed", "success")]],
+    securityRecentResponses: [[pushMain(200, "completed", "success", otherSha)]],
+    securityIndexedResponses: [[]],
+  })
+  assert.notEqual(otherShaOnly.status, 0)
+  assert.equal(otherShaOnly.sleepLog.length, 79)
+
+  const historicalFallback = runCiAndSecurityGate({
+    ciRecentResponses: [[pushMain(100, "completed", "success", otherSha)]],
+    ciIndexedResponses: [[pushMain(101, "completed", "success")]],
+    securityRecentResponses: [[pushMain(200, "completed", "success", otherSha)]],
+    securityIndexedResponses: [[pushMain(201, "completed", "success")]],
+  })
+  assert.equal(historicalFallback.status, 0, historicalFallback.stderr)
+  assert.deepEqual(historicalFallback.sleepLog, [])
+  assert.equal(historicalFallback.callLog.filter((call) => call.includes("head_sha=")).length, 2)
+
+  const terminalRecentButIndexedSuccess = runCiAndSecurityGate({
+    securityRecentResponses: [[pushMain(201, "completed", "failure")]],
+    securityIndexedResponses: [[pushMain(202, "completed", "success")]],
+  })
+  assert.equal(terminalRecentButIndexedSuccess.status, 0, terminalRecentButIndexedSuccess.stderr)
+  assert.deepEqual(terminalRecentButIndexedSuccess.sleepLog, [])
+
+  const fallbackApiError = runCiAndSecurityGate({
+    securityRecentResponses: [[]],
+    apiErrorOn: { mode: "indexed", wf: "security.yml", attempt: 0 },
+  })
+  assert.notEqual(fallbackApiError.status, 0)
+  assert.deepEqual(fallbackApiError.sleepLog, [])
+
+  for (const badOverrides of [
+    { sourceSha: "" },
+    { sourceSha: "A".repeat(40) },
+    { sourceSha: "a".repeat(39) },
+    { sourceSha: `${"a".repeat(39)}"` },
+    { sourceRepository: "AquilaXk/aquila-blog-web.evil" },
+  ]) {
+    const rejected = runCiAndSecurityGate(badOverrides)
+    assert.notEqual(rejected.status, 0, `must reject malformed gate input: ${JSON.stringify(badOverrides)}`)
+    assert.deepEqual(rejected.callLog, [], `must reject before calling gh api: ${JSON.stringify(badOverrides)}`)
+    assert.deepEqual(rejected.sleepLog, [])
+  }
 })
 
 test("pre-build vulnerability exception gate passes shipped configs and fails closed on missing, expired, or malformed configs", (t) => {
