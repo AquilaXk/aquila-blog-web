@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
 } from "react"
+import { createPortal } from "react-dom"
 import styled from "@emotion/styled"
 import { focusVisibleRing } from "src/design-system/focusRing"
 import { boxShadowColor } from "src/design-system/tokens"
@@ -84,16 +85,12 @@ const GutterHandleButtonBase = styled.button<{ $top: number; $left: number; $dim
   &:hover, &:focus-visible { opacity: 1; border: 0; background: ${({ theme }) => theme.colors.gray3}; color: ${({ theme }) => theme.colors.gray12}; }
   &[aria-expanded="true"] { opacity: 1; border: 0; background: ${({ theme }) => theme.colors.gray4}; color: ${({ theme }) => theme.colors.gray12}; }
   @media (pointer: coarse), (max-width: 820px) {
-    position: fixed;
-    top: auto;
-    bottom: max(10px, env(safe-area-inset-bottom, 0px));
     width: 44px;
     height: 44px;
     min-width: 44px;
     min-height: 44px;
     padding: 0;
     opacity: 1;
-    z-index: 16;
     border: 1px solid ${({ theme }) => theme.colors.gray4};
     border-radius: 10px;
     background: ${({ theme }) => theme.colors.gray1};
@@ -101,13 +98,25 @@ const GutterHandleButtonBase = styled.button<{ $top: number; $left: number; $dim
     &:hover, &:focus-visible, &[aria-expanded="true"] {
       border: 1px solid ${({ theme }) => theme.colors.gray7};
     }
+    &:not([data-docked="true"]) {
+      position: fixed;
+      top: auto;
+      bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      z-index: 16;
+    }
+    &[data-docked="true"] {
+      position: static;
+      flex: 0 0 auto;
+    }
   }
 `
 
 const GutterPlusButton = styled(GutterHandleButtonBase)`
   font: 600 15px/1 var(--aq-font-mono);
   @media (pointer: coarse), (max-width: 820px) {
-    left: 12px;
+    &:not([data-docked="true"]) {
+      left: 12px;
+    }
   }
 `
 
@@ -116,9 +125,13 @@ const GutterDragMenuButton = styled(GutterHandleButtonBase)`
   cursor: grab; touch-action: none; user-select: none;
   &[data-dragging="true"] { cursor: grabbing; opacity: 1; }
   @media (pointer: coarse), (max-width: 820px) {
-    left: 62px;
+    &:not([data-docked="true"]) {
+      left: 62px;
+    }
   }
 `
+
+const MOBILE_BLOCK_DOCK_MEDIA_QUERY = "(pointer: coarse), (max-width: 820px)"
 
 type BlockChromePopover = "none" | "block-menu" | "link" | "color"
 
@@ -143,6 +156,8 @@ export const MarkdownEditorBlockChrome = ({
   const [gutterLeft, setGutterLeft] = useState(10)
   const [blockMenuPosition, setBlockMenuPosition] = useState<{ top: number; left: number } | null>(null)
   const [linkAnchorPosition, setLinkAnchorPosition] = useState<{ top: number; left: number } | null>(null)
+  const [mobileDockSlot, setMobileDockSlot] = useState<HTMLElement | null>(null)
+  const [isCompactDockMedia, setIsCompactDockMedia] = useState(false)
   const bubbleRef = useRef<HTMLDivElement | null>(null)
   const blockMenuRef = useRef<HTMLDivElement | null>(null)
   const colorPopoverRef = useRef<HTMLDivElement | null>(null)
@@ -164,6 +179,20 @@ export const MarkdownEditorBlockChrome = ({
     resolvePosAtCoords,
     resolveCoords,
   }
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return
+    setMobileDockSlot(document.getElementById("editor-studio-mobile-block-dock-slot"))
+    if (typeof window.matchMedia !== "function") return
+    const mediaQuery = window.matchMedia(MOBILE_BLOCK_DOCK_MEDIA_QUERY)
+    const syncCompactDock = () => setIsCompactDockMedia(mediaQuery.matches)
+    syncCompactDock()
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", syncCompactDock)
+      return () => mediaQuery.removeEventListener("change", syncCompactDock)
+    }
+    return undefined
+  }, [])
 
   useEffect(() => {
     const keepDismissed = matchesSuppressedLinkSelection(
@@ -430,48 +459,65 @@ export const MarkdownEditorBlockChrome = ({
   }
 
   const gutterDimmed = isTypingDimmed && !isBlockMenuOpen
+  const isDockedInMobileBar = isCompactDockMedia && mobileDockSlot !== null
+  const renderedGutterTriggers = canShowGutterPlus && (isDockedInMobileBar || gutterTop !== null) ? (
+    <>
+      <GutterPlusButton
+        type="button"
+        aria-label={labels.gutterPlus}
+        data-testid="markdown-block-gutter-plus"
+        data-docked={isDockedInMobileBar ? "true" : undefined}
+        $top={gutterTop ?? 0}
+        $left={gutterLeft}
+        $dimmed={gutterDimmed}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={handleTriggerSlashAtCurrentLine}
+      >
+        <EditorIconPlus size={15} />
+      </GutterPlusButton>
+      <GutterDragMenuButton
+        ref={gutterHandleRef}
+        type="button"
+        aria-label={labels.gutterHandle}
+        aria-haspopup="menu"
+        aria-expanded={isBlockMenuOpen}
+        data-block-kind={effectiveBlockKind}
+        data-dragging={isDraggingBlock ? "true" : undefined}
+        data-testid="markdown-block-gutter-handle"
+        data-docked={isDockedInMobileBar ? "true" : undefined}
+        $top={gutterTop ?? 0}
+        $left={gutterLeft + 25}
+        $dimmed={gutterDimmed}
+        onMouseDown={(event) => event.preventDefault()}
+        onPointerDown={onHandlePointerDown}
+        onPointerMove={onHandlePointerMove}
+        onPointerUp={onHandlePointerUp}
+        onPointerCancel={onHandlePointerCancel}
+        onClick={() => {
+          if (consumeSuppressedClick()) return
+          setIsTypingDimmed(false)
+          if (!isBlockMenuOpen && hoveredLineStart !== null && hoveredLineStart !== activeLineStart) {
+            onSelectGutterLine?.(hoveredLineStart)
+          }
+          setActivePopover((prev) => (prev === "block-menu" ? "none" : "block-menu"))
+        }}
+      >
+        <EditorIconGripSixDots size={15} />
+      </GutterDragMenuButton>
+    </>
+  ) : null
 
   return (
     <>
-      {canShowGutterPlus && gutterTop !== null ? (
-        <>
-          <GutterPlusButton type="button" aria-label={labels.gutterPlus} data-testid="markdown-block-gutter-plus" $top={gutterTop} $left={gutterLeft} $dimmed={gutterDimmed} onMouseDown={(event) => event.preventDefault()} onClick={handleTriggerSlashAtCurrentLine}><EditorIconPlus size={15} /></GutterPlusButton>
-          <GutterDragMenuButton
-            ref={gutterHandleRef}
-            type="button"
-            aria-label={labels.gutterHandle}
-            aria-haspopup="menu"
-            aria-expanded={isBlockMenuOpen}
-            data-block-kind={effectiveBlockKind}
-            data-dragging={isDraggingBlock ? "true" : undefined}
-            data-testid="markdown-block-gutter-handle"
-            $top={gutterTop}
-            $left={gutterLeft + 25}
-            $dimmed={gutterDimmed}
-            onMouseDown={(event) => event.preventDefault()}
-            onPointerDown={onHandlePointerDown}
-            onPointerMove={onHandlePointerMove}
-            onPointerUp={onHandlePointerUp}
-            onPointerCancel={onHandlePointerCancel}
-            onClick={() => {
-              if (consumeSuppressedClick()) return
-              setIsTypingDimmed(false)
-              if (!isBlockMenuOpen && hoveredLineStart !== null && hoveredLineStart !== activeLineStart) {
-                onSelectGutterLine?.(hoveredLineStart)
-              }
-              setActivePopover((prev) => (prev === "block-menu" ? "none" : "block-menu"))
-            }}
-          >
-            <EditorIconGripSixDots size={15} />
-          </GutterDragMenuButton>
-          {isDraggingBlock && dragPreview ? (
-            <BlockDropIndicatorBar
-              data-testid="markdown-block-drop-indicator"
-              $top={dragPreview.indicatorTop}
-              $left={gutterLeft}
-            />
-          ) : null}
-        </>
+      {isDockedInMobileBar && renderedGutterTriggers && mobileDockSlot
+        ? createPortal(renderedGutterTriggers, mobileDockSlot)
+        : renderedGutterTriggers}
+      {canShowGutterPlus && gutterTop !== null && isDraggingBlock && dragPreview ? (
+        <BlockDropIndicatorBar
+          data-testid="markdown-block-drop-indicator"
+          $top={dragPreview.indicatorTop}
+          $left={gutterLeft}
+        />
       ) : null}
       {isBlockMenuOpen && blockMenuPosition ? (
         <MarkdownEditorBlockMenuPopover

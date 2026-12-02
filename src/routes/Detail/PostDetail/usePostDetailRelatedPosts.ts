@@ -2,14 +2,11 @@
 import { useEffect, useMemo, useState, type RefObject } from "react"
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query"
 import type { ExplorePostsPage } from "src/apis/backend/posts/PostApiDtos"
-import {
-  getAdjacentPosts,
-  getExplorePostsPage,
-  getRelatedPostsByAuthor,
-} from "src/apis/backend/posts/PostApiRequests"
 import { queryKey } from "src/constants/queryKey"
 import type { PostDetail as PostDetailType } from "src/types"
 import { isEligibleForAdjacentLookup, resolveAdjacentPosts } from "./PostDetailNavigationModel"
+
+const loadPostApiRequests = () => import("src/apis/backend/posts/PostApiRequests")
 
 const RELATED_QUERY_PREFETCH_ROOT_MARGIN = "900px 0px"
 const RELATED_QUERY_IDLE_TIMEOUT_MS = 1200
@@ -49,8 +46,8 @@ export const usePostDetailRelatedPosts = ({ data, prefetchTriggerRef }: UsePostD
       page: 1,
       pageSize: 10,
     }),
-    queryFn: () =>
-      getExplorePostsPage({
+    queryFn: async () =>
+      (await loadPostApiRequests()).getExplorePostsPage({
         kw: "",
         tag: relatedTag,
         order: "desc",
@@ -68,8 +65,8 @@ export const usePostDetailRelatedPosts = ({ data, prefetchTriggerRef }: UsePostD
       excludePostId: data?.id ? String(data.id) : undefined,
       limit: RELATED_POSTS_LIMIT,
     }),
-    queryFn: () =>
-      getRelatedPostsByAuthor({
+    queryFn: async () =>
+      (await loadPostApiRequests()).getRelatedPostsByAuthor({
         authorId,
         excludePostId: data?.id ? String(data.id) : undefined,
         limit: RELATED_POSTS_LIMIT,
@@ -99,7 +96,8 @@ export const usePostDetailRelatedPosts = ({ data, prefetchTriggerRef }: UsePostD
 
   const adjacentPostsQuery = useQuery({
     queryKey: ["posts", "detail", "adjacent", String(data?.id ?? "")] as const,
-    queryFn: ({ signal }) => getAdjacentPosts(data!.id, signal),
+    queryFn: async ({ signal }) =>
+      (await loadPostApiRequests()).getAdjacentPosts(data!.id, signal),
     enabled: Boolean(shouldFetchRelated && eligibleForAdjacent && !hasCurrentInCachedFeed && data?.id),
     staleTime: 300_000,
     retry: 1,

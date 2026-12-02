@@ -475,7 +475,9 @@ export const EditorStudioDedicatedEditorSurface = ({
             <EditorStudioDedicatedCanvasSection>{editorCanvas}</EditorStudioDedicatedCanvasSection>
           </EditorStudioPaperScrollSheet>
 
-          <EditorMobileActionDock aria-hidden="true" data-testid="editor-mobile-bottom-dock" />
+          <EditorMobileActionDock data-testid="editor-mobile-bottom-dock">
+            <div id="editor-studio-mobile-block-dock-slot" />
+          </EditorMobileActionDock>
 
           {renderEditorFloatingStatusHud({
             language, sidebarsOpen: isOutlineOpen || isInspectorOpen, writingFocus,

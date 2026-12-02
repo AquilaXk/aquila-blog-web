@@ -397,6 +397,13 @@ test.describe("Wave 5 slug routing, WebP-first upload, and visual polish", () =>
       expect(geometry.plusOverlapsText).toBe(false)
       expect(geometry.handleOverlapsText).toBe(false)
 
+      // Reading mode hides empty mobile action dock while preserving status HUD
+      const readingToggle = mobilePage.locator("button").filter({ hasText: /^읽기$/ }).first()
+      await readingToggle.click()
+      await expect(bottomDock).toBeHidden()
+      await expect(plusBtn).toHaveCount(0)
+      await expect(statusHud).toBeVisible()
+
       // Mobile footnote popover viewport horizontal margin
       await routeSlugDetailApis(mobilePage, "footnote-margin-check", {
         id: 503,
@@ -432,6 +439,82 @@ test.describe("Wave 5 slug routing, WebP-first upload, and visual polish", () =>
       await expect(statusHud).toHaveCount(0)
     } finally {
       await mobileContext.close()
+    }
+  })
+
+  test("touch tablet editor with open inspector docks block triggers without overlap and enforces 1rem touch inputs", async ({
+    browser,
+  }) => {
+    const tabletContext = await browser.newContext({
+      viewport: { width: 834, height: 1024 },
+      hasTouch: true,
+    })
+    const tabletPage = await tabletContext.newPage()
+
+    try {
+      const longLines = Array.from({ length: 12 }, (_, i) => `태블릿 본문 라인 ${i + 1}: 인스펙터 겹침 점검`).join("\n")
+      await routeAuthenticatedEditor(tabletPage, longLines, "태블릿 도크 점검")
+      await openEditorDraft(tabletPage)
+
+      await editorContent(tabletPage).click()
+      await tabletPage.getByTestId("editor-inspector-toggle").click()
+      const inspector = tabletPage.getByTestId("editor-inspector-aside")
+      await expect(inspector).toBeVisible()
+
+      const plusBtn = tabletPage.getByTestId("markdown-block-gutter-plus")
+      const handleBtn = tabletPage.getByTestId("markdown-block-gutter-handle")
+      const dock = tabletPage.getByTestId("editor-mobile-bottom-dock")
+      const statusHud = tabletPage.getByTestId("editor-status-hud")
+      await expect(dock).toBeVisible()
+      await expect(plusBtn).toBeVisible()
+      await expect(handleBtn).toBeVisible()
+
+      const tabletMetrics = await tabletPage.evaluate(() => {
+        const rect = (sel: string) => document.querySelector(sel)?.getBoundingClientRect()
+        const intersects = (a: DOMRect | undefined, b: DOMRect | undefined) =>
+          Boolean(
+            a &&
+              b &&
+              a.width > 0 &&
+              a.height > 0 &&
+              b.width > 0 &&
+              b.height > 0 &&
+              a.left < b.right &&
+              a.right > b.left &&
+              a.top < b.bottom &&
+              a.bottom > b.top
+          )
+        const dockRect = rect('[data-testid="editor-mobile-bottom-dock"]')
+        const plusRect = rect('[data-testid="markdown-block-gutter-plus"]')
+        const handleRect = rect('[data-testid="markdown-block-gutter-handle"]')
+        const statusRect = rect('[data-testid="editor-status-hud"]')
+        const inspectorRect = rect('[data-testid="editor-inspector-aside"]')
+        const slugInput = document.querySelector<HTMLInputElement>("[data-testid='editor-inspector-aside'] input[type='text'][maxlength='160']")
+        const slugFontSizePx = slugInput ? Number.parseFloat(getComputedStyle(slugInput).fontSize) : 0
+        return {
+          plusInsideDock: Boolean(dockRect && plusRect && plusRect.top >= dockRect.top - 1 && plusRect.bottom <= dockRect.bottom + 1),
+          handleInsideDock: Boolean(dockRect && handleRect && handleRect.top >= dockRect.top - 1 && handleRect.bottom <= dockRect.bottom + 1),
+          statusInsideDock: Boolean(dockRect && statusRect && statusRect.top >= dockRect.top - 1 && statusRect.bottom <= dockRect.bottom + 1),
+          plusOverlapsInspector: intersects(plusRect, inspectorRect),
+          handleOverlapsInspector: intersects(handleRect, inspectorRect),
+          plusOverlapsStatus: intersects(plusRect, statusRect),
+          handleOverlapsStatus: intersects(handleRect, statusRect),
+          slugFontSizePx,
+          slugHeight: slugInput?.getBoundingClientRect().height ?? 0,
+        }
+      })
+
+      expect(tabletMetrics.plusInsideDock).toBe(true)
+      expect(tabletMetrics.handleInsideDock).toBe(true)
+      expect(tabletMetrics.statusInsideDock).toBe(true)
+      expect(tabletMetrics.plusOverlapsInspector).toBe(false)
+      expect(tabletMetrics.handleOverlapsInspector).toBe(false)
+      expect(tabletMetrics.plusOverlapsStatus).toBe(false)
+      expect(tabletMetrics.handleOverlapsStatus).toBe(false)
+      expect(tabletMetrics.slugFontSizePx).toBeGreaterThanOrEqual(16)
+      expect(tabletMetrics.slugHeight).toBeGreaterThanOrEqual(44)
+    } finally {
+      await tabletContext.close()
     }
   })
 })

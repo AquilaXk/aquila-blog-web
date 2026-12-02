@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { apiFetch } from "src/apis/backend/client"
 import { queryKey } from "src/constants/queryKey"
-import { copyTextWithClipboardApi } from "src/libs/clipboardApi"
 import { useLanguage } from "src/libs/language"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import type { PostDetail as PostDetailType, RsData } from "src/types"
@@ -63,6 +62,21 @@ export const writePostLikedInStorage = (postId: string, liked: boolean): void =>
     window.localStorage.setItem(LIKED_POSTS_STORAGE_KEY, JSON.stringify(next))
   } catch {
   }
+}
+
+const syncPostDetailCaches = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  detailId: string,
+  slug: string | null | undefined,
+  patch: Partial<PostDetailType>
+) => {
+  const apply = (cacheId: string) =>
+    queryClient.setQueryData<PostDetailType | undefined>(queryKey.post(cacheId), (prev) =>
+      prev ? { ...prev, ...patch } : prev
+    )
+  apply(detailId)
+  const slugKey = slug?.trim().normalize("NFC")
+  if (slugKey && slugKey !== detailId) apply(slugKey)
 }
 
 type ShareFeedback = "copied" | "shared" | "failed"
@@ -131,16 +145,16 @@ export const usePostDetailEngagementActions = ({
         if (cancelled) return
 
         setHitCount(response.data.hitCount)
-        queryClient.setQueryData<PostDetailType | undefined>(queryKey.post(detailId), (prev) =>
-          prev ? { ...prev, hitCount: response.data.hitCount } : prev
-        )
+        syncPostDetailCaches(queryClient, detailId, data?.slug, {
+          hitCount: response.data.hitCount,
+        })
       })
       .catch(() => {})
 
     return () => {
       cancelled = true
     }
-  }, [detailId, queryClient])
+  }, [data?.slug, detailId, queryClient])
 
   useEffect(() => {
     return () => {
@@ -181,10 +195,9 @@ export const usePostDetailEngagementActions = ({
       const resolvedLiked = Boolean(response.data.liked)
       if (isLatestForPost()) {
         writePostLikedInStorage(normalizedId, resolvedLiked)
-        queryClient.setQueryData<PostDetailType | undefined>(
-          queryKey.post(requestDetailId),
-          (prev) => (prev ? { ...prev, likesCount: response.data.likesCount } : prev)
-        )
+        syncPostDetailCaches(queryClient, requestDetailId, data?.slug, {
+          likesCount: response.data.likesCount,
+        })
       }
       if (isActiveViewForPost()) {
         setLiked(resolvedLiked)
@@ -204,7 +217,7 @@ export const usePostDetailEngagementActions = ({
         setLikePending(false)
       }
     }
-  }, [detailId, liked, likesCount, queryClient])
+  }, [data?.slug, detailId, liked, likesCount, queryClient])
 
   const flashShareFeedback = useCallback((next: ShareFeedback) => {
     if (typeof window === "undefined") return
@@ -233,6 +246,7 @@ export const usePostDetailEngagementActions = ({
         return
       }
 
+      const { copyTextWithClipboardApi } = await import("src/libs/clipboardApi")
       const copyStatus = await copyTextWithClipboardApi(shareUrl)
       if (copyStatus === "copied") {
         flashShareFeedback("copied")

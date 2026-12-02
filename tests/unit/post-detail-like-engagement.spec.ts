@@ -423,4 +423,75 @@ test.describe("PostDetail interactive like controls and engagement hook lifecycl
       }
     })
   })
+
+  test("usePostDetailEngagementActions synchronizes queryKey.post(slug) alongside queryKey.post(id) on hit and like", async () => {
+    await withWindowStorage(async () => {
+      const slugPost: PostDetail = {
+        ...samplePost,
+        id: "42",
+        slug: "한글-슬러그-캐시",
+        likesCount: 5,
+        hitCount: 10,
+      }
+      const queryClient = new QueryClient()
+      queryClient.setQueryData(queryKey.post("42"), slugPost)
+      queryClient.setQueryData(queryKey.post("한글-슬러그-캐시"), slugPost)
+
+      const container = createMinimalRootContainer()
+      const root = createRoot(container as unknown as Element)
+      const previousFetch = globalThis.fetch
+
+      let hookState!: ReturnType<typeof usePostDetailEngagementActions>
+      const HookProbe = () => {
+        hookState = usePostDetailEngagementActions({
+          data: slugPost,
+          postId: "42",
+        })
+        return null
+      }
+
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        const method = init?.method ?? "GET"
+        if (url.endsWith("/hit")) {
+          return new Response(
+            JSON.stringify({ resultCode: "200-1", msg: "ok", data: { hitCount: 14 } }),
+            { status: 200, headers: { "content-type": "application/json" } }
+          )
+        }
+        const liked = method === "PUT"
+        return new Response(
+          JSON.stringify({ resultCode: "200-1", msg: "ok", data: { likesCount: liked ? 6 : 5, liked } }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      }) as typeof fetch
+
+      try {
+        await act(async () => {
+          root.render(
+            createElement(
+              QueryClientProvider,
+              { client: queryClient },
+              createElement(HookProbe)
+            )
+          )
+        })
+
+        expect(queryClient.getQueryData<PostDetail>(queryKey.post("42"))?.hitCount).toBe(14)
+        expect(queryClient.getQueryData<PostDetail>(queryKey.post("한글-슬러그-캐시"))?.hitCount).toBe(14)
+
+        await act(async () => {
+          await hookState.handleToggleLike()
+        })
+
+        expect(queryClient.getQueryData<PostDetail>(queryKey.post("42"))?.likesCount).toBe(6)
+        expect(queryClient.getQueryData<PostDetail>(queryKey.post("한글-슬러그-캐시"))?.likesCount).toBe(6)
+      } finally {
+        await act(async () => {
+          root.unmount()
+        })
+        globalThis.fetch = previousFetch
+      }
+    })
+  })
 })

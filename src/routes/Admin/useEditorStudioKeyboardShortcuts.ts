@@ -51,6 +51,7 @@ type UseEditorStudioKeyboardShortcutsParams = {
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
   postSlug?: string
+  setPostSlug?: (slug: string) => void
 }
 
 export const buildTempDraftSaveSummaryPayload = (
@@ -95,6 +96,7 @@ export const useEditorStudioKeyboardShortcuts = ({
   postSeriesOrder = null,
   postCanonicalUrl = "",
   postSlug = "",
+  setPostSlug,
 }: UseEditorStudioKeyboardShortcutsParams) => {
   const { language } = useLanguage()
   const isEn = language === "en"
@@ -129,6 +131,7 @@ export const useEditorStudioKeyboardShortcuts = ({
     postSeriesOrder,
     postCanonicalUrl,
     postSlug,
+    setPostSlug,
   })
 
   useEffect(() => {
@@ -163,6 +166,7 @@ export const useEditorStudioKeyboardShortcuts = ({
       postSeriesOrder,
       postCanonicalUrl,
       postSlug,
+      setPostSlug,
     }
   })
 
@@ -283,7 +287,7 @@ export const useEditorStudioKeyboardShortcuts = ({
             state.postSummary,
             state.postSummarySource
           )
-          const response = await apiFetch<RsData<{ id: number; version: number }>>(
+          const response = await apiFetch<RsData<{ id: number; version: number; slug?: string | null }>>(
             `/post/api/v1/posts/temp/${encodeURIComponent(state.postId.trim())}`,
             {
               method: "PUT",
@@ -305,6 +309,9 @@ export const useEditorStudioKeyboardShortcuts = ({
 
           if (typeof response?.data?.version === "number") {
             state.setPostVersion(response.data.version)
+          }
+          if (typeof response?.data?.slug === "string") {
+            state.setPostSlug?.(response.data.slug.trim())
           }
           state.saveLocalDraft({ silent: true, force: true })
           state.setPublishStatus(

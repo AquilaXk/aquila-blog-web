@@ -305,6 +305,7 @@ export type ServerTempDraftSaveExecutionInput = {
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
   postSlug?: string
+  setPostSlug?: StudioSetState<string>
   getCurrentPostContent: () => string
   applyCanonicalWriteResponse: (response: RsData<PostWriteResult>) => CanonicalSummaryState | null
   buildSuccessfulWriteFingerprintPayload: (
@@ -348,7 +349,7 @@ export const executeServerTempDraftSave = async ({
   getCurrentPostContent, applyCanonicalWriteResponse, buildSuccessfulWriteFingerprintPayload,
   buildEditorStateFingerprint, dedupeStrings, serverBaselineEditorFingerprintRef,
   lastLocalDraftFingerprintRef, cancelPendingAutosave, signalLocalDraftBaselineReady,
-  saveLocalDraft, setPostVersion, setLocalDraftSavedAt, setLoadingKey, setLastSaveError,
+  saveLocalDraft, setPostVersion, setPostSlug, setLocalDraftSavedAt, setLoadingKey, setLastSaveError,
   setPublishStatus,
 }: ServerTempDraftSaveExecutionInput): Promise<boolean> => {
   const slugCheck = validateCustomPostSlugInput(postSlug)
@@ -403,9 +404,14 @@ export const executeServerTempDraftSave = async ({
     if (!silent || getCurrentPostContent() === currentPostContent) {
       const canonicalSummary = applyCanonicalWriteResponse(response)
       if (canonicalSummary) {
-        const fingerprintPayload = buildSuccessfulWriteFingerprintPayload(
-          currentPostContent, canonicalSummary, effectiveTags, effectiveCategory
-        )
+        const resolvedSlug = typeof response?.data?.slug === "string" ? response.data.slug.trim() : postSlug.trim()
+        const fingerprintPayload: EditorFingerprintPayload = {
+          ...buildSuccessfulWriteFingerprintPayload(
+            currentPostContent, canonicalSummary, effectiveTags, effectiveCategory
+          ),
+          slug: resolvedSlug,
+        }
+        setPostSlug?.(resolvedSlug)
         serverBaselineEditorFingerprintRef.current = buildEditorStateFingerprint(fingerprintPayload)
         cancelPendingAutosave?.()
         const cleanupSubmittedDraft = captureLocalDraftCleanup({ kind: "post", postId: normalizedPostId })

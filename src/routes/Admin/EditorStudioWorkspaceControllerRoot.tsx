@@ -439,7 +439,7 @@ export const EditorStudioWorkspaceController = ({
     isPublishModalOpen,
     onOpenPublishModal: () => setIsPublishModalOpen(true),
     onTogglePreviewMode: requestToggleEditorViewMode,
-    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug,
+    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug, setPostSlug,
   })
 
   useEditorStudioServerTempDraftAutosave({

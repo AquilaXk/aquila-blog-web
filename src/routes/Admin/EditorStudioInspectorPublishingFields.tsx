@@ -2,7 +2,14 @@ import styled from "@emotion/styled"
 import { useEffect } from "react"
 import { useLanguage } from "src/libs/language"
 import { adminT } from "./adminI18n"
-import { adminStatusDangerText } from "./adminColorTokens"
+import {
+  adminBorder,
+  adminBorderStrong,
+  adminFocusRing,
+  adminStatusDangerText,
+  adminSurface,
+  adminTextPrimary,
+} from "./adminColorTokens"
 import {
   CANONICAL_URL_MAX_LENGTH,
   SERIES_NAME_MAX_LENGTH,
@@ -16,6 +23,35 @@ import { EditorInspectorTagInputRow, EditorSectionEyebrow, SecondaryButton } fro
 const PublishingFieldGroup = styled.div`
   display: grid;
   gap: 0.65rem;
+
+  label {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid ${adminBorder};
+    border-radius: 6px;
+    background: ${adminSurface};
+    color: ${adminTextPrimary};
+    font-size: 0.85rem;
+    padding: 8px 10px;
+    box-sizing: border-box;
+
+    &:focus-visible {
+      outline: none;
+      border-color: ${adminBorderStrong};
+      box-shadow: ${({ theme }) => adminFocusRing(theme)};
+    }
+
+    @media (pointer: coarse), (max-width: 820px) {
+      min-height: 44px;
+      font-size: 1rem;
+    }
+  }
 `
 
 const CompactRow = styled.div`

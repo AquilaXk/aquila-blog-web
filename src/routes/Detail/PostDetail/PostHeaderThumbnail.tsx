@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import React from "react"
+import React, { useCallback, useEffect, useState } from "react"
 import styled from "@emotion/styled"
 import {
   parseThumbnailFocusXFromUrl,
@@ -53,12 +53,25 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
   const thumbnailSrc = rawThumbnail
     ? normalizePublicPostImageUrl(stripThumbnailFocusFromUrl(rawThumbnail))
     : ""
+  const [isImageLoaded, setIsImageLoaded] = useState(false)
+
+  useEffect(() => {
+    setIsImageLoaded(false)
+  }, [thumbnailSrc])
+
+  const handleImageRef = useCallback((node: HTMLImageElement | null) => {
+    if (node && node.complete && node.naturalWidth > 0) {
+      setIsImageLoaded(true)
+    }
+  }, [])
+
   if (!thumbnailSrc) return null
 
   const focusX = parseThumbnailFocusXFromUrl(rawThumbnail)
   const focusY = parseThumbnailFocusYFromUrl(rawThumbnail)
   const zoom = parseThumbnailZoomFromUrl(rawThumbnail)
   const safeBlurUrl =
+    !isImageLoaded &&
     typeof imageMeta?.blurDataUrl === "string" &&
     imageMeta.blurDataUrl.startsWith("data:image/png;base64,")
       ? imageMeta.blurDataUrl
@@ -84,6 +97,7 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
         }}
       >
         <img
+          ref={handleImageRef}
           src={thumbnailSrc}
           alt={alt}
           width={imageMeta?.width || undefined}
@@ -92,6 +106,8 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
           fetchPriority="high"
           decoding="async"
           draggable={false}
+          onLoad={() => setIsImageLoaded(true)}
+          onError={() => setIsImageLoaded(true)}
           style={{
             position: "absolute",
             inset: 0,

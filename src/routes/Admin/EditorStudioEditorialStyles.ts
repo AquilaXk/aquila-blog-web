@@ -80,14 +80,26 @@ export const EditorMobileActionDock = styled.div`
   display: none;
 
   @media (pointer: coarse), (max-width: 820px) {
-    display: block;
+    display: flex;
+    align-items: center;
     flex: 0 0 auto;
     width: 100%;
     height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 0 12px env(safe-area-inset-bottom, 0px);
     border-top: 1px solid ${adminBorderSubtle};
     background: ${adminSurface};
     position: relative;
     z-index: 15;
+
+    & > #editor-studio-mobile-block-dock-slot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    [data-testid="editor-paper-scroll-sheet"]:has([data-view-mode="reading"]) + & {
+      display: none;
+    }
   }
 `
 

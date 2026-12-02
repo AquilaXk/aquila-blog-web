@@ -242,7 +242,7 @@ export const useEditorStudioTempDraftPersistence = ({
           getCurrentPostContent, applyCanonicalWriteResponse, buildSuccessfulWriteFingerprintPayload,
           buildEditorStateFingerprint, dedupeStrings, serverBaselineEditorFingerprintRef,
           lastLocalDraftFingerprintRef, cancelPendingAutosave, signalLocalDraftBaselineReady,
-          saveLocalDraft, setPostVersion, setLocalDraftSavedAt, setLoadingKey, setLastSaveError,
+          saveLocalDraft, setPostVersion, setPostSlug, setLocalDraftSavedAt, setLoadingKey, setLastSaveError,
           setPublishStatus,
         })
       } finally {
@@ -256,7 +256,7 @@ export const useEditorStudioTempDraftPersistence = ({
       postCanonicalUrl, postCategory, postId, postScheduledAt, postSeriesName, postSeriesOrder, postSlug,
       postSummary, postSummarySource, postTags, postTitle, postVersion,
       resolveAuthoringMetadataForWrite, saveLocalDraft, serverBaselineEditorFingerprintRef,
-      setLastSaveError, setLoadingKey, setLocalDraftSavedAt, setPostVersion, setPublishStatus,
+      setLastSaveError, setLoadingKey, setLocalDraftSavedAt, setPostSlug, setPostVersion, setPublishStatus,
       signalLocalDraftBaselineReady, tempDraftSaveInFlightRef,
     ]
   )

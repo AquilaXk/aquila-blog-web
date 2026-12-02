@@ -673,6 +673,153 @@ test.describe("Editor Phase 3 features & edge cases", () => {
     })
   })
 
+  test("executeServerTempDraftSave and Mod+S fallback sync server-resolved slug and fingerprint baseline", async () => {
+    const originalFetch = globalThis.fetch
+    let responseSlug = "resolved-draft-slug-2"
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          resultCode: "200-1",
+          msg: "ok",
+          data: { id: 99, version: 3, slug: responseSlug, summary: "Auto summary", summarySource: "AUTO" },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )) as typeof fetch
+
+    await withClientDom(async ({ rootContainer }) => {
+      try {
+        const serverBaselineRef = { current: "stale-fp" }
+        const lastLocalRef = { current: "" }
+        const slugUpdates: string[] = []
+        const fingerprintedSlugs: Array<string | undefined> = []
+
+        const ok = await executeServerTempDraftSave({
+          silent: false,
+          isEn: false,
+          normalizedPostId: "99",
+          postTitle: "Draft",
+          currentPostContent: "Draft body",
+          composed: "Draft body",
+          postVersion: 2,
+          effectiveTags: [],
+          effectiveCategory: "",
+          effectiveThumbnailUrl: "",
+          postSummary: "",
+          postSummarySource: "NONE",
+          postSlug: "custom-draft",
+          getCurrentPostContent: () => "Draft body",
+          applyCanonicalWriteResponse: () => ({
+            summary: "Auto summary",
+            summarySource: "EXTRACTED" as const,
+            intent: { kind: "auto" as const },
+          }),
+          buildSuccessfulWriteFingerprintPayload: () => ({
+            title: "Draft",
+            content: "Draft body",
+            tags: [],
+            category: "",
+            thumbnailUrl: "",
+            thumbnailFocusX: 50,
+            thumbnailFocusY: 50,
+            thumbnailZoom: 1,
+            summary: "Auto summary",
+            summarySource: "EXTRACTED" as const,
+            summaryIntent: { kind: "auto" as const },
+            visibility: "PUBLIC_LISTED" as const,
+          }),
+          buildEditorStateFingerprint: (payload) => {
+            fingerprintedSlugs.push(payload.slug)
+            return `fp:${payload.slug ?? ""}`
+          },
+          dedupeStrings: (items: string[]) => items,
+          serverBaselineEditorFingerprintRef: serverBaselineRef,
+          lastLocalDraftFingerprintRef: lastLocalRef,
+          signalLocalDraftBaselineReady: () => {},
+          saveLocalDraft: () => true,
+          setPostVersion: () => {},
+          setPostSlug: (val) => {
+            slugUpdates.push(typeof val === "function" ? val("") : val)
+          },
+          setLocalDraftSavedAt: () => {},
+          setLoadingKey: () => {},
+          setLastSaveError: () => {},
+          setPublishStatus: () => {},
+        })
+
+        expect(ok).toBe(true)
+        expect(slugUpdates).toEqual(["resolved-draft-slug-2"])
+        expect(serverBaselineRef.current).toBe("fp:resolved-draft-slug-2")
+        expect((JSON.parse(lastLocalRef.current) as { slug?: string }).slug).toBe("resolved-draft-slug-2")
+        expect(fingerprintedSlugs).toEqual(["resolved-draft-slug-2"])
+
+        responseSlug = "shortcut-draft-slug-3"
+        const shortcutSlugs: string[] = []
+        const root = createRoot(rootContainer)
+        const ShortcutProbe = () => {
+          useEditorStudioKeyboardShortcuts({
+            isTempDraftMode: true,
+            editorMode: "edit",
+            postId: "99",
+            postVersion: 3,
+            postTitle: "Draft",
+            postSummary: "",
+            postSummarySource: "NONE",
+            effectiveThumbnailUrl: "",
+            getCurrentPostContent: () => "Draft body",
+            composeEditorContent: (c) => c,
+            postTags: [],
+            postCategory: "",
+            postSlug: "custom-draft",
+            setPostSlug: (val) => shortcutSlugs.push(val),
+            saveLocalDraft: () => true,
+            setPostVersion: () => undefined,
+            setPublishStatus: () => undefined,
+            loadingKey: "",
+            setLoadingKey: () => undefined,
+          })
+          return null
+        }
+
+        try {
+          await act(async () => {
+            root.render(
+              createElement(ClientLanguageProvider, {
+                initialLanguage: "ko",
+                children: createElement(ShortcutProbe),
+              })
+            )
+          })
+          await act(async () => {
+            const event = new Event("keydown", { cancelable: true }) as KeyboardEvent & {
+              key: string
+              metaKey: boolean
+              ctrlKey: boolean
+              shiftKey: boolean
+              isComposing: boolean
+              keyCode: number
+            }
+            Object.defineProperties(event, {
+              key: { value: "s" },
+              metaKey: { value: true },
+              ctrlKey: { value: false },
+              shiftKey: { value: false },
+              isComposing: { value: false },
+              keyCode: { value: 83 },
+            })
+            window.dispatchEvent(event)
+          })
+          expect(shortcutSlugs).toEqual(["shortcut-draft-slug-3"])
+        } finally {
+          await act(async () => {
+            root.unmount()
+          })
+        }
+      } finally {
+        globalThis.fetch = originalFetch
+      }
+    })
+  })
+
   test("PRIVATE visibility allows clearing and auto-clears lingering schedule across modal and inspector", async () => {
     const futureIso = new Date(Date.now() + 3_600_000).toISOString()
 
