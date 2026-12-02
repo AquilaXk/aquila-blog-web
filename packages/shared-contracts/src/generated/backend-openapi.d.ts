@@ -1864,6 +1864,13 @@ export interface components {
             msg?: string;
             data?: components["schemas"]["PostHitResBody"];
         };
+        PostImageMetadataDto: {
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            thumbHash?: string | null;
+        };
         PostWithContentDto: {
             /** Format: int64 */
             id?: number;
@@ -1913,6 +1920,9 @@ export interface components {
             /** Format: int32 */
             readingMinutes?: number;
             slug?: string | null;
+            imageMetadata?: {
+                [key: string]: components["schemas"]["PostImageMetadataDto"];
+            };
         };
         RsDataPostWithContentDto: {
             resultCode?: string;
@@ -1928,6 +1938,11 @@ export interface components {
             key?: string;
             url?: string;
             markdown?: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            thumbHash?: string | null;
         };
         AdmPostRevisionRestoreRequest: {
             /** Format: int64 */
