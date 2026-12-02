@@ -90,12 +90,13 @@ const createMockRequest = ({
 }: {
   method?: string
   host?: string
-} = {}): IncomingMessage =>
+} = {}): IncomingMessage & { cookies: Partial<{ [key: string]: string }> } =>
   ({
     method,
     headers: { host },
+    cookies: {},
     socket: { remoteAddress: "127.0.0.1" },
-  }) as unknown as IncomingMessage
+  }) as unknown as IncomingMessage & { cookies: Partial<{ [key: string]: string }> }
 
 test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
   test("mapPostDto and mapPostDetail preserve publishedAt and prioritize it for metadata, RSS, and sitemap", async () => {
