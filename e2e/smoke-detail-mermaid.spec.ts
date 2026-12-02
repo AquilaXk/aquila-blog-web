@@ -17,7 +17,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 렌더링 테스트",
         content: [
@@ -74,7 +73,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 info 테스트",
         content: ["```mermaid", "info", "```"].join("\n"),
@@ -126,7 +124,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 스타일 지시문 투명 배경 테스트",
         content: [
@@ -196,7 +193,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-04-12T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 init override 투명 배경 테스트",
         content: [
@@ -267,7 +263,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 긴 라벨 줄바꿈 테스트",
         content: [
@@ -341,7 +336,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 복잡도 가드 테스트",
         content: ["```mermaid", "flowchart TD", ...chainLines, "```"].join("\n"),
@@ -416,7 +410,6 @@ test.describe("core smoke detail mermaid", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "머메이드 fence 복구 테스트",
         content: [

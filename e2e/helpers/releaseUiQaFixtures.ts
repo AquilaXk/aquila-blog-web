@@ -77,7 +77,6 @@ export const RELEASE_UI_QA_DETAIL_POST = {
   modifiedAt: "2026-06-20T00:00:00Z",
   authorId: 1,
   authorName: "관리자",
-  authorUsername: "aquila",
   authorProfileImageUrl: "/avatar.png",
   title:
     "출시 전 실제 기기 UI QA 매트릭스 긴 제목 줄바꿈 회귀 확인용 제목입니다 ".repeat(3).trim(),

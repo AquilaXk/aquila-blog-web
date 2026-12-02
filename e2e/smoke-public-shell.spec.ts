@@ -466,7 +466,6 @@ test.describe("core smoke public shell", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "상세 E2E 글",
         content: "본문 E2E",

@@ -258,7 +258,6 @@ test.describe("Editor Phase 3 multi-draft, publishing metadata, mobile & public 
         modifiedAt: "2026-11-20T01:00:00Z",
         authorId: 1,
         authorName: "aquila",
-        authorUsername: "aquila",
         title: "Part 1: Lexer",
         summary: "Building a zero-copy lexer",
         summarySource: "MANUAL",

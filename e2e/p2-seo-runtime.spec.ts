@@ -104,7 +104,6 @@ test.describe("P2 SEO endpoints, JSON-LD, and conditional KaTeX runtime", () => 
             modifiedAt: "2026-10-12T04:05:06Z",
             authorId: 1,
             authorName: "Aquila",
-            authorUsername: "aquila",
             title: `Conditional CSS Test ${id}`,
             summary: "Verifies conditional KaTeX CSS loading",
             summarySource: "MANUAL",

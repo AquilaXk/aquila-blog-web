@@ -344,7 +344,6 @@ test.describe("core smoke detail rendering", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "인라인 코드 정규화 회귀 방지",
         content: [
@@ -401,7 +400,6 @@ test.describe("core smoke detail rendering", () => {
         modifiedAt: "2026-04-17T01:03:59.132Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "post 507 detail rendering 회귀 방지",
         content: [
@@ -478,7 +476,6 @@ test.describe("core smoke detail rendering", () => {
         modifiedAt: "2026-04-23T01:03:59.132Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "post 508 malformed strong 회귀 방지",
         content: [

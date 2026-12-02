@@ -29,7 +29,6 @@ export type TPost = {
   listed?: boolean
   authorId?: number
   authorName?: string
-  authorUsername?: string
   authorProfileImgUrl?: string
   thumbnail?: string
   summary?: string

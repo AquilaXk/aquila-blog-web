@@ -72,8 +72,12 @@ export const LIVE_CODE_HEADER_STYLES = `
     .cm-live-code-copy-btn {
       min-width: 44px;
       min-height: 44px;
+      height: auto;
       padding: 0 12px;
       font-size: 12px;
+    }
+    .cm-live-code-lang-select {
+      font-size: 1rem;
     }
   }
 `

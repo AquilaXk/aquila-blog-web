@@ -199,8 +199,11 @@ export const MarkdownFootnoteReferenceLink = ({
   }
   const plainTextPreview = extractFootnotePlainTextPreview(footnote.content)
   const fallbackSuffix = `${footnote.identifier}-${occurrence}`
-  const tooltipId = `aq-footnote-tooltip-${referenceId || fallbackSuffix}`
-  const anchorIdent = `--aq-fn-${rawInstanceId.replace(/[^a-zA-Z0-9_-]/g, "")}`
+  const sanitizedInstanceId = rawInstanceId.replace(/[^a-zA-Z0-9_-]/g, "")
+  const instanceSuffix = sanitizedInstanceId ? `-${sanitizedInstanceId}` : ""
+  const popoverId = `aq-footnote-popover-${referenceId || fallbackSuffix}${instanceSuffix}`
+  const popoverTextId = `aq-footnote-popover-text-${referenceId || fallbackSuffix}${instanceSuffix}`
+  const anchorIdent = `--aq-fn-${sanitizedInstanceId}`
   const refAriaLabel = isEnglish
     ? `Footnote ${footnote.number} reference ${occurrence}`
     : `각주 ${footnote.number} 참조 ${occurrence}`
@@ -222,7 +225,7 @@ export const MarkdownFootnoteReferenceLink = ({
         href={safeHref}
         id={referenceId}
         data-footnote-ref
-        aria-describedby={plainTextPreview ? tooltipId : "aq-footnote-heading"}
+        aria-describedby={plainTextPreview ? popoverTextId : "aq-footnote-heading"}
         aria-label={refAriaLabel}
         style={{ anchorName: anchorIdent } as CSSProperties}
         onMouseEnter={() => {
@@ -240,16 +243,18 @@ export const MarkdownFootnoteReferenceLink = ({
       {plainTextPreview ? (
         <span
           ref={popoverRef}
-          id={tooltipId}
+          id={popoverId}
           className="aq-footnote-popover"
-          role="tooltip"
+          role="note"
           {...({ popover: "auto" } as Record<string, string>)}
           style={{ positionAnchor: anchorIdent } as CSSProperties}
           onMouseEnter={cancelCloseTimer}
           onMouseLeave={scheduleCloseOnLeave}
           onBlur={handleGroupBlur}
         >
-          <span className="aq-footnote-popover-text">{plainTextPreview}</span>
+          <span id={popoverTextId} className="aq-footnote-popover-text">
+            {plainTextPreview}
+          </span>
           <a
             href={safeHref}
             className="aq-footnote-popover-jump"

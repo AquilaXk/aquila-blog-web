@@ -345,7 +345,6 @@ test.describe("P1 reader UX refresh E2E smoke", () => {
           modifiedAt: "2026-06-15T00:00:00Z",
           authorId: 1,
           authorName: "Aquila",
-          authorUsername: "aquila",
           authorProfileImageUrl: "/avatar.png",
           title: "전용 커버와 시리즈가 있는 글",
           content: "## 개요\n\n전용 커버가 있어도 단일 글 화면에서는 본문이 첫 화면에 바로 시작됩니다.",

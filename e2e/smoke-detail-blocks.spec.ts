@@ -121,7 +121,6 @@ test.describe("core smoke detail blocks and typography", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "콜아웃 토글 렌더링 테스트",
         content: [

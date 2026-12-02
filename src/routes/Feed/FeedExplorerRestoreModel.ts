@@ -46,7 +46,6 @@ export type FeedExplorerSnapshotPost = {
   listed?: boolean
   authorId?: number
   authorName?: string
-  authorUsername?: string
   authorProfileImgUrl?: string
   summary: string
   summarySource: PostSummarySource
@@ -179,7 +178,6 @@ export const toSnapshotPost = (post: TPost): FeedExplorerSnapshotPost => {
     ...(typeof post.listed === "boolean" ? { listed: post.listed } : {}),
     ...(typeof post.authorId === "number" ? { authorId: post.authorId } : {}),
     ...(post.authorName ? { authorName: post.authorName } : {}),
-    ...(post.authorUsername ? { authorUsername: post.authorUsername } : {}),
     ...(post.authorProfileImgUrl ? { authorProfileImgUrl: post.authorProfileImgUrl } : {}),
     summary: post.summary ?? "",
     summarySource: post.summarySource ?? "NONE",
@@ -229,7 +227,6 @@ export const toRestoredPost = (post: FeedExplorerSnapshotPost): TPost => {
     listed: post.listed ?? true,
     authorId: post.authorId,
     authorName,
-    authorUsername: post.authorUsername,
     authorProfileImgUrl: post.authorProfileImgUrl || post.author?.[0]?.profile_photo,
     summary: post.summary,
     summarySource: post.summarySource,

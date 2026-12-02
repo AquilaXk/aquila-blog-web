@@ -234,7 +234,7 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
   const postId = post.id ?? 0
   const postTitle = post.title ?? ""
   const postCreatedAt = post.createdAt ?? ""
-  const authorName = post.authorName || post.authorUsername || "익명"
+  const authorName = post.authorName?.trim() || "익명"
   return {
     id: String(postId),
     title: postTitle,
@@ -245,7 +245,6 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
     listed: post.listed ?? false,
     authorId: post.authorId,
     authorName,
-    authorUsername: post.authorUsername,
     authorProfileImgUrl: authorProfileImage || undefined,
     summary: canonicalSummary.summary,
     summarySource: canonicalSummary.summarySource,
@@ -356,7 +355,6 @@ export const mapPostDetail = async (
       modifiedAt: post.modifiedAt,
       authorId: post.authorId,
       authorName: post.authorName,
-      authorUsername: post.authorUsername,
       authorProfileImgUrl: resolvedAuthorProfileImage,
       title: post.title,
       summary: post.summary,

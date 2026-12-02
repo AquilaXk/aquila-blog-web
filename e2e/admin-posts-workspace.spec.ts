@@ -336,7 +336,7 @@ test.describe("admin posts workspace link contract", () => {
       "utf8"
     )
 
-    expect(mapperSource).toContain('post.authorName || post.authorUsername || "익명"')
+    expect(mapperSource).toContain('post.authorName?.trim() || "익명"')
     expect(headerSource).toContain("<h1 className=\"title\">{data.title}</h1>")
     expect(headerSource).toContain('alt={`${authorName} profile image`}')
     expect(headerSource).toContain("width={38}")

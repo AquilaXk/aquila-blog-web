@@ -144,9 +144,22 @@ test.describe("P2 Visual & UX enhancements unit contract", () => {
       })
     )
     expect(footnoteHtmlKo).toContain('popover="auto"')
-    expect(footnoteHtmlKo).toContain('role="tooltip"')
+    expect(footnoteHtmlKo).toContain('role="note"')
+    expect(footnoteHtmlKo).not.toContain('role="tooltip"')
     expect(footnoteHtmlKo).toContain("각주 본문으로 이동")
     expect(footnoteHtmlKo).toContain("data-footnote-ref")
+
+    const describedByKo = footnoteHtmlKo.match(/aria-describedby="([^"]+)"/)?.[1] ?? ""
+    const popoverContainerIdKo = footnoteHtmlKo.match(/id="([^"]+)"[^>]*class="aq-footnote-popover"/)?.[1] ?? ""
+    const popoverTextMatchKo = footnoteHtmlKo.match(
+      /<span id="([^"]+)" class="aq-footnote-popover-text">([^<]*)<\/span>/
+    )
+    expect(describedByKo).not.toBe("")
+    expect(popoverContainerIdKo).not.toBe("")
+    expect(popoverTextMatchKo?.[1]).toBe(describedByKo)
+    expect(popoverContainerIdKo).not.toBe(describedByKo)
+    expect(popoverTextMatchKo?.[2]).toBe("각주 미리보기 본문입니다.")
+    expect(popoverTextMatchKo?.[2]).not.toContain("각주 본문으로 이동")
 
     const footnoteHtmlEn = renderStatic(
       createElement(LanguageProvider, {
@@ -168,7 +181,15 @@ test.describe("P2 Visual & UX enhancements unit contract", () => {
         }),
       })
     )
+    expect(footnoteHtmlEn).toContain('role="note"')
     expect(footnoteHtmlEn).toContain("Jump to footnote")
+    const describedByEn = footnoteHtmlEn.match(/aria-describedby="([^"]+)"/)?.[1] ?? ""
+    const popoverTextMatchEn = footnoteHtmlEn.match(
+      /<span id="([^"]+)" class="aq-footnote-popover-text">([^<]*)<\/span>/
+    )
+    expect(popoverTextMatchEn?.[1]).toBe(describedByEn)
+    expect(popoverTextMatchEn?.[2]).toBe("Footnote preview body.")
+    expect(popoverTextMatchEn?.[2]).not.toContain("Jump to footnote")
   })
 
   test("3. Editor Studio code header, HUD dividers, synced shortcuts, mobile handles, and cloud 10-item limit notice", () => {
@@ -179,6 +200,12 @@ test.describe("P2 Visual & UX enhancements unit contract", () => {
 
     expect(codeChromeSource).toContain("justify-content: space-between")
     expect(codeChromeSource).toContain("min-height: 44px")
+    expect(codeChromeSource).toContain("font: 600 11px/1.2 var(--aq-font-mono);")
+    const coarseBlock = codeChromeSource.match(/@media\s*\(pointer:\s*coarse\)\s*\{[\s\S]*?\n\s*\}\s*`/)?.[0] ?? ""
+    expect(coarseBlock).toContain("min-width: 44px;")
+    expect(coarseBlock).toContain("min-height: 44px;")
+    expect(coarseBlock).toMatch(/\.cm-live-code-lang-select\s*\{[\s\S]*?font-size:\s*1rem;/)
+    expect(coarseBlock).toContain("font-size: 12px;")
     expect(panelPartsSource).toContain("border-left: 1px solid")
     expect(statusHudSource).toContain("EditorStudioStatusBar")
     expect(blockChromeSource).not.toContain("@media (pointer: coarse) { display: none; }")

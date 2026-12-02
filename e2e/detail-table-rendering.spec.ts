@@ -21,7 +21,6 @@ test.describe("detail table rendering", () => {
           modifiedAt: "2026-05-26T00:00:00Z",
           authorId: 1,
           authorName: "관리자",
-          authorUsername: "aquila",
           authorProfileImageUrl: "/avatar.png",
           title: "normal table explicit width 회귀 방지",
           content: [

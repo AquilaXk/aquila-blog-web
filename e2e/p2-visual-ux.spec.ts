@@ -60,7 +60,6 @@ const routeDetailPost = async (page: import("@playwright/test").Page, postId = 9
         modifiedAt: "2026-11-25T10:00:00Z",
         authorId: 1,
         authorName: "aquila",
-        authorUsername: "aquila",
         authorProfileImgUrl: "/avatar.png",
         title: "P2 시각 UX 회귀 테스트",
         content: DETAIL_MARKDOWN,
@@ -127,7 +126,15 @@ test.describe("P2 Visual & UX runtime verification", () => {
 
     const mobileRef = mobilePage.locator("a[data-footnote-ref]").first()
     const mobilePopover = mobilePage.locator(".aq-footnote-popover").first()
+    const mobilePopoverText = mobilePopover.locator(".aq-footnote-popover-text")
     await expect(mobileRef).toBeVisible()
+    await expect(mobilePopover).toHaveAttribute("role", "note")
+    const mobilePopoverTextId = await mobilePopoverText.getAttribute("id")
+    expect(mobilePopoverTextId).toBeTruthy()
+    await expect(mobileRef).toHaveAttribute("aria-describedby", mobilePopoverTextId!)
+    await expect(mobileRef).toHaveAccessibleDescription(
+      "트랜잭션 내부 Redis DEL 호출은 롤백 오염을 유발할 수 있습니다."
+    )
     await mobileRef.tap()
     await expect(mobilePopover).toBeVisible()
     await expect(mobilePopover.locator(".aq-footnote-popover-jump")).toHaveText("각주 본문으로 이동")
@@ -150,6 +157,13 @@ test.describe("P2 Visual & UX runtime verification", () => {
     await desktopPage.goto("/posts/9103")
     const desktopRef = desktopPage.locator("a[data-footnote-ref]").first()
     const desktopPopover = desktopPage.locator(".aq-footnote-popover").first()
+    const desktopPopoverTextId = await desktopPopover.locator(".aq-footnote-popover-text").getAttribute("id")
+    expect(desktopPopoverTextId).toBeTruthy()
+    await expect(desktopPopover).toHaveAttribute("role", "note")
+    await expect(desktopRef).toHaveAttribute("aria-describedby", desktopPopoverTextId!)
+    await expect(desktopRef).toHaveAccessibleDescription(
+      "트랜잭션 내부 Redis DEL 호출은 롤백 오염을 유발할 수 있습니다."
+    )
     await desktopRef.focus()
     await expect(desktopRef).toBeFocused()
     await expect(desktopPopover).toBeVisible()
@@ -219,6 +233,23 @@ test.describe("P2 Visual & UX runtime verification", () => {
     if (hudBox) {
       expect(handleBox!.x + handleBox!.width).toBeLessThanOrEqual(hudBox.x)
     }
+
+    const mobileSelect = mobilePage.locator(".cm-live-code-lang-select").first()
+    await expect(mobileSelect).toBeVisible()
+    const mobileSelectMetrics = await mobileSelect.evaluate((el) => {
+      const style = window.getComputedStyle(el)
+      const rect = el.getBoundingClientRect()
+      return {
+        pointerCoarse: window.matchMedia("(pointer: coarse)").matches,
+        fontSizePx: Number.parseFloat(style.fontSize),
+        width: rect.width,
+        height: rect.height,
+      }
+    })
+    expect(mobileSelectMetrics.pointerCoarse).toBe(true)
+    expect(mobileSelectMetrics.fontSizePx).toBeGreaterThanOrEqual(16)
+    expect(mobileSelectMetrics.width).toBeGreaterThanOrEqual(44)
+    expect(mobileSelectMetrics.height).toBeGreaterThanOrEqual(44)
     await mobileContext.close()
 
     // Cloud > 10 bulk download notice
@@ -277,6 +308,12 @@ test.describe("P2 Visual & UX runtime verification", () => {
     expect(leftGroupBox).not.toBeNull()
     expect(rightGroupBox).not.toBeNull()
     expect(rightGroupBox!.x - (leftGroupBox!.x + leftGroupBox!.width)).toBeGreaterThan(200)
+    const desktopSelectMetrics = await codeHeader.locator(".cm-live-code-lang-select").evaluate((el) => ({
+      pointerCoarse: window.matchMedia("(pointer: coarse)").matches,
+      fontSizePx: Number.parseFloat(window.getComputedStyle(el).fontSize),
+    }))
+    expect(desktopSelectMetrics.pointerCoarse).toBe(false)
+    expect(desktopSelectMetrics.fontSizePx).toBe(11)
     await editorDesktopContext.close()
   })
 })

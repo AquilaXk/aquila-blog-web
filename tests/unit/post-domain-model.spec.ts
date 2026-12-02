@@ -19,7 +19,6 @@ test("mapPostDto maps ApiPostDto into direct domain fields and legacy compatibil
     listed: true,
     authorId: 42,
     authorName: "Aquila Author",
-    authorUsername: "aquilaxk",
     authorProfileImgUrl: "https://example.com/avatar.png",
     likesCount: 5,
     hitCount: 120,
@@ -41,7 +40,6 @@ test("mapPostDto maps ApiPostDto into direct domain fields and legacy compatibil
   expect(post.listed).toBe(true)
   expect(post.authorId).toBe(42)
   expect(post.authorName).toBe("Aquila Author")
-  expect(post.authorUsername).toBe("aquilaxk")
   expect(post.authorProfileImgUrl).toBe("https://example.com/avatar.png")
   expect(post.likesCount).toBe(5)
   expect(post.hitCount).toBe(120)
@@ -59,6 +57,11 @@ test("mapPostDto maps ApiPostDto into direct domain fields and legacy compatibil
   ])
   expect(post.createdTime).toBe("2026-09-23T09:00:00Z")
   expect(post.modifiedTime).toBe("2026-09-23T09:30:00Z")
+  const blankAuthorPost = mapPostDto({
+    ...apiPost,
+    authorName: "   ",
+  })
+  expect(blankAuthorPost.authorName).toBe("익명")
 })
 
 test("FeedExplorer snapshot and restore preserves domain fields and provides backward-compatible fallback", () => {
@@ -72,7 +75,6 @@ test("FeedExplorer snapshot and restore preserves domain fields and provides bac
     listed: true,
     authorId: 7,
     authorName: "Jane Doe",
-    authorUsername: "janedoe",
     authorProfileImgUrl: "https://example.com/jane.png",
     summary: "Restored post summary",
     summarySource: "EXTRACTED",
@@ -116,16 +118,14 @@ test("RSS and Sitemap extract correct dates and lastmod from domain post", () =>
   expect(sitemapLastmod).toBe("2026-09-02T12:00:00.000Z")
 })
 
-test("mapPostDetail prioritizes PostWithContentDto tags, category, wordCount, readingMinutes, and canonical authorProfileImageUrl with rolling fallback", async () => {
+test("mapPostDetail prioritizes PostWithContentDto tags, category, wordCount, readingMinutes, and canonical authorProfileImageUrl", async () => {
   const serverDto: ApiPostWithContentDto = {
     id: 501,
     createdAt: "2026-10-01T00:00:00Z",
     modifiedAt: "2026-10-02T00:00:00Z",
     authorId: 1,
     authorName: "Aquila",
-    authorUsername: "aquila",
     authorProfileImageUrl: "https://cdn.example.com/canonical-avatar.webp",
-    authorProfileImageDirectUrl: "https://cdn.example.com/deprecated-direct.webp",
     title: "Track C-2 DTO Priority",
     content: "---\ntags: [fallback-tag]\ncategory: LegacyCat\n---\nBody text with six sample words",
     summary: "Summary",
@@ -147,11 +147,10 @@ test("mapPostDetail prioritizes PostWithContentDto tags, category, wordCount, re
   expect(mapped.readingMinutes).toBe(4)
   expect(mapped.authorProfileImgUrl).toBe("https://cdn.example.com/canonical-avatar.webp")
 
-  const deprecatedOnly = await mapPostDetail(
+  const fallbackOnly = await mapPostDetail(
     {
       ...serverDto,
       authorProfileImageUrl: undefined,
-      authorProfileImageDirectUrl: "https://cdn.example.com/deprecated-direct.webp",
       tags: undefined,
       category: undefined,
       wordCount: undefined,
@@ -159,9 +158,9 @@ test("mapPostDetail prioritizes PostWithContentDto tags, category, wordCount, re
     },
     { allowTrustedContentHtml: false }
   )
-  expect(deprecatedOnly.authorProfileImgUrl).toBeUndefined()
-  expect(deprecatedOnly.tags).toEqual(["fallback-tag"])
-  expect(deprecatedOnly.category).toEqual(["folder::LegacyCat"])
-  expect(deprecatedOnly.wordCount).toBe(6)
-  expect(deprecatedOnly.readingMinutes).toBe(1)
+  expect(fallbackOnly.authorProfileImgUrl).toBeUndefined()
+  expect(fallbackOnly.tags).toEqual(["fallback-tag"])
+  expect(fallbackOnly.category).toEqual(["folder::LegacyCat"])
+  expect(fallbackOnly.wordCount).toBe(6)
+  expect(fallbackOnly.readingMinutes).toBe(1)
 })

@@ -40,7 +40,6 @@ export const createExplorePost = (overrides: Partial<Record<string, unknown>> & 
   modifiedAt: "2026-03-16T00:00:00Z",
   authorId: 1,
   authorName: "관리자",
-  authorUsername: "aquila",
   authorProfileImgUrl: "/avatar.png",
   summary: "탐색 API 스모크",
   summarySource: "MANUAL",

@@ -52,7 +52,6 @@ test.describe("core smoke detail rendering blocks", () => {
         modifiedAt: "2026-03-16T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "코드 하이라이트 회귀 방지",
         content: [
@@ -175,7 +174,6 @@ test.describe("core smoke detail rendering blocks", () => {
         modifiedAt: "2026-06-15T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "코드 언어 라벨 회귀 방지",
         content: languageCases
@@ -241,7 +239,6 @@ test.describe("core smoke detail rendering blocks", () => {
         modifiedAt: "2026-03-24T01:16:04.400Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "code-heavy hydration 회귀 방지",
         content: [
@@ -312,7 +309,6 @@ test.describe("core smoke detail rendering blocks", () => {
         modifiedAt: "2026-04-13T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "runtime guard reload 회귀 방지",
         content: "stale build hydration guard",
@@ -402,7 +398,6 @@ test.describe("core smoke detail rendering blocks", () => {
         modifiedAt: "2026-04-13T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "table width metadata 회귀 방지",
         content: [
@@ -477,7 +472,6 @@ test.describe("core smoke detail rendering blocks", () => {
         modifiedAt: "2026-04-22T00:00:00Z",
         authorId: 1,
         authorName: "관리자",
-        authorUsername: "aquila",
         authorProfileImageUrl: "/avatar.png",
         title: "글 제목 크기",
         content: [
