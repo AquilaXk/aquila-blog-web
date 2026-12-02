@@ -8,11 +8,12 @@ import type { ReactNode } from "react"
 import { translations, type TranslationKey } from "src/libs/language/translations"
 import type { CalloutKind, MarkdownSegment } from "src/libs/markdown/rendering"
 import FormulaRender from "src/libs/markdown/FormulaRender"
-import { MarkdownImageFigure } from "src/libs/markdown/MarkdownRendererImage"
+import { MarkdownImageFigure, resolvePostImageRenderedMetadata } from "src/libs/markdown/MarkdownRendererImage"
 import { normalizePublicExternalThumbnailUrl } from "src/libs/markdown/externalThumbnailUrlPolicy"
 import { normalizePublicPostImageUrl } from "src/libs/markdown/postImageUrlPolicy"
 import { normalizeSafeMarkdownUrl } from "src/libs/markdown/safeMarkdownUrl"
 import type { MarkdownImageWidthCommitPayload } from "src/libs/markdown/MarkdownRenderer.types"
+import type { PostRenderedImageMetadata } from "src/types"
 import { formatReadableFileSize, inferLinkProvider, resolveEmbedPreviewUrl } from "src/libs/unfurl/extractMeta"
 
 type RenderMarkdownBlock = (markdown: string, key: string, inCallout?: boolean, inlineOnly?: boolean) => ReactNode
@@ -22,6 +23,7 @@ type RenderMarkdownSegmentPayload = {
   index: number
   imageIndex: number
   editableImages: boolean
+  imageMetadata?: Readonly<Record<string, PostRenderedImageMetadata>>
   onImageWidthCommit?: (payload: MarkdownImageWidthCommitPayload) => void
   renderMarkdown: RenderMarkdownBlock
   t?: (key: TranslationKey) => string
@@ -183,6 +185,7 @@ export const renderMarkdownSegment = ({
   index,
   imageIndex,
   editableImages,
+  imageMetadata,
   onImageWidthCommit,
   renderMarkdown,
   t = fallbackTranslate,
@@ -453,6 +456,7 @@ export const renderMarkdownSegment = ({
         heightPx={segment.heightPx}
         aspectRatio={segment.aspectRatio}
         align={segment.align}
+        imageMeta={resolvePostImageRenderedMetadata(segment.src, imageMetadata)}
         eager={imageIndex === 0}
         editable={editableImages}
         imageIndex={imageIndex}

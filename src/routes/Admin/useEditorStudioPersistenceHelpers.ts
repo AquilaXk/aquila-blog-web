@@ -2,6 +2,7 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from "react"
 import { apiFetch } from "src/apis/backend/client"
 import { normalizeCategoryValue } from "src/libs/utils"
+import { validateCustomPostSlugInput } from "src/libs/utils/postSlugPolicy"
 import { resolveEditorFailureRecovery, type EditorFailureRecovery } from "./editorFailureRecoveryModel"
 import {
   buildLocalDraftFingerprint,
@@ -44,6 +45,7 @@ export type EditorFingerprintPayload = {
   seriesName?: string
   seriesOrder?: number | null
   canonicalUrl?: string
+  slug?: string
 }
 
 export type UseEditorStudioPersistenceParams = {
@@ -67,6 +69,8 @@ export type UseEditorStudioPersistenceParams = {
   postSeriesName?: string
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
+  postSlug?: string
+  setPostSlug?: StudioSetState<string>
   effectiveThumbnailUrl: string
   loadingKey: string
   getCurrentPostContent: () => string
@@ -108,7 +112,10 @@ export type UseEditorStudioPersistenceParams = {
   buildEditorStateFingerprint: (payload: EditorFingerprintPayload) => string
   dedupeStrings: (items: string[]) => string[]
   detectPublishPlaceholderIssue: (content: string, language?: SiteLanguage) => string
-  refreshPublicPostReadViews: (affectedPostId?: string | number) => Promise<void>
+  refreshPublicPostReadViews: (
+    affectedPostId?: string | number,
+    ...slugCandidates: Array<string | null | undefined>
+  ) => Promise<void>
   pretty: (value: unknown) => string
   generateIdempotencyKey: () => string
   signalLocalDraftBaselineReady: (signal?: LocalDraftBaselineReadySignal) => void
@@ -135,20 +142,57 @@ export const buildTempDraftSaveSummaryFields = (
   }
 }
 
+export const resolvePostSlugValidationError = (
+  rawSlug: string,
+  language: SiteLanguage
+): string | null => {
+  const result = validateCustomPostSlugInput(rawSlug)
+  switch (result.kind) {
+    case "empty":
+    case "valid":
+      return null
+    case "invalid": {
+      switch (result.reason) {
+        case "dot_md":
+          return adminT("editorSlugErrorDotMd", language)
+        case "too_long":
+          return adminT("editorSlugErrorTooLong", language)
+        case "digits":
+          return adminT("editorSlugErrorDigits", language)
+        case "reserved":
+          return adminT("editorSlugErrorReserved", language)
+        case "format":
+          return adminT("editorSlugErrorFormat", language)
+        default: {
+          const _exhaustive: never = result.reason
+          return _exhaustive
+        }
+      }
+    }
+    default: {
+      const _exhaustive: never = result
+      return _exhaustive
+    }
+  }
+}
+
 export const buildPublishingMetadataPayload = (
   postScheduledAt: string,
   postSeriesName: string,
   postSeriesOrder: number | null,
-  postCanonicalUrl: string
+  postCanonicalUrl: string,
+  postSlug = ""
 ) => {
   const trimmedSeries = postSeriesName.trim()
   const trimmedSchedule = postScheduledAt.trim()
   const safeCanonical = postCanonicalUrl.trim() ? normalizeSafeCanonicalUrl(postCanonicalUrl) : ""
+  const slugCheck = validateCustomPostSlugInput(postSlug)
   return {
     scheduledAt: trimmedSchedule || null,
     seriesName: trimmedSeries || null,
     seriesOrder: trimmedSeries && postSeriesOrder ? postSeriesOrder : null,
     canonicalUrl: safeCanonical || null,
+    slug: slugCheck.kind === "valid" ? slugCheck.normalized : null,
   }
 }
 
@@ -163,6 +207,7 @@ export const validateEditorContentPreflight = (params: {
   currentPostContent: string
   postThumbnailUrl: string
   postCanonicalUrl: string
+  postSlug?: string
   postSeriesOrder: number | null
   postScheduledAt: string
   postVisibility: PostVisibility
@@ -175,6 +220,7 @@ export const validateEditorContentPreflight = (params: {
     currentPostContent,
     postThumbnailUrl,
     postCanonicalUrl,
+    postSlug = "",
     postSeriesOrder,
     postScheduledAt,
     postVisibility,
@@ -193,6 +239,8 @@ export const validateEditorContentPreflight = (params: {
   if (postCanonicalUrl.trim() && !normalizeSafeCanonicalUrl(postCanonicalUrl)) {
     return adminT("editorCanonicalUrlInvalid", language)
   }
+  const slugError = resolvePostSlugValidationError(postSlug, language)
+  if (slugError) return slugError
   if (postSeriesOrder !== null && (!Number.isInteger(postSeriesOrder) || postSeriesOrder < 1)) {
     return adminT("editorValidationInvalidSeriesOrder", language)
   }
@@ -233,6 +281,7 @@ export const armLocalDraftFingerprintBaseline = (
     seriesName: payload.seriesName ?? "",
     seriesOrder: payload.seriesOrder ?? null,
     canonicalUrl: payload.canonicalUrl ?? "",
+    slug: payload.slug ?? "",
   })
   lastLocalDraftFingerprintRef.current = fingerprint
   return fingerprint
@@ -255,6 +304,7 @@ export type ServerTempDraftSaveExecutionInput = {
   postSeriesName?: string
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
+  postSlug?: string
   getCurrentPostContent: () => string
   applyCanonicalWriteResponse: (response: RsData<PostWriteResult>) => CanonicalSummaryState | null
   buildSuccessfulWriteFingerprintPayload: (
@@ -294,18 +344,23 @@ export const formatInvalidCanonicalDraftSaveNotice = (
 export const executeServerTempDraftSave = async ({
   silent, isEn, normalizedPostId, postTitle, currentPostContent, composed, postVersion,
   effectiveTags, effectiveCategory, effectiveThumbnailUrl, postSummary, postSummarySource,
-  postScheduledAt = "", postSeriesName = "", postSeriesOrder = null, postCanonicalUrl = "",
+  postScheduledAt = "", postSeriesName = "", postSeriesOrder = null, postCanonicalUrl = "", postSlug = "",
   getCurrentPostContent, applyCanonicalWriteResponse, buildSuccessfulWriteFingerprintPayload,
   buildEditorStateFingerprint, dedupeStrings, serverBaselineEditorFingerprintRef,
   lastLocalDraftFingerprintRef, cancelPendingAutosave, signalLocalDraftBaselineReady,
   saveLocalDraft, setPostVersion, setLocalDraftSavedAt, setLoadingKey, setLastSaveError,
   setPublishStatus,
 }: ServerTempDraftSaveExecutionInput): Promise<boolean> => {
-  if (hasInvalidCanonicalUrlInput(postCanonicalUrl)) {
+  const slugCheck = validateCustomPostSlugInput(postSlug)
+  if (hasInvalidCanonicalUrlInput(postCanonicalUrl) || slugCheck.kind === "invalid") {
     if (!silent) {
       const localSaved = saveLocalDraft?.({ silent: false, force: true }) !== false
+      const invalidMsg =
+        slugCheck.kind === "invalid"
+          ? (resolvePostSlugValidationError(postSlug, isEn ? "en" : "ko") ?? "")
+          : formatInvalidCanonicalDraftSaveNotice(isEn, localSaved)
       setPublishStatus(
-        { tone: "error", text: formatInvalidCanonicalDraftSaveNotice(isEn, localSaved) },
+        { tone: "error", text: invalidMsg },
         "page"
       )
     }
@@ -323,6 +378,7 @@ export const executeServerTempDraftSave = async ({
     }
     const trimmedSeries = postSeriesName.trim()
     const safeCanonicalUrl = normalizeSafeCanonicalUrl(postCanonicalUrl) || null
+    const safeSlug = slugCheck.kind === "valid" ? slugCheck.normalized : null
     const response = await apiFetch<RsData<PostWriteResult>>(
       `/post/api/v1/posts/temp/${encodeURIComponent(normalizedPostId)}`,
       {
@@ -338,6 +394,7 @@ export const executeServerTempDraftSave = async ({
           seriesName: trimmedSeries || null,
           seriesOrder: trimmedSeries && postSeriesOrder ? postSeriesOrder : null,
           canonicalUrl: safeCanonicalUrl,
+          slug: safeSlug,
         }),
       }
     )

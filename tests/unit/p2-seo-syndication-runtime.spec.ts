@@ -180,7 +180,7 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
     const doc = buildJsonFeedObject(
       [
         makePost({ thumbnail: "/post/api/v1/images/cover.webp" }),
-        makePost({ id: "102", summary: "", summarySource: "NONE", thumbnail: "javascript:alert(1)" }),
+        makePost({ id: "102", slug: "", summary: "", summarySource: "NONE", thumbnail: "javascript:alert(1)" }),
         makePost({ id: "103", published: false, listed: false, status: ["Private"] }),
         makePost({ id: "104", published: true, listed: false, status: ["PublicOnDetail"] }),
       ],
@@ -198,8 +198,8 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
     expect(doc.feed_url).toBe("https://blog.aquilaxk.site/feed.json")
     expect(doc.items).toHaveLength(2)
     expect(doc.items[0]).toEqual({
-      id: "https://blog.aquilaxk.site/posts/101",
-      url: "https://blog.aquilaxk.site/posts/101",
+      id: "https://blog.aquilaxk.site/posts/zero-downtime-migrations-101",
+      url: "https://blog.aquilaxk.site/posts/zero-downtime-migrations-101",
       title: "Zero-Downtime Migrations",
       content_text: "Expand, backfill, and contract safely.",
       summary: "Expand, backfill, and contract safely.",
@@ -209,6 +209,7 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
       authors: [{ name: "Aquila" }],
       tags: ["postgres", "flyway"],
     })
+    expect(doc.items[1]?.url).toBe("https://blog.aquilaxk.site/posts/102")
     expect(doc.items[1]?.summary).toBeUndefined()
     expect(doc.items[1]?.image).toBeUndefined()
     expect(doc.items[1]?.content_text).toBe("Zero-Downtime Migrations")
@@ -220,9 +221,11 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
       [
         makePost({
           id: "11",
+          slug: "escape-check-11",
           title: "Attack [Spoof](https://evil.test)\nNext line",
           summary: "Line1\r\nLine2",
         }),
+        makePost({ id: "14", slug: "", title: "Fallback Slugless", summary: "Numeric fallback" }),
         makePost({ id: "12", published: false, listed: false, status: ["Private"], title: "Secret Draft" }),
         makePost({ id: "13", published: true, listed: false, status: ["PublicOnDetail"], title: "Unlisted" }),
       ],
@@ -237,7 +240,8 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
     expect(llms).toContain("[About](https://blog.aquilaxk.site/about)")
     expect(llms).toContain("[Series](https://blog.aquilaxk.site/series)")
     expect(llms).toContain("[JSON Feed](https://blog.aquilaxk.site/feed.json)")
-    expect(llms).toContain("[Attack \\[Spoof\\](https://evil.test) Next line](https://blog.aquilaxk.site/posts/11.md)")
+    expect(llms).toContain("[Attack \\[Spoof\\](https://evil.test) Next line](https://blog.aquilaxk.site/posts/escape-check-11.md)")
+    expect(llms).toContain("[Fallback Slugless](https://blog.aquilaxk.site/posts/14.md)")
     expect(llms).toContain("Line1 Line2")
     expect(llms).not.toContain("Secret Draft")
     expect(llms).not.toContain("Unlisted")
@@ -268,12 +272,26 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
       siteUrl: "https://blog.aquilaxk.site",
       loadPostById: async (id) => {
         loaderCalls += 1
-        if (id === "200") return makePostDetail({ id: "200" })
-        if (id === "201") return makePostDetail({ id: "201", listed: false, status: ["PublicOnDetail"] })
+        if (id === "200") return makePostDetail({ id: "200", slug: "" })
+        if (id === "201") return makePostDetail({ id: "201", slug: "", listed: false, status: ["PublicOnDetail"] })
         if (id === "202") return makePostDetail({ id: "202", published: false, status: ["Private"] })
+        if (id === "205") return makePostDetail({ id: "205", slug: "canonical-slug-205" })
         if (id === "403") throw new ApiError(403, "/post/api/v1/posts/403", '{"msg":"Forbidden"}')
         if (id === "500") throw new Error("backend down")
         return null
+      },
+      resolvePostBySlug: async (slug) => {
+        loaderCalls += 1
+        if (slug === "canonical-slug-205") {
+          return { kind: "found", post: makePostDetail({ id: "205", slug: "canonical-slug-205" }) }
+        }
+        if (slug === "old-slug-205") {
+          return { kind: "redirect", targetSlug: "canonical-slug-205" }
+        }
+        if (slug === "한글-슬러그") {
+          return { kind: "found", post: makePostDetail({ id: "206", slug: "한글-슬러그" }) }
+        }
+        return { kind: "not_found" }
       },
     })
 
@@ -283,9 +301,38 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
     expect(loaderCalls).toBe(0)
 
     const invalidRes = createMockResponse()
-    await handler("abc", createMockRequest(), invalidRes.res)
+    await handler("../1", createMockRequest(), invalidRes.res)
     expect(invalidRes.getStatus()).toBe(404)
     expect(loaderCalls).toBe(0)
+
+    const reservedRes = createMockResponse()
+    await handler("feed", createMockRequest(), reservedRes.res)
+    expect(reservedRes.getStatus()).toBe(404)
+    expect(loaderCalls).toBe(0)
+
+    const numericRedirectRes = createMockResponse()
+    await handler("205", createMockRequest(), numericRedirectRes.res)
+    expect(numericRedirectRes.getStatus()).toBe(301)
+    expect(numericRedirectRes.headers.get("location")).toBe("/posts/canonical-slug-205.md")
+
+    const oldSlugRedirectRes = createMockResponse()
+    await handler("old-slug-205", createMockRequest(), oldSlugRedirectRes.res)
+    expect(oldSlugRedirectRes.getStatus()).toBe(301)
+    expect(oldSlugRedirectRes.headers.get("location")).toBe("/posts/canonical-slug-205.md")
+
+    const slugOkRes = createMockResponse()
+    await handler("canonical-slug-205", createMockRequest(), slugOkRes.res)
+    expect(slugOkRes.getStatus()).toBe(200)
+    expect(slugOkRes.headers.get("link")).toBe(
+      '<https://blog.aquilaxk.site/posts/canonical-slug-205>; rel="canonical"'
+    )
+
+    const hangulSlugOkRes = createMockResponse()
+    await handler("한글-슬러그", createMockRequest(), hangulSlugOkRes.res)
+    expect(hangulSlugOkRes.getStatus()).toBe(200)
+    expect(hangulSlugOkRes.headers.get("link")).toBe(
+      '<https://blog.aquilaxk.site/posts/%ED%95%9C%EA%B8%80-%EC%8A%AC%EB%9F%AC%EA%B7%B8>; rel="canonical"'
+    )
 
     const methodRes = createMockResponse()
     await handler("200", createMockRequest({ method: "POST" }), methodRes.res)
@@ -380,18 +427,26 @@ test.describe("P2 SEO, syndication, and publishedAt mapping", () => {
   })
 
   test("buildBlogSitemapFields includes /about and /series while buildSitemapFields retains base contract", () => {
-    const baseFields = buildSitemapFields([makePost()], "https://blog.aquilaxk.site")
+    const baseFields = buildSitemapFields(
+      [makePost(), makePost({ id: "102", slug: "" })],
+      "https://blog.aquilaxk.site"
+    )
     expect(baseFields.map((f) => f.loc)).toEqual([
       "https://blog.aquilaxk.site",
-      "https://blog.aquilaxk.site/posts/101",
+      "https://blog.aquilaxk.site/posts/zero-downtime-migrations-101",
+      "https://blog.aquilaxk.site/posts/102",
     ])
 
-    const fullFields = buildBlogSitemapFields([makePost()], "https://blog.aquilaxk.site")
+    const fullFields = buildBlogSitemapFields(
+      [makePost(), makePost({ id: "102", slug: "" })],
+      "https://blog.aquilaxk.site"
+    )
     expect(fullFields.map((f) => f.loc)).toEqual([
       "https://blog.aquilaxk.site",
       "https://blog.aquilaxk.site/about",
       "https://blog.aquilaxk.site/series",
-      "https://blog.aquilaxk.site/posts/101",
+      "https://blog.aquilaxk.site/posts/zero-downtime-migrations-101",
+      "https://blog.aquilaxk.site/posts/102",
     ])
   })
 

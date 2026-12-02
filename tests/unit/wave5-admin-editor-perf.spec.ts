@@ -2,11 +2,15 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { expect, test } from "@playwright/test"
 import {
-  extractPostIdFromSlug,
   mapPostDetail,
   normalizeStringArray,
   parsePostMeta,
 } from "../../src/apis/backend/posts/PostApiMappers"
+import { toCanonicalPostPath } from "../../src/libs/utils/postPath"
+import {
+  isValidCanonicalPostSlug,
+  normalizePostSlugInput,
+} from "../../src/libs/utils/postSlugPolicy"
 import {
   planIndentLines,
   planOutdentLines,
@@ -123,11 +127,14 @@ test.describe("wave5 admin, editor, and mapper optimizations", () => {
     ).toBe("![cover \\[v1\\].png](/post/api/v1/images/posts/cover.webp)")
   })
 
-  test("extractPostIdFromSlug and normalizeStringArray avoid redundant allocations", () => {
-    expect(extractPostIdFromSlug("42")).toBe(42)
-    expect(extractPostIdFromSlug("wave-5-optimization-99")).toBe(99)
-    expect(extractPostIdFromSlug("invalid-slug-abc")).toBeNull()
-    expect(extractPostIdFromSlug("trailing-dash-0")).toBeNull()
+  test("postSlugPolicy, toCanonicalPostPath, and normalizeStringArray normalize slugs cleanly", () => {
+    expect(isValidCanonicalPostSlug("kotlin-hexagonal-503")).toBe(true)
+    expect(isValidCanonicalPostSlug("한글-슬러그")).toBe(true)
+    expect(isValidCanonicalPostSlug("42")).toBe(false)
+    expect(isValidCanonicalPostSlug("feed")).toBe(false)
+    expect(normalizePostSlugInput("Wave 5: Slug Routing! ")).toBe("wave-5-slug-routing")
+    expect(toCanonicalPostPath("503", "kotlin-hexagonal")).toBe("/posts/kotlin-hexagonal")
+    expect(toCanonicalPostPath(503, "")).toBe("/posts/503")
 
     expect(normalizeStringArray([" alpha ", "beta", "alpha", "", "  "])).toEqual(["alpha", "beta"])
     expect(

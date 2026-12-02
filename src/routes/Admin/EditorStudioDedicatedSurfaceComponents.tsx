@@ -109,6 +109,8 @@ export type EditorStudioDedicatedEditorSurfaceProps = {
   onPostSeriesOrderChange?: (value: number | null) => void
   postCanonicalUrl?: string
   onPostCanonicalUrlChange?: (value: string) => void
+  postSlug?: string
+  onPostSlugChange?: (value: string) => void
   seriesCatalog?: string[]
   adminTempDrafts?: ApiPostDto[]
   isTempDraftsLoading?: boolean
@@ -157,6 +159,8 @@ export const renderEditorInspectorPanel = ({
   onPostSeriesOrderChange,
   postCanonicalUrl = "",
   onPostCanonicalUrlChange,
+  postSlug = "",
+  onPostSlugChange,
   seriesCatalog = [],
 }: {
   language?: SiteLanguage
@@ -195,6 +199,8 @@ export const renderEditorInspectorPanel = ({
   onPostSeriesOrderChange?: (value: number | null) => void
   postCanonicalUrl?: string
   onPostCanonicalUrlChange?: (value: string) => void
+  postSlug?: string
+  onPostSlugChange?: (value: string) => void
   seriesCatalog?: string[]
 }) => {
   if (!isInspectorOpen) return null
@@ -322,11 +328,13 @@ export const renderEditorInspectorPanel = ({
             postSeriesName={postSeriesName}
             postSeriesOrder={postSeriesOrder}
             postCanonicalUrl={postCanonicalUrl}
+            postSlug={postSlug}
             seriesCatalog={seriesCatalog}
             onScheduledAtChange={onPostScheduledAtChange}
             onSeriesNameChange={onPostSeriesNameChange}
             onSeriesOrderChange={onPostSeriesOrderChange}
             onCanonicalUrlChange={onPostCanonicalUrlChange}
+            onSlugChange={onPostSlugChange}
           />
         ) : null}
         {linkWarningCount > 0 ? <p role="alert">{linkWarningMessage}</p> : null}

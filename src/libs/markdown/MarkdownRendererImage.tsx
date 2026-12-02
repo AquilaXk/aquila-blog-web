@@ -1,7 +1,32 @@
-import { memo, type CSSProperties, useEffect, useRef, useState } from "react"
+import { memo, type CSSProperties, useCallback, useEffect, useRef, useState } from "react"
 import { useLanguage } from "src/libs/language"
 import type { MarkdownImageFigureProps } from "src/libs/markdown/MarkdownRenderer.types"
 import { normalizeSafeMarkdownImageSrc } from "src/libs/markdown/safeMarkdownUrl"
+import type { PostRenderedImageMetadata } from "src/types"
+
+export const resolvePostImageRenderedMetadata = (
+  src: string,
+  imageMetadata?: Readonly<Record<string, PostRenderedImageMetadata>>
+): PostRenderedImageMetadata | undefined => {
+  if (!imageMetadata || !src) return undefined
+  if (Object.hasOwn(imageMetadata, src)) return imageMetadata[src]
+  const base = src.split(/[?#]/, 1)[0] || ""
+  if (base && Object.hasOwn(imageMetadata, base)) return imageMetadata[base]
+  if (base) {
+    try {
+      const pathname = new URL(base, "https://x.invalid").pathname
+      if (pathname && Object.hasOwn(imageMetadata, pathname)) {
+        return imageMetadata[pathname]
+      }
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+const isSafePngDataUrl = (url: string | undefined): url is string =>
+  typeof url === "string" && url.startsWith("data:image/png;base64,")
 
 export const MarkdownImageFigure = memo(
   ({
@@ -11,6 +36,7 @@ export const MarkdownImageFigure = memo(
     heightPx,
     aspectRatio,
     align,
+    imageMeta,
     eager = false,
     editable = false,
     imageIndex,
@@ -22,11 +48,19 @@ export const MarkdownImageFigure = memo(
     const liveWidthRef = useRef<number | null>(null)
     const pointerCleanupRef = useRef<(() => void) | null>(null)
     const [draftWidthPx, setDraftWidthPx] = useState<number | null>(null)
+    const [isImageLoaded, setIsImageLoaded] = useState(false)
 
     useEffect(() => {
       setDraftWidthPx(null)
       liveWidthRef.current = null
+      setIsImageLoaded(false)
     }, [src, widthPx])
+
+    const handleImageRef = useCallback((node: HTMLImageElement | null) => {
+      if (node && node.complete && node.naturalWidth > 0) {
+        setIsImageLoaded(true)
+      }
+    }, [])
 
     useEffect(
       () => () => {
@@ -37,10 +71,20 @@ export const MarkdownImageFigure = memo(
     )
 
     const effectiveWidthPx = draftWidthPx ?? widthPx
-    const effectiveHeightPx = heightPx
+    const intrinsicWidth = effectiveWidthPx ?? (imageMeta && imageMeta.width > 0 ? imageMeta.width : undefined)
+    const intrinsicHeight =
+      heightPx ??
+      (effectiveWidthPx && imageMeta && imageMeta.width > 0 && imageMeta.height > 0
+        ? Math.max(1, Math.round((effectiveWidthPx * imageMeta.height) / imageMeta.width))
+        : imageMeta && imageMeta.height > 0
+          ? imageMeta.height
+          : undefined)
     const effectiveAspectRatio =
-      aspectRatio || (widthPx && heightPx ? `${widthPx} / ${heightPx}` : undefined)
+      aspectRatio ||
+      (widthPx && heightPx ? `${widthPx} / ${heightPx}` : undefined) ||
+      (intrinsicWidth && intrinsicHeight ? `${intrinsicWidth} / ${intrinsicHeight}` : undefined)
     const safeSrc = normalizeSafeMarkdownImageSrc(src)
+    const safeBlurUrl = !isImageLoaded && isSafePngDataUrl(imageMeta?.blurDataUrl) ? imageMeta.blurDataUrl : undefined
 
     useEffect(() => {
       const image = frameRef.current?.querySelector<HTMLImageElement>("img")
@@ -49,11 +93,22 @@ export const MarkdownImageFigure = memo(
     }, [editable, safeSrc])
 
     const frameStyle: CSSProperties | undefined =
-      effectiveWidthPx || effectiveAspectRatio
-        ? ({
-            ...(effectiveWidthPx ? { "--aq-image-width": `${effectiveWidthPx}px` } : {}),
+      effectiveWidthPx
+        ? ({ "--aq-image-width": `${effectiveWidthPx}px` } as CSSProperties)
+        : undefined
+    const imageStyle: CSSProperties | undefined =
+      effectiveAspectRatio || safeBlurUrl
+        ? {
             ...(effectiveAspectRatio ? { aspectRatio: effectiveAspectRatio } : {}),
-          } as CSSProperties)
+            ...(safeBlurUrl
+              ? {
+                  backgroundImage: `url("${safeBlurUrl}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  backgroundRepeat: "no-repeat",
+                }
+              : {}),
+          }
         : undefined
 
     if (!safeSrc) {
@@ -68,19 +123,22 @@ export const MarkdownImageFigure = memo(
         data-width-mode={effectiveWidthPx ? "custom" : "default"}
         data-align={align || undefined}
         data-editable={editable ? "true" : "false"}
+        data-has-lqip={safeBlurUrl ? "true" : undefined}
         style={frameStyle}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={handleImageRef}
           src={safeSrc}
           alt={alt || ""}
-          width={effectiveWidthPx || undefined}
-          height={effectiveHeightPx || undefined}
-          style={effectiveAspectRatio ? { aspectRatio: effectiveAspectRatio } : undefined}
+          width={intrinsicWidth || undefined}
+          height={intrinsicHeight || undefined}
+          style={imageStyle}
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : undefined}
           decoding="async"
           draggable={false}
+          onLoad={() => setIsImageLoaded(true)}
         />
         {editable ? (
           <button

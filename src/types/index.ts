@@ -65,11 +65,24 @@ export type TrustedContentHtml = {
   readonly html: string
 }
 
+export type PostImageMetadata = {
+  width: number
+  height: number
+  thumbHash?: string | null
+}
+
+export type PostRenderedImageMetadata = {
+  width: number
+  height: number
+  blurDataUrl?: string
+}
+
 export type PostDetail = TPost & {
   content: string
   trustedContentHtml?: TrustedContentHtml
   hasExplicitThumbnail?: boolean
   tempDraft?: boolean
+  imageMetadata?: Record<string, PostImageMetadata>
 }
 
 export type TPosts = TPost[]

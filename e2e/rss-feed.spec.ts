@@ -98,7 +98,7 @@ test.describe("RSS feed contract", () => {
     expect(xml).toContain(
       '<atom:link href="https://example.com/feed" rel="self" type="application/rss+xml; charset=utf-8" />'
     )
-    expect(xml).toContain('<guid isPermaLink="true">https://example.com/posts/1</guid>')
+    expect(xml).toContain('<guid isPermaLink="true">https://example.com/posts/rss-post-1</guid>')
     expect(xml).toContain("<pubDate>Sat, 20 Jun 2026 00:00:00 GMT</pubDate>")
   })
 

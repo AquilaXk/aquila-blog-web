@@ -168,7 +168,7 @@ export const buildRssFeedXml = (posts: TPost[], options: BuildRssFeedOptions) =>
   const latestPostDate = posts.length > 0 ? getRssPostDate(posts[0]) : new Date(0)
   const items = posts
     .map((post) => {
-      const canonicalUrl = `${siteUrl}${toCanonicalPostPath(post.id)}`
+      const canonicalUrl = `${siteUrl}${toCanonicalPostPath(post.id, post.slug)}`
       const summary = post.summary ?? ""
       const creatorName = (post.author?.[0]?.name || "").trim()
       const categories = (post.tags || [])

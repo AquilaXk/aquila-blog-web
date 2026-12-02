@@ -86,6 +86,7 @@ export const EditorStudioWorkspaceController = ({
   const {
     postScheduledAt, setPostScheduledAt, postSeriesName, setPostSeriesName,
     postSeriesOrder, setPostSeriesOrder, postCanonicalUrl, setPostCanonicalUrl,
+    postSlug, setPostSlug,
     seriesCatalog, refreshAdminSeriesCatalog, adminTempDrafts, isTempDraftsLoading,
     isTempDraftDrawerOpen, handleOpenTempDraftDrawer, handleCloseTempDraftDrawer,
     handleSelectTempDraft, handleCreateNewTempDraft, handleDeleteAdminTempDraft,
@@ -227,12 +228,12 @@ export const EditorStudioWorkspaceController = ({
     router, toEditorPostRoute, postId, postVersion, loadingKey, postTitle, postContent,
     getCurrentPostContent, postSummary, postSummarySource, summaryIntent,
     postThumbnailUrl, postThumbnailFocusX, postThumbnailFocusY, postThumbnailZoom,
-    postTags, postCategory, postVisibility, postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl,
+    postTags, postCategory, postVisibility, postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug,
     editorMode, setEditorMode, setIsTempDraftMode, setPostId, setPostVersion, setPreviewThumbnailSourceUrl,
     setPostTitle, setPostContent, setPostSummary, setPostSummarySource, setSummaryIntent,
     setPostThumbnailUrl, setPostThumbnailFocusX, setPostThumbnailFocusY, setPostThumbnailZoom,
     setPostTags, setPostCategory, setPostVisibility,
-    setPostScheduledAt, setPostSeriesName, setPostSeriesOrder, setPostCanonicalUrl,
+    setPostScheduledAt, setPostSeriesName, setPostSeriesOrder, setPostCanonicalUrl, setPostSlug,
     setLocalDraftSavedAt, setLoadingKey, setResult,
     setIsNewEditorBootstrapPending,
     activateComposeSurface,
@@ -391,13 +392,13 @@ export const EditorStudioWorkspaceController = ({
         setIsTempDraftMode, setPostTitle, setPostContent, setPostSummary, setPostSummarySource,
         setSummaryIntent, setPostThumbnailUrl, setPostThumbnailFocusX, setPostThumbnailFocusY,
         setPostThumbnailZoom, setPreviewThumbnailSourceUrl, setPostTags, setPostCategory, setPostVisibility,
-        setPostScheduledAt, setPostSeriesName, setPostSeriesOrder, setPostCanonicalUrl, setLocalDraftSavedAt,
+        setPostScheduledAt, setPostSeriesName, setPostSeriesOrder, setPostCanonicalUrl, setPostSlug, setLocalDraftSavedAt,
         setPublishStatus, setResult,
       })
     },
     [
       beginLocalDraftPostLoad, cancelPendingAutosave, endLocalDraftPostLoad,
-      setPostCanonicalUrl, setPostScheduledAt, setPostSeriesName, setPostSeriesOrder,
+      setPostCanonicalUrl, setPostScheduledAt, setPostSeriesName, setPostSeriesOrder, setPostSlug,
       setPublishStatus, signalLocalDraftBaselineReady,
     ]
   )
@@ -410,7 +411,7 @@ export const EditorStudioWorkspaceController = ({
     editorMode, postId, postVersion, postTitle, postTags, tagDraft, postCategory,
     customCategoryCatalog, postSummary, postSummarySource, summaryIntent,
     postThumbnailUrl, postThumbnailFocusX, postThumbnailFocusY, postThumbnailZoom,
-    postVisibility, postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl,
+    postVisibility, postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug, setPostSlug,
     effectiveThumbnailUrl, loadingKey, getCurrentPostContent,
     lastWriteFingerprintRef, lastWriteIdempotencyKeyRef, lastLocalDraftFingerprintRef, serverBaselineEditorFingerprintRef,
     defaultThumbnailFocusX: DEFAULT_THUMBNAIL_FOCUS_X,
@@ -438,14 +439,14 @@ export const EditorStudioWorkspaceController = ({
     isPublishModalOpen,
     onOpenPublishModal: () => setIsPublishModalOpen(true),
     onTogglePreviewMode: requestToggleEditorViewMode,
-    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl,
+    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug,
   })
 
   useEditorStudioServerTempDraftAutosave({
     isTempDraftMode, editorMode, postId, loadingKey, postTitle, postContent, postSummary,
     postSummarySource, summaryIntent, postThumbnailUrl, postThumbnailFocusX,
     postThumbnailFocusY, postThumbnailZoom, postTags, postCategory, postVisibility,
-    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl,
+    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug,
     serverBaselineEditorFingerprintRef, onSaveServerTempDraft: handleSaveServerTempDraft,
   })
 
@@ -517,7 +518,7 @@ export const EditorStudioWorkspaceController = ({
         postCategory, postContent, postId, postSummary, postSummarySource, summaryIntent, postTags,
         postThumbnailFocusX, postThumbnailFocusY, postThumbnailUrl, postThumbnailZoom, postTitle, postVersion, postVisibility,
         postScheduledAt, setPostScheduledAt, postSeriesName, setPostSeriesName,
-        postSeriesOrder, setPostSeriesOrder, postCanonicalUrl, setPostCanonicalUrl, seriesCatalog,
+        postSeriesOrder, setPostSeriesOrder, postCanonicalUrl, setPostCanonicalUrl, postSlug, setPostSlug, seriesCatalog,
         adminTempDrafts, isTempDraftsLoading, isTempDraftDrawerOpen, handleOpenTempDraftDrawer,
         handleCloseTempDraftDrawer, handleSelectTempDraft, handleCreateNewTempDraft, handleDeleteAdminTempDraft,
         publishActionType, publishModalNotice, publishNotice, previewThumbFrameRef, previewThumbTransformRef,

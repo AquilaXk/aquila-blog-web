@@ -76,6 +76,21 @@ export const EditorStudioPaperScrollSheet = styled.div`
   }
 `
 
+export const EditorMobileActionDock = styled.div`
+  display: none;
+
+  @media (pointer: coarse), (max-width: 820px) {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid ${adminBorderSubtle};
+    background: ${adminSurface};
+    position: relative;
+    z-index: 15;
+  }
+`
+
 export const EditorVisibilityMonoPill = styled.span`
   display: inline-flex;
   align-items: center;

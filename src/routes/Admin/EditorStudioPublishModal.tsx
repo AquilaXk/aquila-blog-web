@@ -57,6 +57,7 @@ type EditorStudioPublishModalProps = {
   postSummary?: string
   thumbnailUrl?: string
   postId?: string
+  postSlug?: string
   readinessSummary?: {
     hasTitle: boolean
     wordCount: number
@@ -98,6 +99,7 @@ export const EditorStudioPublishModal = ({
   postSummary = "",
   thumbnailUrl = "",
   postId = "",
+  postSlug = "",
   readinessSummary,
   previewMetaEditorPanel,
   publishingMetadataSection = null,
@@ -194,6 +196,7 @@ export const EditorStudioPublishModal = ({
             summary={postSummary}
             thumbnailUrl={thumbnailUrl}
             postId={postId || undefined}
+            postSlug={postSlug || undefined}
           />
 
           <EditorStudioPublishCardSettings

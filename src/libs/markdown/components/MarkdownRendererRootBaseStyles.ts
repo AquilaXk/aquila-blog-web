@@ -414,6 +414,14 @@ export const markdownRendererRootBaseStyles = (theme: Theme) => css`
       align-items: center;
       justify-content: center;
     }
+
+    @supports (position-area: block-start) {
+      .aq-footnote-popover {
+        margin-inline: 0.75rem;
+        margin-block: 0.5rem;
+        max-width: min(26rem, calc(100vw - 1.5rem));
+      }
+    }
   }
 
   @media print {

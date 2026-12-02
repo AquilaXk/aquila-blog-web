@@ -10,7 +10,8 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from "react-dom"
 import { useRouter } from "next/router"
 import { CONFIG } from "site.config"
-import { getExplorePostsPage, getSearchPostsPage } from "src/apis/backend/posts/PostApiRequests"
+import { getExplorePostsPage } from "src/apis/backend/posts/PostApiRequests"
+import { getSearchPostsPage } from "src/apis/backend/posts/PostApiSearchRequests"
 import { requestNativeDialogClose, useNativeModalDialog } from "src/design-system/useNativeModalDialog"
 import { useLanguage } from "src/libs/language"
 import { formatDate } from "src/libs/utils"
@@ -191,7 +192,7 @@ const QuickSearchPalette: React.FC<QuickSearchPaletteProps> = ({
 
   const navigateToPost = useCallback(
     (post: TPost) => {
-      const targetPath = toCanonicalPostPath(post.id)
+      const targetPath = toCanonicalPostPath(post.id, post.slug)
       onClose()
       void router.push(targetPath)
     },

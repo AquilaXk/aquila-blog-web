@@ -5,13 +5,26 @@ type RefreshNotice = { tone: "success" | "error"; text: string }
 // 임의·조정 가능 값: 글 저장 직후 공개 화면 재검증 요청 취소 타임아웃(실측 근거 없음)
 const POST_SAVE_REFRESH_TIMEOUT_MS = 8_000
 
-export const revalidateSavedPost = async (postId: string | number): Promise<void> => {
-  const canonicalPostPath = toCanonicalPostPath(String(postId).trim())
+export const revalidateSavedPost = async (
+  postId: string | number,
+  ...slugCandidates: Array<string | null | undefined>
+): Promise<void> => {
+  const normalizedId = String(postId).trim()
+  const pathSet = new Set<string>(["/"])
+  if (normalizedId) {
+    pathSet.add(toCanonicalPostPath(normalizedId))
+  }
+  for (const rawSlug of slugCandidates) {
+    const trimmedSlug = typeof rawSlug === "string" ? rawSlug.trim() : ""
+    if (trimmedSlug) {
+      pathSet.add(toCanonicalPostPath(normalizedId, trimmedSlug))
+    }
+  }
   const response = await fetch("/api/revalidate", {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ paths: ["/", canonicalPostPath] }),
+    body: JSON.stringify({ paths: Array.from(pathSet) }),
     // 저장 이후의 조회 갱신 때문에 편집 화면이 무기한 잠기지 않도록 요청을 취소한다.
     signal: AbortSignal.timeout(POST_SAVE_REFRESH_TIMEOUT_MS),
   })

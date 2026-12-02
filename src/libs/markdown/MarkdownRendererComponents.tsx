@@ -19,7 +19,11 @@ import type { MarkdownImageWidthCommitPayload } from "src/libs/markdown/Markdown
 import { HeadingAnchorButton } from "src/libs/markdown/components/HeadingAnchorButton"
 import PrettyCodeBlock from "src/libs/markdown/components/PrettyCodeBlock"
 import { isPrismLanguageLoadable, renderImmediateCodeToHtml } from "src/libs/markdown/prismRuntime"
-import { MarkdownImageFigure } from "src/libs/markdown/MarkdownRendererImage"
+import {
+  MarkdownImageFigure,
+  resolvePostImageRenderedMetadata,
+} from "src/libs/markdown/MarkdownRendererImage"
+import type { PostRenderedImageMetadata } from "src/types"
 import {
   MarkdownBlockquote,
   MarkdownParagraph,
@@ -270,6 +274,7 @@ const renderMarkdownImageElement = (
   state: MarkdownRenderPassState,
   t: (key: TranslationKey) => string,
   editableImages = false,
+  imageMetadata?: Readonly<Record<string, PostRenderedImageMetadata>>,
   onImageWidthCommit?: (payload: MarkdownImageWidthCommitPayload) => void
 ) => {
   const imageSrc = normalizeSafeMarkdownImageSrc(typeof src === "string" ? src : "")
@@ -290,6 +295,7 @@ const renderMarkdownImageElement = (
       widthPx={widthPx}
       heightPx={heightPx}
       aspectRatio={aspectRatio}
+      imageMeta={resolvePostImageRenderedMetadata(imageSrc, imageMetadata)}
       eager={imageIndex === 0}
       editable={editableImages}
       imageIndex={imageIndex}
@@ -305,6 +311,7 @@ export const createMarkdownComponentVariants = ({
   renderPassStateRef,
   sentinels,
   editableImages = false,
+  imageMetadata,
   onImageWidthCommit,
   t,
 }: {
@@ -314,6 +321,7 @@ export const createMarkdownComponentVariants = ({
   renderPassStateRef?: { current: MarkdownRenderPassState }
   sentinels?: ProtectedInlineSentinels
   editableImages?: boolean
+  imageMetadata?: Readonly<Record<string, PostRenderedImageMetadata>>
   onImageWidthCommit?: (payload: MarkdownImageWidthCommitPayload) => void
   t?: (key: TranslationKey) => string
 }) => {
@@ -388,6 +396,7 @@ export const createMarkdownComponentVariants = ({
         getPassState(),
         t ?? (() => ""),
         editableImages,
+        imageMetadata,
         onImageWidthCommit
       ),
     a({ children, href, title, node: _node, ...props }: MarkdownElementProps) {

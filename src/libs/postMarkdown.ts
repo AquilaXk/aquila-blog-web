@@ -3,12 +3,10 @@ import { getRssPostDate, normalizeFeedSiteUrl, toStableFeedDate } from "src/libs
 import { stripControlChars } from "src/libs/textSanitization"
 import { normalizeSafeCanonicalUrl } from "src/libs/utils/canonicalUrl"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
+import { isValidPublicPostId } from "src/libs/utils/postSlugPolicy"
 
 export const POST_MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8"
-const PUBLIC_POST_ID_PATTERN = /^[1-9]\d{0,18}$/
-
-export const isValidPublicPostId = (rawId: string | string[] | undefined): rawId is string =>
-  typeof rawId === "string" && PUBLIC_POST_ID_PATTERN.test(rawId)
+export { isValidPublicPostId }
 
 export const isPublicMarkdownPost = (
   post: PostDetail | null | undefined,
@@ -71,7 +69,7 @@ const resolveMarkdownBody = (post: PostDetail): string => {
 
 export const buildPostMarkdownDocument = (post: PostDetail, rawSiteUrl: string): string => {
   const siteUrl = normalizeFeedSiteUrl(rawSiteUrl)
-  const canonicalUrl = `${siteUrl}${toCanonicalPostPath(post.id)}`
+  const canonicalUrl = `${siteUrl}${toCanonicalPostPath(post.id, post.slug)}`
   const externalCanonical = normalizeSafeCanonicalUrl(post.canonicalUrl)
   const cleanTitle = stripControlChars(post.title ?? "", { preserveNewlines: false }).trim() || `Post ${post.id}`
   const cleanAuthor =

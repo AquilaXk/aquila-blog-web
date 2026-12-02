@@ -43,13 +43,13 @@ export const useEditorStudioLocalDraftLifecycle = ({
   persistLocalDraft, postCategory, postContent, getCurrentPostContent, postId, postSummary,
   postSummarySource, summaryIntent, postTags, postThumbnailFocusX, postThumbnailFocusY,
   postThumbnailUrl, postThumbnailZoom, postTitle, postVersion, postVisibility,
-  postScheduledAt = "", postSeriesName = "", postSeriesOrder = null, postCanonicalUrl = "", readLocalDraft,
+  postScheduledAt = "", postSeriesName = "", postSeriesOrder = null, postCanonicalUrl = "", postSlug = "", readLocalDraft,
   removeLocalDraft, setEditorMode, setIsTempDraftMode, setLocalDraftSavedAt,
   setPostCategory, setPostContent, setPostId, setPostSummary,
   setPostSummarySource, setSummaryIntent, setPostTags, setPostThumbnailFocusX,
   setPostThumbnailFocusY, setPostThumbnailUrl, setPostThumbnailZoom, setPostTitle,
   setPostVersion, setPostVisibility, setPostScheduledAt, setPostSeriesName,
-  setPostSeriesOrder, setPostCanonicalUrl, setPreviewThumbnailSourceUrl, setPublishStatus,
+  setPostSeriesOrder, setPostCanonicalUrl, setPostSlug, setPreviewThumbnailSourceUrl, setPublishStatus,
 }: UseEditorStudioLocalDraftLifecycleParams) => {
   const { language } = useLanguage()
   const draftSource = useMemo(
@@ -132,10 +132,11 @@ export const useEditorStudioLocalDraftLifecycle = ({
       seriesName: postSeriesName,
       seriesOrder: postSeriesOrder,
       canonicalUrl: postCanonicalUrl,
+      slug: postSlug,
     }),
     [
       dedupeStrings, normalizeCategoryValue, postCanonicalUrl, postCategory, postContent, postScheduledAt,
-      postSeriesName, postSeriesOrder, postSummary, postSummarySource, summaryIntent, postTags,
+      postSeriesName, postSeriesOrder, postSlug, postSummary, postSummarySource, summaryIntent, postTags,
       postThumbnailFocusX, postThumbnailFocusY, postThumbnailUrl, postThumbnailZoom, postTitle, postVisibility,
     ]
   )
@@ -216,7 +217,8 @@ export const useEditorStudioLocalDraftLifecycle = ({
       currentLocalDraftCore.category.trim().length > 0 ||
       (currentLocalDraftCore.scheduledAt ?? "").trim().length > 0 ||
       (currentLocalDraftCore.seriesName ?? "").trim().length > 0 ||
-      (currentLocalDraftCore.canonicalUrl ?? "").trim().length > 0
+      (currentLocalDraftCore.canonicalUrl ?? "").trim().length > 0 ||
+      (currentLocalDraftCore.slug ?? "").trim().length > 0
     if (!hasCurrentDraftContent) {
       return false
     }
@@ -324,6 +326,7 @@ export const useEditorStudioLocalDraftLifecycle = ({
     setPostSeriesName?.(draft.seriesName ?? "")
     setPostSeriesOrder?.(draft.seriesOrder ?? null)
     setPostCanonicalUrl?.(draft.canonicalUrl ?? "")
+    setPostSlug?.(draft.slug ?? "")
 
     setLocalDraftSavedAt(draft.savedAt || "")
     const slotLabel = describeLocalDraftSlot(draft, language)
@@ -336,7 +339,7 @@ export const useEditorStudioLocalDraftLifecycle = ({
     setPostSummarySource, setSummaryIntent, setPostTags, setPostThumbnailFocusX,
     setPostThumbnailFocusY, setPostThumbnailUrl, setPostThumbnailZoom, setPostTitle,
     setPostVersion, setPostVisibility, setPostScheduledAt, setPostSeriesName,
-    setPostSeriesOrder, setPostCanonicalUrl, setPreviewThumbnailSourceUrl, setPublishStatus,
+    setPostSeriesOrder, setPostCanonicalUrl, setPostSlug, setPreviewThumbnailSourceUrl, setPublishStatus,
   ])
 
   const clearLocalDraft = useCallback(() => {
@@ -440,6 +443,7 @@ export const useEditorStudioLocalDraftLifecycle = ({
     postScheduledAt,
     postSeriesName,
     postCanonicalUrl,
+    postSlug,
     pendingSuccessfulBaselineSettleRef,
     pendingBaselineFingerprintRef,
     cachedRestorableDraftRef,

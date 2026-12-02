@@ -8,7 +8,8 @@ import {
   useEffect,
   useRef,
 } from "react"
-import { getFeedPostsPage, getPublicWikilinkCatalogPosts, invalidatePublicPostReadCaches } from "src/apis/backend/posts"
+import { getFeedPostsPage, invalidatePublicPostReadCaches } from "src/apis/backend/posts"
+import { getPublicWikilinkCatalogPosts } from "src/apis/backend/posts/PostApiWikilinkRequests"
 import { registerInternalPostSuggestions } from "src/components/markdown-editor/markdownEditorCompletions"
 import { revalidateSavedPost } from "./editorPostSaveRefresh"
 import {
@@ -121,7 +122,10 @@ export const useEditorStudioWorkspaceControllerRuntime = ({
     }
   }, [])
 
-  const refreshPublicPostReadViews = useCallback(async (affectedPostId?: string | number) => {
+  const refreshPublicPostReadViews = useCallback(async (
+    affectedPostId?: string | number,
+    ...slugCandidates: Array<string | null | undefined>
+  ) => {
     const resolvedPostId =
       typeof affectedPostId === "number"
         ? affectedPostId
@@ -132,7 +136,7 @@ export const useEditorStudioWorkspaceControllerRuntime = ({
     await invalidatePublicPostReadCaches(queryClient, resolvedPostId || undefined)
     if (!resolvedPostId) return
 
-    await revalidateSavedPost(resolvedPostId)
+    await revalidateSavedPost(resolvedPostId, ...slugCandidates)
   }, [postId, queryClient])
 
   const run = useCallback(async (key: string, fn: () => Promise<JsonValue>) => {

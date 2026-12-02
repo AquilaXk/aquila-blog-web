@@ -145,6 +145,7 @@ export const computeStoredDraftFingerprint = (
     | "seriesName"
     | "seriesOrder"
     | "canonicalUrl"
+    | "slug"
   >,
   buildLocalDraftFingerprint: (payload: LocalDraftFingerprintPayload) => string,
   dedupeStrings: (items: string[]) => string[],
@@ -167,6 +168,7 @@ export const computeStoredDraftFingerprint = (
     seriesName: draft.seriesName ?? "",
     seriesOrder: draft.seriesOrder ?? null,
     canonicalUrl: draft.canonicalUrl ?? "",
+    slug: draft.slug ?? "",
   })
 
 export const selectPreferredLocalDraftCandidate = (

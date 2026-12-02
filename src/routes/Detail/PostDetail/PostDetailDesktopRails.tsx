@@ -276,7 +276,7 @@ export const PostLayoutSidebar = memo(function PostLayoutSidebar({
             {previousPost ? (
               <div>
                 <h2 className="sidebarHeading">{isEnglish ? "Previous Article" : "이전 글"}</h2>
-                <Link href={toCanonicalPostPath(previousPost.id)} className="sidebarAdjacentLink">
+                <Link href={toCanonicalPostPath(previousPost.id, previousPost.slug)} className="sidebarAdjacentLink">
                   {previousPost.title || (isEnglish ? "Untitled" : "제목 없음")}
                 </Link>
               </div>
@@ -284,7 +284,7 @@ export const PostLayoutSidebar = memo(function PostLayoutSidebar({
             {nextPost ? (
               <div>
                 <h2 className="sidebarHeading">{isEnglish ? "Next Article" : "다음 글"}</h2>
-                <Link href={toCanonicalPostPath(nextPost.id)} className="sidebarAdjacentLink">
+                <Link href={toCanonicalPostPath(nextPost.id, nextPost.slug)} className="sidebarAdjacentLink">
                   {nextPost.title || (isEnglish ? "Untitled" : "제목 없음")}
                 </Link>
               </div>

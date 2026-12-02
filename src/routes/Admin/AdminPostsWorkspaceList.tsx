@@ -172,7 +172,7 @@ const PostRowActionControls = ({
       {canOpenPublicPost ? (
         <GhostLink
           as={Link}
-          href={toCanonicalPostPath(row.id)}
+          href={toCanonicalPostPath(row.id, row.slug)}
           target="_blank"
           rel="noopener noreferrer"
         >

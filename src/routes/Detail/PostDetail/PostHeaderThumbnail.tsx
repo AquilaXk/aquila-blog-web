@@ -9,10 +9,12 @@ import {
 } from "src/libs/thumbnailFocus"
 import { normalizePublicPostImageUrl } from "src/libs/markdown/postImageUrlPolicy"
 import { useLanguage } from "src/libs/language"
+import type { PostRenderedImageMetadata } from "src/types"
 
 export type PostHeaderThumbnailProps = {
   rawThumbnail: string
   alt: string
+  imageMeta?: PostRenderedImageMetadata
 }
 
 const StyledThumbnailBox = styled.div`
@@ -45,6 +47,7 @@ const StyledThumbnailBox = styled.div`
 export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
   rawThumbnail,
   alt,
+  imageMeta,
 }) => {
   const { t } = useLanguage()
   const thumbnailSrc = rawThumbnail
@@ -55,6 +58,11 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
   const focusX = parseThumbnailFocusXFromUrl(rawThumbnail)
   const focusY = parseThumbnailFocusYFromUrl(rawThumbnail)
   const zoom = parseThumbnailZoomFromUrl(rawThumbnail)
+  const safeBlurUrl =
+    typeof imageMeta?.blurDataUrl === "string" &&
+    imageMeta.blurDataUrl.startsWith("data:image/png;base64,")
+      ? imageMeta.blurDataUrl
+      : undefined
 
   return (
     <StyledThumbnailBox className="thumbnail">
@@ -78,6 +86,8 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
         <img
           src={thumbnailSrc}
           alt={alt}
+          width={imageMeta?.width || undefined}
+          height={imageMeta?.height || undefined}
           loading="eager"
           fetchPriority="high"
           decoding="async"
@@ -91,6 +101,14 @@ export const PostHeaderThumbnail: React.FC<PostHeaderThumbnailProps> = ({
             objectPosition: `${focusX}% ${focusY}%`,
             transform: `scale(${zoom})`,
             transformOrigin: `${focusX}% ${focusY}%`,
+            ...(safeBlurUrl
+              ? {
+                  backgroundImage: `url("${safeBlurUrl}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: `${focusX}% ${focusY}%`,
+                  backgroundRepeat: "no-repeat",
+                }
+              : {}),
           }}
         />
       </button>

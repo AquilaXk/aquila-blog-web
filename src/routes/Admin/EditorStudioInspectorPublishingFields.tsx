@@ -8,6 +8,8 @@ import {
   SERIES_NAME_MAX_LENGTH,
   normalizeSafeCanonicalUrl,
 } from "./editorStudioMetaModel"
+import { POST_SLUG_MAX_LENGTH } from "src/libs/utils/postSlugPolicy"
+import { resolvePostSlugValidationError } from "./useEditorStudioPersistenceHelpers"
 import { toLocalDateTimeInputValue, fromLocalDateTimeInputValue } from "./useEditorStudioPublishingMetadata"
 import { EditorInspectorTagInputRow, EditorSectionEyebrow, SecondaryButton } from "./EditorStudioDedicatedEditorSurfaceParts"
 
@@ -32,11 +34,13 @@ type Props = {
   postSeriesName: string
   postSeriesOrder: number | null
   postCanonicalUrl: string
+  postSlug?: string
   seriesCatalog: string[]
   onScheduledAtChange: (value: string) => void
   onSeriesNameChange: (value: string) => void
   onSeriesOrderChange: (value: number | null) => void
   onCanonicalUrlChange: (value: string) => void
+  onSlugChange?: (value: string) => void
 }
 
 export const EditorStudioInspectorPublishingFields = ({
@@ -45,15 +49,18 @@ export const EditorStudioInspectorPublishingFields = ({
   postSeriesName,
   postSeriesOrder,
   postCanonicalUrl,
+  postSlug = "",
   seriesCatalog,
   onScheduledAtChange,
   onSeriesNameChange,
   onSeriesOrderChange,
   onCanonicalUrlChange,
+  onSlugChange,
 }: Props) => {
   const { language } = useLanguage()
   const isPrivate = postVisibility === "PRIVATE"
   const isInvalidCanonical = Boolean(postCanonicalUrl.trim()) && !normalizeSafeCanonicalUrl(postCanonicalUrl)
+  const slugError = resolvePostSlugValidationError(postSlug, language)
 
   useEffect(() => {
     if (isPrivate && postScheduledAt.trim()) {
@@ -138,6 +145,23 @@ export const EditorStudioInspectorPublishingFields = ({
           <FieldErrorText role="alert">{adminT("editorCanonicalUrlInvalid", language)}</FieldErrorText>
         ) : null}
       </label>
+
+      {onSlugChange ? (
+        <label>
+          <span>{adminT("editorSlugLabel", language)}</span>
+          <input
+            type="text"
+            maxLength={POST_SLUG_MAX_LENGTH}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={adminT("editorSlugPlaceholder", language)}
+            value={postSlug}
+            onChange={(event) => onSlugChange(event.target.value)}
+          />
+          {slugError ? <FieldErrorText role="alert">{slugError}</FieldErrorText> : null}
+        </label>
+      ) : null}
     </PublishingFieldGroup>
   )
 }

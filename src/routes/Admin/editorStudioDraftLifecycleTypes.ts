@@ -31,6 +31,7 @@ export type UseEditorStudioLocalDraftLifecycleParams = {
   postSeriesName?: string
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
+  postSlug?: string
   setEditorMode: StudioSetState<EditorMode>
   setIsTempDraftMode: StudioSetState<boolean>
   setPostId: StudioSetState<string>
@@ -52,6 +53,7 @@ export type UseEditorStudioLocalDraftLifecycleParams = {
   setPostSeriesName?: StudioSetState<string>
   setPostSeriesOrder?: StudioSetState<number | null>
   setPostCanonicalUrl?: StudioSetState<string>
+  setPostSlug?: StudioSetState<string>
   setLocalDraftSavedAt: StudioSetState<string>
   setPublishStatus: (notice: PublishNotice, target?: PublishTarget) => void
   dedupeStrings: (items: string[]) => string[]

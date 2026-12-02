@@ -47,6 +47,7 @@ export const useEditorStudioRootViewState = ({
     postSeriesName,
     postSeriesOrder,
     postCanonicalUrl,
+    postSlug,
     getCurrentPostContent,
     serverBaselineEditorFingerprintRef,
     lastLocalDraftFingerprintRef,
@@ -85,6 +86,7 @@ export const useEditorStudioRootViewState = ({
         seriesName: "",
         seriesOrder: null,
         canonicalUrl: "",
+        slug: "",
       }),
     []
   )
@@ -107,6 +109,7 @@ export const useEditorStudioRootViewState = ({
         seriesName: postSeriesName,
         seriesOrder: postSeriesOrder,
         canonicalUrl: postCanonicalUrl,
+        slug: postSlug,
       }),
     [
       postCanonicalUrl,
@@ -115,6 +118,7 @@ export const useEditorStudioRootViewState = ({
       postScheduledAt,
       postSeriesName,
       postSeriesOrder,
+      postSlug,
       postSummary,
       postSummarySource,
       summaryIntent,
@@ -210,6 +214,7 @@ export const useEditorStudioRootViewState = ({
         seriesName: postSeriesName,
         seriesOrder: postSeriesOrder,
         canonicalUrl: postCanonicalUrl,
+        slug: postSlug,
       }),
       serverBaselineFingerprint: serverBaselineEditorFingerprintRef.current,
       localDraftFingerprint: lastLocalDraftFingerprintRef.current,
@@ -228,6 +233,7 @@ export const useEditorStudioRootViewState = ({
     postScheduledAt,
     postSeriesName,
     postSeriesOrder,
+    postSlug,
     postSummary,
     postSummarySource,
     summaryIntent,

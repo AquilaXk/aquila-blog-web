@@ -80,7 +80,7 @@ const GET_REQUEST_POLICY_REGISTRY: Array<{
     },
   },
   {
-    matcher: /^\/post\/api\/v1\/posts\/[0-9]+(\/|$)/i,
+    matcher: /^\/post\/api\/v1\/posts\/(?:[0-9]+|slug\/[^/?#]+)(\/|$)/i,
     policy: {
       cacheMode: "revalidate",
       retryCount: DEFAULT_GET_TRANSIENT_RETRY_COUNT,
@@ -109,6 +109,7 @@ const resolveGetRequestPolicy = (path: string): GetRequestPolicy => {
 
 export type ApiFetchOptions = RequestInit & {
   timeoutMs?: number
+  onNonOkResponse?: (response: Response) => void
 }
 
 const isServer = () => typeof window === "undefined"
@@ -241,14 +242,13 @@ export class ApiError extends Error {
   constructor(status: number, url: string, body: string, requestId: string | null = null) {
     const userMessage =
       resolveBodyUserMessage(body) || resolveResponseBodyMessage(status, body) || resolveStatusMessage(status)
-    const resultCode = readApiResultCode(body) || null
     super(userMessage)
     this.name = "ApiError"
     this.status = status
     this.url = url
     this.body = body
     this.userMessage = userMessage
-    this.resultCode = resultCode
+    this.resultCode = readApiResultCode(body) || null
     this.requestId = normalizeRequestId(requestId)
   }
 }
@@ -344,7 +344,7 @@ export const apiFetch = async <T>(
   init: ApiFetchOptions = {}
 ): Promise<T> => {
   const safePath = normalizeApiRequestPath(path)
-  const { timeoutMs: _timeoutMs, ...requestInit } = init
+  const { timeoutMs: _timeoutMs, onNonOkResponse, ...requestInit } = init
   const url = getApiRequestUrl(safePath)
   const headers = new Headers(requestInit.headers || {})
   const serverMetrics = isServer() ? createServerApiFetchMetricsContext(safePath, headers) : null
@@ -473,14 +473,14 @@ export const apiFetch = async <T>(
     }
 
     if (!response.ok) {
+      onNonOkResponse?.(response)
       const body = await response.text().catch(() => "")
-      const apiError = new ApiError(
+      throw new ApiError(
         response.status,
         url,
         body,
         serverMetrics?.requestId ?? normalizeRequestId(response.headers.get("x-request-id")),
       )
-      throw apiError
     }
 
     if (response.status === 204) {

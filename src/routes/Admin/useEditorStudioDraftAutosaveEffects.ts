@@ -37,6 +37,7 @@ export type UseEditorStudioDraftAutosaveEffectsParams = {
   postScheduledAt: string
   postSeriesName: string
   postCanonicalUrl: string
+  postSlug?: string
   pendingSuccessfulBaselineSettleRef: MutableRefObject<boolean>
   pendingBaselineFingerprintRef: MutableRefObject<string | null>
   cachedRestorableDraftRef: MutableRefObject<{
@@ -88,6 +89,7 @@ export const useEditorStudioDraftAutosaveEffects = ({
   postScheduledAt,
   postSeriesName,
   postCanonicalUrl,
+  postSlug = "",
   pendingSuccessfulBaselineSettleRef,
   pendingBaselineFingerprintRef,
   cachedRestorableDraftRef,
@@ -138,7 +140,8 @@ export const useEditorStudioDraftAutosaveEffects = ({
     const hasDraftContent =
       postTitle.trim().length > 0 || postContent.trim().length > 0 || postSummary.trim().length > 0 ||
       postThumbnailUrl.trim().length > 0 || postTags.length > 0 || postCategory.trim().length > 0 ||
-      postScheduledAt.trim().length > 0 || postSeriesName.trim().length > 0 || postCanonicalUrl.trim().length > 0
+      postScheduledAt.trim().length > 0 || postSeriesName.trim().length > 0 ||
+      postCanonicalUrl.trim().length > 0 || postSlug.trim().length > 0
 
     let pendingRestorableDraftFingerprint: string | null = null
     const cached = cachedRestorableDraftRef.current
@@ -205,7 +208,7 @@ export const useEditorStudioDraftAutosaveEffects = ({
     lastLocalDraftFingerprintRef, loadingKey, localDraftCandidates, localDraftFingerprint,
     normalizeCategoryValue, ownSessionAutosaveRef, pendingAutosaveTimerRef,
     pendingBaselineFingerprintRef, pendingSuccessfulBaselineSettleRef, postCanonicalUrl, postCategory,
-    postContent, postLoadInFlightEpoch, postScheduledAt, postSeriesName, postSummary,
+    postContent, postLoadInFlightEpoch, postScheduledAt, postSeriesName, postSlug, postSummary,
     postSummarySource, summaryIntent, postTags, postThumbnailUrl, postTitle, readLocalDraft,
     saveLocalDraft,
   ])

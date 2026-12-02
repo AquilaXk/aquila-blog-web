@@ -5,10 +5,21 @@ import { withoutTrustedContentHtml } from "src/apis/backend/posts/contentHtmlTru
 import { queryKey } from "src/constants/queryKey"
 import { PostDetail } from "src/types"
 
-const extractCanonicalPostIdFromAsPath = (asPath: string): string => {
+const normalizePostRouteSegment = (rawSegment: string): string => {
+  const trimmed = rawSegment.trim()
+  if (!trimmed) return ""
+  try {
+    return decodeURIComponent(trimmed).trim().normalize("NFC")
+  } catch {
+    return trimmed.normalize("NFC")
+  }
+}
+
+const extractPostRouteParamFromAsPath = (asPath: string): string => {
   const pathname = asPath.split(/[?#]/, 1)[0] || ""
-  const canonicalMatch = pathname.match(/^\/posts\/(\d+)(?:\/)?$/)
-  return canonicalMatch ? canonicalMatch[1] : ""
+  const canonicalMatch = pathname.match(/^\/posts\/([^/?#]+)(?:\/)?$/)
+  if (!canonicalMatch?.[1]) return ""
+  return normalizePostRouteSegment(canonicalMatch[1])
 }
 
 export const resolvePostQueryData = (
@@ -21,15 +32,12 @@ const usePostQuery = () => {
   const router = useRouter()
   const routeId =
     typeof router.query.id === "string"
-      ? router.query.id
-      : extractCanonicalPostIdFromAsPath(router.asPath || "")
+      ? normalizePostRouteSegment(router.query.id)
+      : extractPostRouteParamFromAsPath(router.asPath || "")
   const hasRouteId = routeId.length > 0
   const query = useQuery<PostDetail | null>({
     queryKey: queryKey.post(routeId),
-    queryFn: async () => {
-      const requestedRouteId = routeId
-      return getPostDetailById(requestedRouteId)
-    },
+    queryFn: () => getPostDetailById(routeId),
     enabled: hasRouteId,
     retry: 1,
     staleTime: 30_000,

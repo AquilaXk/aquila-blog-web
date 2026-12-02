@@ -209,9 +209,28 @@ test.describe("Section 3: Reader UX, QuickSearch ARIA/IME, & Navigation Chrome",
         }) as ReactElement
       ) as ReactElement
     )
-    expect(html).toContain('href="/posts/1"')
-    expect(html).toContain('href="/posts/3"')
+    expect(html).toContain('href="/posts/post-1"')
+    expect(html).toContain('href="/posts/post-3"')
     expect(html).toContain('aria-label="맨 위로 이동"')
+
+    const sluglessHtml = renderToStaticMarkup(
+      materializePlaywrightJsx(
+        createElement(LanguageProvider, {
+          initialLanguage: "ko",
+          children: createElement(ThemeProvider, {
+            theme: lightTheme,
+            children: createElement(PostDetailNavigationChrome, {
+              previousPost: makePost({ id: "1", slug: "" }),
+              nextPost: makePost({ id: "3", slug: "" }),
+              showBackToTop: false,
+              onBackToTop: () => {},
+            }),
+          }),
+        }) as ReactElement
+      ) as ReactElement
+    )
+    expect(sluglessHtml).toContain('href="/posts/1"')
+    expect(sluglessHtml).toContain('href="/posts/3"')
   })
 
   test("QuickSearchPalette guards IME Enter, uses 1rem input font-size, and exports ARIA combobox semantics", () => {

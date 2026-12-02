@@ -8,6 +8,8 @@ import AppIcon from "./AdminAppIcon"
 import { useLanguage } from "src/libs/language"
 import { adminT } from "./adminI18n"
 import { buildPostOgImagePath } from "src/libs/og/ogUrl"
+import { toCanonicalPostPath } from "src/libs/utils/postPath"
+import { validateCustomPostSlugInput } from "src/libs/utils/postSlugPolicy"
 import {
   CompactPublishEditorCard,
   CompactPublishEditorStack,
@@ -226,6 +228,7 @@ type SerpPreviewProps = {
   thumbnailUrl?: string
   postUrl?: string
   postId?: string | number
+  postSlug?: string
 }
 
 const SERP_PREVIEW_TABS = ["serp", "social"] as const
@@ -236,6 +239,7 @@ export const EditorStudioPublishSerpPreview = ({
   thumbnailUrl,
   postUrl,
   postId,
+  postSlug,
 }: SerpPreviewProps) => {
   const { language } = useLanguage()
   const [activeTab, setActiveTab] = useState<(typeof SERP_PREVIEW_TABS)[number]>("serp")
@@ -243,7 +247,13 @@ export const EditorStudioPublishSerpPreview = ({
 
   const siteOrigin = resolveSiteOrigin()
   const siteHostname = resolveSiteHostname()
-  const defaultPostPath = postId ? `/posts/${postId}` : "/posts/..."
+  const slugValidation = validateCustomPostSlugInput(postSlug ?? "")
+  const normalizedPreviewSlug =
+    slugValidation.kind === "valid" ? slugValidation.normalized : ""
+  const defaultPostPath =
+    normalizedPreviewSlug || postId
+      ? toCanonicalPostPath(postId || "", normalizedPreviewSlug || null)
+      : "/posts/..."
   const displayUrl = postUrl || `${siteOrigin}${defaultPostPath}`
 
   const displayTitle = title.trim() || (language === "en" ? "Untitled" : "제목 없음")

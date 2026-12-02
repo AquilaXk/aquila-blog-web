@@ -508,7 +508,7 @@ export const LiveEditorBody = styled.div<{
       box-sizing: border-box;
       width: 100%;
       max-width: 100%;
-      padding: 14px 16px 32px;
+      padding: 14px 16px 48px;
     }
   }
 `

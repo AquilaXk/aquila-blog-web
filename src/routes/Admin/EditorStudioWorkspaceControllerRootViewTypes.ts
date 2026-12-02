@@ -59,6 +59,8 @@ export type EditorStudioDocumentSlice = {
   setPostSeriesOrder: (value: number | null) => void
   postCanonicalUrl: string
   setPostCanonicalUrl: (value: string) => void
+  postSlug: string
+  setPostSlug: (value: string) => void
   seriesCatalog: string[]
   adminTempDrafts: ApiPostDto[]
   isTempDraftsLoading: boolean

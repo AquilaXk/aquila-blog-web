@@ -16,6 +16,7 @@ const KO_COLLATOR = new Intl.Collator("ko")
 
 export type SeriesArchiveItem = {
   id: string
+  slug?: string
   title: string
   summary: string
   seriesOrder: number | null
@@ -110,8 +111,11 @@ export const buildSeriesArchiveGroups = (posts: readonly TPost[]): SeriesArchive
         ? post.seriesOrder
         : null
 
+    const slug = typeof post.slug === "string" && post.slug.trim() ? post.slug.trim() : undefined
+
     bucket.items.push({
       id,
+      slug,
       title: post.title?.trim() || id,
       summary: post.summary?.trim() || "",
       seriesOrder: order,
@@ -263,8 +267,12 @@ export const mapPublicSeriesArchiveGroups = (
           ? rawItem.seriesOrder
           : null
 
+      const slug =
+        typeof rawItem.slug === "string" && rawItem.slug.trim() ? rawItem.slug.trim() : undefined
+
       items.push({
         id,
+        slug,
         title: (typeof rawItem.title === "string" ? rawItem.title.trim() : "") || id,
         summary: typeof rawItem.summary === "string" ? rawItem.summary.trim() : "",
         seriesOrder,

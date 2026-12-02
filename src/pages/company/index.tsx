@@ -2,6 +2,7 @@ import type { GetServerSideProps } from "next"
 import MetaConfig from "src/components/MetaConfig"
 import { getPostsBootstrap } from "src/apis/backend/posts"
 import { resolvePublicSurfaceUrl } from "src/libs/publicSurfaceUrl"
+import { toCanonicalPostPath } from "src/libs/utils/postPath"
 import { withSsrMetrics } from "src/libs/server/withSsrMetrics"
 import CompanyPageView from "src/routes/Company/CompanyPageView"
 import {
@@ -66,7 +67,7 @@ const loadCompanyNews = async (): Promise<CompanyNewsItem[]> => {
       title: post.title,
       summary: toCompanyNewsSummary(post.summary),
       date: toCompanyNewsDate(post.modifiedAt || post.modifiedTime || post.createdAt || post.createdTime || ""),
-      href: `${BLOG_URL}/posts/${post.id}`,
+      href: `${BLOG_URL}${toCanonicalPostPath(post.id, post.slug)}`,
       thumbnail: toCompanyNewsThumbnail(post.thumbnail),
     }))
   } catch {

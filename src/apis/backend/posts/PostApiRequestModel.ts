@@ -10,10 +10,8 @@ export const POSTS_BOOTSTRAP_SSR_CACHE_MAX_ENTRIES = 6
 export const isServerRuntime = typeof window === "undefined"
 
 export const POSTS_TAGS_API_PATH = asOpenApiPath("/post/api/v1/posts/tags")
-export const POSTS_WIKILINK_CATALOG_API_PATH = asOpenApiPath("/post/api/v1/posts/wikilink-catalog")
 
 const POSTS_EXPLORE_API_PATH = asOpenApiPath("/post/api/v1/posts/explore")
-const POSTS_SEARCH_API_PATH = asOpenApiPath("/post/api/v1/posts/search")
 const POSTS_FEED_API_PATH = asOpenApiPath("/post/api/v1/posts/feed")
 const POSTS_FEED_CURSOR_API_PATH = asOpenApiPath("/post/api/v1/posts/feed/cursor")
 const POSTS_EXPLORE_CURSOR_API_PATH = asOpenApiPath("/post/api/v1/posts/explore/cursor")
@@ -72,7 +70,7 @@ export const recordRuntimeEndpoint = (path: string, paginationMode: "page" | "cu
   }
 }
 
-const toSortParam = (order: "asc" | "desc" = "desc", sortMode: FeedSortMode = "latest") => {
+export const toSortParam = (order: "asc" | "desc" = "desc", sortMode: FeedSortMode = "latest") => {
   if (sortMode === "views") return "HIT_COUNT"
   if (sortMode === "likes") return "LIKES_COUNT"
   return order === "asc" ? "CREATED_AT_ASC" : "CREATED_AT"
@@ -105,22 +103,6 @@ export const buildExplorePath = ({
   params.set("page", String(toValidPage(page)))
   params.set("pageSize", String(toValidPageSize(pageSize)))
   return `${POSTS_EXPLORE_API_PATH}?${params.toString()}`
-}
-
-export const buildSearchPath = ({
-  kw = "",
-  order = "desc",
-  sortMode = "latest",
-  page = 1,
-  pageSize = PAGE_SIZE,
-}: ExplorePostsParams) => {
-  const normalizedKw = normalizeKeywordQuery(kw)
-  const params = new URLSearchParams()
-  params.set("kw", normalizedKw)
-  params.set("sort", toSortParam(order, sortMode))
-  params.set("page", String(toValidPage(page)))
-  params.set("pageSize", String(toValidPageSize(pageSize)))
-  return `${POSTS_SEARCH_API_PATH}?${params.toString()}`
 }
 
 export const buildFeedPath = ({
@@ -217,11 +199,7 @@ export const buildRelatedByAuthorPath = ({
   return `${POSTS_RELATED_AUTHOR_API_PATH}?${params.toString()}`
 }
 
-const POSTS_BACKLINKS_PATH_TEMPLATE = asOpenApiPath("/post/api/v1/posts/{id}/backlinks")
 const POSTS_SERIES_PATH_TEMPLATE = asOpenApiPath("/post/api/v1/posts/{id}/series")
-
-export const buildPostBacklinksPath = (postId: string | number) =>
-  POSTS_BACKLINKS_PATH_TEMPLATE.replace("{id}", encodeURIComponent(String(postId).trim()))
 
 export const buildPostSeriesPath = (postId: string | number) =>
   POSTS_SERIES_PATH_TEMPLATE.replace("{id}", encodeURIComponent(String(postId).trim()))

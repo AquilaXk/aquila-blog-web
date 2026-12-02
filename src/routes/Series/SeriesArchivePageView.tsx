@@ -182,7 +182,7 @@ export const SeriesArchivePageView: React.FC<Props> = ({
                       const dateText = formatDate(item.createdAt, locale)
                       return (
                         <li key={item.id} className="seriesEpisodeItem">
-                          <Link href={toCanonicalPostPath(item.id)} className="seriesEpisodeLink">
+                          <Link href={toCanonicalPostPath(item.id, item.slug)} className="seriesEpisodeLink">
                             <span className="episodeOrder">{`${orderNum}.`}</span>
                             <span className="episodeTitle">{item.title}</span>
                             {dateText ? (
@@ -199,7 +199,7 @@ export const SeriesArchivePageView: React.FC<Props> = ({
                   {firstPost ? (
                     <div className="seriesReadAction">
                       <Link
-                        href={toCanonicalPostPath(firstPost.id)}
+                        href={toCanonicalPostPath(firstPost.id, firstPost.slug)}
                         className="seriesStartLink"
                       >
                         <span>{copy.startReading}</span>

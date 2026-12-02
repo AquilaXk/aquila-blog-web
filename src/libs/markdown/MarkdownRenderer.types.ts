@@ -1,4 +1,4 @@
-import type { TrustedContentHtml } from "src/types"
+import type { PostRenderedImageMetadata, TrustedContentHtml } from "src/types"
 
 export type MarkdownImageWidthCommitPayload = {
   src: string
@@ -14,6 +14,7 @@ export type MarkdownRendererProps = {
   forceScheme?: "dark" | "light"
   editableImages?: boolean
   internalLinkTargets?: Readonly<Record<string, string>>
+  imageMetadata?: Readonly<Record<string, PostRenderedImageMetadata>>
   onImageWidthCommit?: (payload: MarkdownImageWidthCommitPayload) => void
 }
 
@@ -24,6 +25,7 @@ export type MarkdownImageFigureProps = {
   heightPx?: number
   aspectRatio?: string
   align?: "left" | "center" | "right" | "wide" | "full"
+  imageMeta?: PostRenderedImageMetadata
   eager?: boolean
   editable?: boolean
   imageIndex: number

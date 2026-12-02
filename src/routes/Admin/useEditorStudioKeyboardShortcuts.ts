@@ -3,12 +3,14 @@ import { useEffect, useRef } from "react"
 import { apiFetch } from "src/apis/backend/client"
 import { useLanguage } from "src/libs/language"
 import { normalizeCategoryValue } from "src/libs/utils"
+import { validateCustomPostSlugInput } from "src/libs/utils/postSlugPolicy"
 import type { RsData } from "src/types"
 import { normalizeSafeCanonicalUrl } from "./editorStudioMetaModel"
 import type { EditorMode } from "./editorStudioState"
 import {
   formatInvalidCanonicalDraftSaveNotice,
   hasInvalidCanonicalUrlInput,
+  resolvePostSlugValidationError,
 } from "./useEditorStudioPersistenceHelpers"
 import { extractPendingTagDraftValues } from "./useEditorStudioPublishModalFlow"
 
@@ -48,6 +50,7 @@ type UseEditorStudioKeyboardShortcutsParams = {
   postSeriesName?: string
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
+  postSlug?: string
 }
 
 export const buildTempDraftSaveSummaryPayload = (
@@ -91,6 +94,7 @@ export const useEditorStudioKeyboardShortcuts = ({
   postSeriesName = "",
   postSeriesOrder = null,
   postCanonicalUrl = "",
+  postSlug = "",
 }: UseEditorStudioKeyboardShortcutsParams) => {
   const { language } = useLanguage()
   const isEn = language === "en"
@@ -124,6 +128,7 @@ export const useEditorStudioKeyboardShortcuts = ({
     postSeriesName,
     postSeriesOrder,
     postCanonicalUrl,
+    postSlug,
   })
 
   useEffect(() => {
@@ -157,6 +162,7 @@ export const useEditorStudioKeyboardShortcuts = ({
       postSeriesName,
       postSeriesOrder,
       postCanonicalUrl,
+      postSlug,
     }
   })
 
@@ -241,10 +247,15 @@ export const useEditorStudioKeyboardShortcuts = ({
           state.addTagsToPost?.(pendingTags)
           state.setTagDraft?.("")
         }
-        if (hasInvalidCanonicalUrlInput(state.postCanonicalUrl)) {
+        const slugCheck = validateCustomPostSlugInput(state.postSlug)
+        if (hasInvalidCanonicalUrlInput(state.postCanonicalUrl) || slugCheck.kind === "invalid") {
           const localSaved = state.saveLocalDraft({ silent: false, force: true }) !== false
+          const invalidText =
+            slugCheck.kind === "invalid"
+              ? (resolvePostSlugValidationError(state.postSlug, state.isEn ? "en" : "ko") ?? "")
+              : formatInvalidCanonicalDraftSaveNotice(state.isEn, localSaved)
           state.setPublishStatus(
-            { tone: "error", text: formatInvalidCanonicalDraftSaveNotice(state.isEn, localSaved) },
+            { tone: "error", text: invalidText },
             "page"
           )
           return
@@ -287,6 +298,7 @@ export const useEditorStudioKeyboardShortcuts = ({
                 seriesName: state.postSeriesName.trim() || null,
                 seriesOrder: state.postSeriesName.trim() && state.postSeriesOrder ? state.postSeriesOrder : null,
                 canonicalUrl: normalizeSafeCanonicalUrl(state.postCanonicalUrl) || null,
+                slug: slugCheck.kind === "valid" ? slugCheck.normalized : null,
               }),
             }
           )

@@ -375,6 +375,7 @@ export const EditorStudioDedicatedMetaSection = styled.section`
 `
 
 export {
+  EditorMobileActionDock,
   EditorMobileSheetScrim,
   EditorSectionEyebrow,
   EditorStudioPaperScrollSheet,

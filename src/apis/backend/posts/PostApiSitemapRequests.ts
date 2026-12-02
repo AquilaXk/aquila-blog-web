@@ -49,13 +49,14 @@ export const getPublicSitemapPostsPage = async ({
     const rawId = item?.id
     if (typeof rawId !== "number" || !Number.isInteger(rawId) || rawId <= 0) continue
     const id = String(rawId)
+    const slug = typeof item.slug === "string" && item.slug.trim() ? item.slug.trim() : ""
     const createdAt = typeof item.createdAt === "string" && item.createdAt.trim() ? item.createdAt.trim() : undefined
     const modifiedAt = typeof item.modifiedAt === "string" && item.modifiedAt.trim() ? item.modifiedAt.trim() : createdAt
     const publishedAt =
       typeof item.publishedAt === "string" && item.publishedAt.trim() ? item.publishedAt.trim() : undefined
     mapped.push({
       id,
-      slug: id,
+      slug,
       title: "",
       type: ["Post"],
       status: ["Public"],

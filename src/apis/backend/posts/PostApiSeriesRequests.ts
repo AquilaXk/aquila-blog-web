@@ -6,6 +6,7 @@ type PublicPostSeriesResBody = components["schemas"]["PublicPostSeriesResBody"]
 
 export type PublicSeriesPostItem = {
   id: string
+  slug?: string
   title: string
   seriesOrder: number | null
   createdAt?: string
@@ -39,8 +40,10 @@ export const getPostSeries = async (
       typeof item.seriesOrder === "number" && Number.isInteger(item.seriesOrder) && item.seriesOrder >= 1
         ? item.seriesOrder
         : null
+    const slug = typeof item.slug === "string" && item.slug.trim() ? item.slug.trim() : undefined
     items.push({
       id: String(rawId),
+      ...(slug ? { slug } : {}),
       title,
       seriesOrder,
       ...(typeof item.createdAt === "string" && item.createdAt.trim() ? { createdAt: item.createdAt.trim() } : {}),

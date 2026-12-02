@@ -270,6 +270,13 @@ This repository includes patterns and algorithms adapted from or inspired by the
 - Applied in: `src/routes/Company/CompanyIcons.tsx`, `src/routes/Admin/AdminProfileIcon.tsx`, `src/pages/about.tsx`, `src/routes/Feed/Footer.tsx`
 - License: CC0 1.0 Universal (Public Domain Dedication)
 
+## ThumbHash
+
+- Repository: https://github.com/evanw/thumbhash
+- Reference patterns: Compact binary LQIP decoder (`thumbHashToRGBA`, `rgbaToDataURL`) used strictly server-side to render blur image placeholders without client decoder JS
+- Applied in: `src/libs/server/thumbHash.ts`
+- License: MIT License (Copyright (c) 2023 Evan Wallace)
+
 ## IBM Plex Sans KR
 
 - Repository: https://github.com/IBM/plex (`google/fonts` `ofl/ibmplexsanskr`)

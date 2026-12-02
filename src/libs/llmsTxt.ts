@@ -28,7 +28,7 @@ export const buildLlmsTxt = (posts: TPost[], options: BuildLlmsTxtOptions): stri
     "",
     ...(siteDescription ? [`> ${siteDescription}`, ""] : []),
     `Canonical URL: ${siteUrl}`,
-    `Markdown versions of public articles are available at \`/posts/{id}.md\`.`,
+    `Markdown versions of public articles are available at \`/posts/{slug}.md\`.`,
     "",
     "## Site",
     "",
@@ -54,7 +54,7 @@ export const buildLlmsTxt = (posts: TPost[], options: BuildLlmsTxtOptions): stri
     for (const post of visiblePosts) {
       const safeTitle = escapeMarkdownLinkText(post.title || `Post ${post.id}`)
       const safeSummary = normalizeSingleLineText(post.summary ?? "")
-      const markdownUrl = `${siteUrl}${toCanonicalPostPath(post.id)}.md`
+      const markdownUrl = `${siteUrl}${toCanonicalPostPath(post.id, post.slug)}.md`
       const dateLabel = toIsoDateOnly(post)
       const suffix = safeSummary ? `: (${dateLabel}) ${safeSummary}` : `: (${dateLabel})`
       lines.push(`- [${safeTitle}](${markdownUrl})${suffix}`)

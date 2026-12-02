@@ -66,6 +66,7 @@ const MarkdownRendererComponent: FC<MarkdownRendererProps> = ({
   forceScheme,
   editableImages = false,
   internalLinkTargets,
+  imageMetadata,
   onImageWidthCommit,
 }) => {
   const { t, language } = useLanguage()
@@ -139,10 +140,11 @@ const MarkdownRendererComponent: FC<MarkdownRendererProps> = ({
         renderPassStateRef,
         sentinels,
         editableImages,
+        imageMetadata,
         onImageWidthCommit,
         t,
       }),
-    [editableImages, footnoteMarker, footnotes, onImageWidthCommit, sentinels, t, tableLayouts]
+    [editableImages, footnoteMarker, footnotes, imageMetadata, onImageWidthCommit, sentinels, t, tableLayouts]
   )
 
   renderPassStateRef.current = createMarkdownRenderPassState()
@@ -218,6 +220,7 @@ const MarkdownRendererComponent: FC<MarkdownRendererProps> = ({
           index,
           imageIndex: standaloneImageIndices[index] ?? -1,
           editableImages,
+          imageMetadata,
           onImageWidthCommit,
           renderMarkdown,
           t,

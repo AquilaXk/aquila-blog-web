@@ -24,6 +24,7 @@ import {
   EditorHeaderMetaPill,
   EditorHeaderMetaRow,
   EditorHiddenFileInput,
+  EditorMobileActionDock,
   EditorSidebarToggleButton,
   EditorStudioDedicatedCanvasSection,
   EditorStudioDedicatedMetaSection,
@@ -130,6 +131,7 @@ export const EditorStudioDedicatedEditorSurface = ({
   managedPostId = null, postId = "", postVersion = null, isTempDraftMode = false, onRevisionRestored,
   postScheduledAt = "", onPostScheduledAtChange, postSeriesName = "", onPostSeriesNameChange,
   postSeriesOrder = null, onPostSeriesOrderChange, postCanonicalUrl = "", onPostCanonicalUrlChange,
+  postSlug = "", onPostSlugChange,
   seriesCatalog = [], adminTempDrafts = [], isTempDraftsLoading = false, isTempDraftDrawerOpen = false,
   onOpenTempDraftDrawer, onCloseTempDraftDrawer, onCreateNewTempDraft, onSelectTempDraft, onDeleteTempDraft,
 }: EditorStudioDedicatedEditorSurfaceProps) => {
@@ -473,6 +475,8 @@ export const EditorStudioDedicatedEditorSurface = ({
             <EditorStudioDedicatedCanvasSection>{editorCanvas}</EditorStudioDedicatedCanvasSection>
           </EditorStudioPaperScrollSheet>
 
+          <EditorMobileActionDock aria-hidden="true" data-testid="editor-mobile-bottom-dock" />
+
           {renderEditorFloatingStatusHud({
             language, sidebarsOpen: isOutlineOpen || isInspectorOpen, writingFocus,
             cursorLine: cursorPosition.line, cursorColumn: cursorPosition.column,
@@ -495,7 +499,8 @@ export const EditorStudioDedicatedEditorSurface = ({
           managedPostId, postVersion, actionsDisabled: isLocalDraftRestoreSuggestionActionsDisabled,
           onRevisionRestored, currentTitle: postTitle, currentTags: postTags, currentContent: postContent,
           postScheduledAt, onPostScheduledAtChange, postSeriesName, onPostSeriesNameChange,
-          postSeriesOrder, onPostSeriesOrderChange, postCanonicalUrl, onPostCanonicalUrlChange, seriesCatalog,
+          postSeriesOrder, onPostSeriesOrderChange, postCanonicalUrl, onPostCanonicalUrlChange,
+          postSlug, onPostSlugChange, seriesCatalog,
         })}
       </EditorStudioFrame>
 

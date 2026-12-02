@@ -1,5 +1,28 @@
 import { findWikilinkSpans } from "./inlineTokenScanners"
 import { slugifyMarkdownHeading } from "./markdownDocumentInsights"
+import { toCanonicalPostPath } from "src/libs/utils/postPath"
+import { isValidCanonicalPostSlug, isValidPublicPostId } from "src/libs/utils/postSlugPolicy"
+
+const isValidResolvedCanonicalPostPath = (matchedPath: string): boolean => {
+  if (!matchedPath.startsWith("/posts/")) return false
+  const rawSegment = matchedPath.slice("/posts/".length)
+  if (!rawSegment || rawSegment.includes("/") || rawSegment.includes("?") || rawSegment.includes("#")) {
+    return false
+  }
+  if (rawSegment.includes("..") || rawSegment.includes("\\")) return false
+  let decoded = rawSegment
+  try {
+    decoded = decodeURIComponent(rawSegment)
+  } catch {
+    return false
+  }
+  if (!decoded || decoded.endsWith(".md")) return false
+  for (let i = 0; i < decoded.length; i += 1) {
+    const code = decoded.charCodeAt(i)
+    if (code < 0x20 || code === 0x7f) return false
+  }
+  return isValidPublicPostId(decoded) || isValidCanonicalPostSlug(decoded.normalize("NFC"))
+}
 
 export const normalizeWikilinkLookupKey = (rawTarget: string): string =>
   rawTarget.trim().replace(/\s+/g, " ").toLowerCase()
@@ -59,17 +82,19 @@ export const buildPostInternalLinkTargets = (
   const resolved: Record<string, string> = {}
   for (const post of catalogPosts) {
     const postId = String(post.id ?? "").trim()
-    if (!/^[1-9]\d*$/.test(postId)) continue
-    const href = `/posts/${postId}`
+    const rawSlug = typeof post.slug === "string" ? post.slug.trim().normalize("NFC") : ""
+    const postSlug = rawSlug && isValidCanonicalPostSlug(rawSlug) ? rawSlug : ""
+    if (!/^[1-9]\d*$/.test(postId) && !postSlug) continue
+    const href = toCanonicalPostPath(postId, postSlug)
     const titleKey = normalizeWikilinkLookupKey(post.title || "")
     if (titleKey && neededKeys.has(titleKey)) {
       assignResolvedTarget(resolved, titleKey, href)
     }
-    const slugKey = post.slug ? normalizeWikilinkLookupKey(post.slug) : ""
+    const slugKey = postSlug ? normalizeWikilinkLookupKey(postSlug) : ""
     if (slugKey && neededKeys.has(slugKey)) {
       assignResolvedTarget(resolved, slugKey, href)
     }
-    if (neededKeys.has(postId)) {
+    if (postId && neededKeys.has(postId)) {
       assignResolvedTarget(resolved, postId, href)
     }
   }
@@ -93,7 +118,7 @@ export const resolveInternalWikilinkHref = (
     return { href: fallbackHref, isResolvedPost: false }
   }
   const matchedPath = internalLinkTargets[normalizedKey]
-  if (typeof matchedPath !== "string" || !/^\/posts\/[1-9]\d*$/.test(matchedPath)) {
+  if (typeof matchedPath !== "string" || !isValidResolvedCanonicalPostPath(matchedPath)) {
     return { href: fallbackHref, isResolvedPost: false }
   }
   return {

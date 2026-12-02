@@ -10,21 +10,20 @@ export { invalidatePublicPostReadCaches } from "./posts/PostApiCache"
 export { mapPostDetail } from "./posts/PostApiMappers"
 export {
   getAdjacentPosts,
-  getExplorePosts,
   getExplorePostsCursorPage,
   getExplorePostsPage,
-  getFeedPosts,
   getFeedPostsCursorPage,
   getFeedPostsPage,
-  getPostBacklinks,
   getPostDetailById,
-  getPostDetailBySlug,
   getPostsBootstrap,
-  getPublicWikilinkCatalogPosts,
   getRelatedPostsByAuthor,
-  getSearchPostsPage,
   getTagCounts,
 } from "./posts/PostApiRequests"
+export { getSearchPostsPage } from "./posts/PostApiSearchRequests"
+export {
+  getPostBacklinks,
+  getPublicWikilinkCatalogPosts,
+} from "./posts/PostApiWikilinkRequests"
 export {
   getPublicSitemapPosts,
   getPublicSitemapPostsPage,

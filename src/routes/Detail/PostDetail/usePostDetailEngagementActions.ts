@@ -219,7 +219,7 @@ export const usePostDetailEngagementActions = ({
 
   const handleSharePost = useCallback(async () => {
     if (!data) return
-    const canonicalPath = toCanonicalPostPath(postId)
+    const canonicalPath = toCanonicalPostPath(postId, data.slug)
     const shareUrl =
       typeof window !== "undefined" ? window.location.href.split("#")[0] : canonicalPath
 

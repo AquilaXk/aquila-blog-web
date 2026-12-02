@@ -18,6 +18,9 @@ import {
   SERIES_NAME_MAX_LENGTH,
   normalizeSafeCanonicalUrl,
 } from "./editorStudioMetaModel"
+import { toCanonicalPostPath } from "src/libs/utils/postPath"
+import { POST_SLUG_MAX_LENGTH, validateCustomPostSlugInput } from "src/libs/utils/postSlugPolicy"
+import { resolvePostSlugValidationError } from "./useEditorStudioPersistenceHelpers"
 import {
   fromLocalDateTimeInputValue,
   isScheduleTimestampValid,
@@ -75,7 +78,7 @@ const FieldBlock = styled.label`
       cursor: not-allowed;
     }
 
-    @media (pointer: coarse) {
+    @media (pointer: coarse), (max-width: 820px) {
       min-height: 44px;
       font-size: 1rem;
     }
@@ -126,7 +129,7 @@ const ScheduleInputRow = styled.div`
     color: ${adminTextPrimary};
     font-size: 0.84rem;
 
-    @media (pointer: coarse) {
+    @media (pointer: coarse), (max-width: 820px) {
       min-height: 44px;
       font-size: 1rem;
     }
@@ -141,32 +144,43 @@ const ValidationAlert = styled.p`
 `
 
 type Props = {
+  editorMode?: "create" | "edit"
+  postId?: string
   postVisibility: PostVisibility
   postScheduledAt: string
   postSeriesName: string
   postSeriesOrder: number | null
   postCanonicalUrl: string
+  postSlug?: string
+  hasValidationNotice?: boolean
   seriesCatalog: string[]
   onScheduledAtChange: (nextIso: string) => void
   onSeriesNameChange: (nextName: string) => void
   onSeriesOrderChange: (nextOrder: number | null) => void
   onCanonicalUrlChange: (nextUrl: string) => void
+  onSlugChange?: (nextSlug: string) => void
 }
 
 export const EditorStudioPublishMetadataSection = ({
+  editorMode = "create",
+  postId = "",
   postVisibility,
   postScheduledAt,
   postSeriesName,
   postSeriesOrder,
   postCanonicalUrl,
+  postSlug = "",
+  hasValidationNotice = false,
   seriesCatalog,
   onScheduledAtChange,
   onSeriesNameChange,
   onSeriesOrderChange,
   onCanonicalUrlChange,
+  onSlugChange,
 }: Props) => {
   const { language } = useLanguage()
   const [clientMinLocal, setClientMinLocal] = useState("")
+  const [slugTouched, setSlugTouched] = useState(false)
   const isPrivate = postVisibility === "PRIVATE"
   const hasScheduledAt = Boolean(postScheduledAt.trim())
   const isScheduled = hasScheduledAt && !isPrivate
@@ -184,6 +198,19 @@ export const EditorStudioPublishMetadataSection = ({
   const localInputValue = toLocalDateTimeInputValue(postScheduledAt)
   const isPastSchedule = !isPrivate && hasScheduledAt && !isScheduleTimestampValid(postScheduledAt)
   const isInvalidCanonical = Boolean(postCanonicalUrl.trim()) && !normalizeSafeCanonicalUrl(postCanonicalUrl)
+  const slugValidation = validateCustomPostSlugInput(postSlug)
+  const slugError = resolvePostSlugValidationError(postSlug, language)
+  const showSlugError = Boolean(slugError && (slugTouched || hasValidationNotice))
+  const previewPath =
+    slugValidation.kind === "valid"
+      ? toCanonicalPostPath(postId || "...", slugValidation.normalized)
+      : postId
+        ? toCanonicalPostPath(postId)
+        : "/posts/..."
+  const slugHelpText =
+    editorMode === "edit"
+      ? adminT("editorSlugHelpEdit", language)
+      : adminT("editorSlugHelpCreate", language)
 
   return (
     <MetadataSection data-testid="publish-metadata-section">
@@ -309,6 +336,44 @@ export const EditorStudioPublishMetadataSection = ({
       </FieldBlock>
       {isInvalidCanonical ? (
         <ValidationAlert role="alert">{adminT("editorCanonicalUrlInvalid", language)}</ValidationAlert>
+      ) : null}
+
+      {onSlugChange ? (
+        <>
+          <FieldBlock>
+            <span>{adminT("editorSlugLabel", language)}</span>
+            <input
+              type="text"
+              maxLength={POST_SLUG_MAX_LENGTH}
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder={adminT("editorSlugPlaceholder", language)}
+              data-testid="publish-slug-input"
+              aria-invalid={showSlugError ? "true" : undefined}
+              aria-describedby={showSlugError ? "publish-slug-preview publish-slug-error" : "publish-slug-preview"}
+              value={postSlug}
+              onBlur={() => {
+                if (postSlug.trim()) setSlugTouched(true)
+              }}
+              onChange={(event) => {
+                const nextValue = event.target.value
+                if (!resolvePostSlugValidationError(nextValue, language)) {
+                  setSlugTouched(false)
+                }
+                onSlugChange(nextValue)
+              }}
+            />
+          </FieldBlock>
+          <FieldHelp id="publish-slug-preview" data-testid="publish-slug-preview">
+            {`${adminT("editorSlugPreviewLabel", language)}: ${previewPath} · ${slugHelpText}`}
+          </FieldHelp>
+          {showSlugError ? (
+            <ValidationAlert id="publish-slug-error" role="alert" data-testid="publish-slug-error">
+              {slugError}
+            </ValidationAlert>
+          ) : null}
+        </>
       ) : null}
     </MetadataSection>
   )

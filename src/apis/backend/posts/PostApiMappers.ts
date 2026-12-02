@@ -1,4 +1,4 @@
-import type { PostDetail, PostSummarySource, TPost } from "src/types"
+import type { PostDetail, PostImageMetadata, PostSummarySource, TPost } from "src/types"
 import { extractFirstPostContentImageUrl } from "src/libs/markdown/extractFirstContentImageUrl"
 import { stripThumbnailFocusFromUrl } from "src/libs/thumbnailFocus"
 import { normalizeCategoryValue } from "src/libs/utils"
@@ -6,14 +6,6 @@ import type { ApiPostDto, ApiPostWithContentDto } from "./PostApiDtos"
 import { resolveTrustedContentHtml } from "./contentHtmlTrust"
 
 export { extractFirstPostContentImageUrl }
-
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9가-힣\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
 
 export const normalizeMetaItems = (raw: string): string[] => {
   const normalized = raw.trim().replace(/^\[|\]$/g, "")
@@ -134,11 +126,6 @@ const toStatus = (published: boolean, listed: boolean): TPost["status"] => {
   return ["PublicOnDetail"]
 }
 
-const toSlug = (id: number, title: string) => {
-  const normalized = slugify(title)
-  return normalized ? `${normalized}-${id}` : `${id}`
-}
-
 export const normalizeStringArray = (value?: string[]) => {
   if (!Array.isArray(value) || value.length === 0) return []
   const seen = new Set<string>()
@@ -233,12 +220,13 @@ export const mapPostDto = (post: ApiPostDto): TPost => {
   const authorProfileImage = pickPreferredImageUrl(post.authorProfileImgUrl)
   const postId = post.id ?? 0
   const postTitle = post.title ?? ""
+  const postSlug = typeof post.slug === "string" ? post.slug.trim() : ""
   const postCreatedAt = post.createdAt ?? ""
   const authorName = post.authorName?.trim() || "익명"
   return {
     id: String(postId),
     title: postTitle,
-    slug: toSlug(postId, postTitle),
+    slug: postSlug,
     createdAt: postCreatedAt,
     modifiedAt: post.modifiedAt,
     published: post.published ?? false,
@@ -357,6 +345,7 @@ export const mapPostDetail = async (
       authorName: post.authorName,
       authorProfileImgUrl: resolvedAuthorProfileImage,
       title: post.title,
+      slug: post.slug ?? null,
       summary: post.summary,
       summarySource: post.summarySource,
       thumbnail: resolvedThumbnail || undefined,
@@ -378,17 +367,13 @@ export const mapPostDetail = async (
     ...(trustedContentHtml ? { trustedContentHtml } : {}),
     hasExplicitThumbnail,
     ...(post.tempDraft === true ? { tempDraft: true } : {}),
+    ...(post.imageMetadata && typeof post.imageMetadata === "object"
+      ? { imageMetadata: post.imageMetadata as Record<string, PostImageMetadata> }
+      : {}),
     modifiedTime: post.modifiedAt,
     likesCount: post.likesCount ?? 0,
     hitCount: post.hitCount ?? 0,
     ...(hasActorCanModify ? { actorCanModify: post.actorCanModify } : {}),
     ...(hasActorCanDelete ? { actorCanDelete: post.actorCanDelete } : {}),
   }
-}
-export const extractPostIdFromSlug = (slug: string): number | null => {
-  const dashIdx = slug.lastIndexOf("-")
-  const tail = dashIdx === -1 ? slug : slug.slice(dashIdx + 1)
-  if (!tail) return null
-  const id = Number(tail)
-  return Number.isInteger(id) && id > 0 ? id : null
 }

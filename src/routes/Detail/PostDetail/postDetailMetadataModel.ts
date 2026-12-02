@@ -155,7 +155,7 @@ export const buildPostDetailMetadata = (
   post: TPost,
   { language = "ko" }: { language?: SiteLanguage } = {}
 ): MetaConfigProps => {
-  const canonicalPath = toCanonicalPostPath(post.id)
+  const canonicalPath = toCanonicalPostPath(post.id, post.slug)
   const selfCanonicalUrl = `${SITE_URL}${canonicalPath}`
   const externalCanonicalUrl = normalizeExternalCanonicalUrl(post.canonicalUrl)
   const canonicalUrl = externalCanonicalUrl || selfCanonicalUrl

@@ -27,6 +27,7 @@ type UseEditorStudioServerTempDraftAutosaveParams = {
   postSeriesName?: string
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
+  postSlug?: string
   serverBaselineEditorFingerprintRef: MutableRefObject<string>
   onSaveServerTempDraft: (options?: { silent?: boolean }) => Promise<boolean>
 }
@@ -52,6 +53,7 @@ export const useEditorStudioServerTempDraftAutosave = ({
   postSeriesName = "",
   postSeriesOrder = null,
   postCanonicalUrl = "",
+  postSlug = "",
   serverBaselineEditorFingerprintRef,
   onSaveServerTempDraft,
 }: UseEditorStudioServerTempDraftAutosaveParams) => {
@@ -96,6 +98,7 @@ export const useEditorStudioServerTempDraftAutosave = ({
       seriesName: postSeriesName,
       seriesOrder: postSeriesOrder,
       canonicalUrl: postCanonicalUrl,
+      slug: postSlug,
     })
 
     if (
@@ -129,6 +132,7 @@ export const useEditorStudioServerTempDraftAutosave = ({
     postScheduledAt,
     postSeriesName,
     postSeriesOrder,
+    postSlug,
     postSummary,
     postSummarySource,
     postTags,

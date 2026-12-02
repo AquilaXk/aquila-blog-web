@@ -106,14 +106,20 @@ test.describe("server sitemap post collection", () => {
     const createdOnlyPost = makePost(2, ["Public"], {
       createdTime: "2026-06-10T08:00:00.000Z",
     })
+    const sluglessPost: TPost = {
+      ...makePost(3, ["Public"], {
+        createdTime: "2026-06-09T08:00:00.000Z",
+      }),
+      slug: "",
+    }
 
     const firstFields = buildSitemapFields(
-      [updatedPost, createdOnlyPost],
+      [updatedPost, createdOnlyPost, sluglessPost],
       "https://example.com/",
       "2026-01-01T00:00:00.000Z"
     )
     const secondFields = buildSitemapFields(
-      [updatedPost, createdOnlyPost],
+      [updatedPost, createdOnlyPost, sluglessPost],
       "https://example.com/",
       "2026-01-01T00:00:00.000Z"
     )
@@ -127,14 +133,20 @@ test.describe("server sitemap post collection", () => {
         changefreq: "daily",
       },
       {
-        loc: "https://example.com/posts/1",
+        loc: "https://example.com/posts/post-1",
         lastmod: "2026-06-07T12:34:56.000Z",
         priority: 0.7,
         changefreq: "daily",
       },
       {
-        loc: "https://example.com/posts/2",
+        loc: "https://example.com/posts/post-2",
         lastmod: "2026-06-10T08:00:00.000Z",
+        priority: 0.7,
+        changefreq: "daily",
+      },
+      {
+        loc: "https://example.com/posts/3",
+        lastmod: "2026-06-09T08:00:00.000Z",
         priority: 0.7,
         changefreq: "daily",
       },

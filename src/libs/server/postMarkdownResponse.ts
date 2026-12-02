@@ -1,6 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { CONFIG } from "site.config"
 import { getPostDetailById } from "src/apis"
+import {
+  resolvePostDetailOrRedirectBySlug,
+  type ServerSlugLookupResult,
+} from "src/libs/server/postSlugLookup"
 import { ApiError } from "src/apis/backend/client"
 import {
   POST_MARKDOWN_CONTENT_TYPE,
@@ -14,30 +18,35 @@ import { runWithSsrApiFetchContext } from "src/libs/server/apiFetchMetrics"
 import { isTrustedProxyPeerIp, resolveTrustedClientIp } from "src/libs/server/backend"
 import { getRequestIdForRequest } from "src/libs/server/requestId"
 import { toCanonicalPostPath } from "src/libs/utils/postPath"
+import { isValidCanonicalPostSlug } from "src/libs/utils/postSlugPolicy"
 import type { PostDetail } from "src/types"
 
 type LoadMarkdownPost = (id: string, req: IncomingMessage) => Promise<PostDetail | null>
+type ResolveMarkdownPostBySlug = (slug: string, req: IncomingMessage) => Promise<ServerSlugLookupResult>
 
 type PostMarkdownResponderDeps = {
   loadPostById?: LoadMarkdownPost
+  resolvePostBySlug?: ResolveMarkdownPostBySlug
   now?: () => number
   siteUrl?: string
 }
 
-const defaultLoadPostById: LoadMarkdownPost = async (id, req) => {
+const buildSsrContextFromRequest = (req: IncomingMessage) => {
   const requestId = getRequestIdForRequest(req)
   const clientIp = resolveTrustedClientIp(req)
   const trustedClientIp = isTrustedProxyPeerIp(req.socket?.remoteAddress)
-
-  return runWithSsrApiFetchContext(
-    {
-      requestId,
-      ...(clientIp ? { clientIp } : {}),
-      trustedClientIp,
-    },
-    () => getPostDetailById(id)
-  )
+  return {
+    requestId,
+    ...(clientIp ? { clientIp } : {}),
+    trustedClientIp,
+  }
 }
+
+const defaultLoadPostById: LoadMarkdownPost = async (id, req) =>
+  runWithSsrApiFetchContext(buildSsrContextFromRequest(req), () => getPostDetailById(id))
+
+const defaultResolvePostBySlug: ResolveMarkdownPostBySlug = async (slug, req) =>
+  runWithSsrApiFetchContext(buildSsrContextFromRequest(req), () => resolvePostDetailOrRedirectBySlug(slug))
 
 const sendPlainError = (
   res: ServerResponse,
@@ -53,8 +62,19 @@ const sendPlainError = (
   res.end(body)
 }
 
+const sendMarkdownRedirect = (res: ServerResponse, targetSlug: string) => {
+  const targetLocation = `${toCanonicalPostPath("", targetSlug)}.md`
+  res.statusCode = 301
+  res.setHeader("Location", targetLocation)
+  res.setHeader("Cache-Control", "private, no-store")
+  res.setHeader("X-Content-Type-Options", "nosniff")
+  res.setHeader("Vary", "Host")
+  res.end()
+}
+
 export const createPostMarkdownResponder = ({
   loadPostById = defaultLoadPostById,
+  resolvePostBySlug = defaultResolvePostBySlug,
   now = Date.now,
   siteUrl = CONFIG.link,
 }: PostMarkdownResponderDeps = {}) => {
@@ -72,20 +92,56 @@ export const createPostMarkdownResponder = ({
       return
     }
 
-    if (!isValidPublicPostId(rawId)) {
+    const trimmedRaw = typeof rawId === "string" ? rawId.trim() : ""
+    const isNumericId = isValidPublicPostId(trimmedRaw)
+    const normalizedSlug = isNumericId ? "" : trimmedRaw.normalize("NFC")
+
+    if (!isNumericId && !isValidCanonicalPostSlug(normalizedSlug)) {
       sendPlainError(res, 404, "Not Found")
       return
     }
 
     try {
-      const post = await loadPostById(rawId, req)
+      let post: PostDetail | null = null
+
+      if (isNumericId) {
+        post = await loadPostById(trimmedRaw, req)
+      } else {
+        const resolution = await resolvePostBySlug(normalizedSlug, req)
+        switch (resolution.kind) {
+          case "not_found":
+            sendPlainError(res, 404, "Not Found")
+            return
+          case "redirect":
+            if (resolution.targetSlug === normalizedSlug) {
+              sendPlainError(res, 404, "Not Found")
+              return
+            }
+            sendMarkdownRedirect(res, resolution.targetSlug)
+            return
+          case "found":
+            post = resolution.post
+            break
+          default: {
+            const _exhaustive: never = resolution
+            return _exhaustive
+          }
+        }
+      }
+
       if (!isPublicMarkdownPost(post, now())) {
         sendPlainError(res, 404, "Not Found")
         return
       }
 
+      const canonicalSlug = (post.slug ?? "").trim().normalize("NFC")
+      if (canonicalSlug && (isNumericId || canonicalSlug !== normalizedSlug)) {
+        sendMarkdownRedirect(res, canonicalSlug)
+        return
+      }
+
       const normalizedSiteUrl = normalizeFeedSiteUrl(siteUrl)
-      const canonicalUrl = `${normalizedSiteUrl}${toCanonicalPostPath(post.id)}`
+      const canonicalUrl = `${normalizedSiteUrl}${toCanonicalPostPath(post.id, post.slug)}`
       const markdown = buildPostMarkdownDocument(post, normalizedSiteUrl)
 
       res.statusCode = 200

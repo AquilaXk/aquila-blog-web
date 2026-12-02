@@ -26,7 +26,10 @@ export type ApiEditorPostDto = Pick<
   | "seriesName"
   | "seriesOrder"
   | "canonicalUrl"
+  | "slug"
 >
+export type PostImageMetadataDto = components["schemas"]["PostImageMetadataDto"]
+export type UploadPostImageResBody = components["schemas"]["UploadPostImageResBody"]
 export type ApiPostWriteRequest = GeneratedPostWriteRequest
 export type ApiPostModifyRequest = GeneratedPostModifyRequest
 export type ApiPostWriteResult = GeneratedPostWriteResult

@@ -8,6 +8,7 @@ export type PostStatusFilter = "all" | "draft" | "published" | "unlisted" | "pri
 
 export type AdminPostListItem = {
   id: number
+  slug?: string | null
   title: string
   authorName: string
   authorProfileImgUrl?: string
@@ -36,6 +37,7 @@ export type PageDto<T> = {
 
 export type PostWriteResult = {
   id: number
+  slug?: string | null
 }
 
 export type LocalDraftPayload = {
@@ -46,6 +48,7 @@ export type LocalDraftPayload = {
   tags: string[]
   category: string
   visibility: "PRIVATE" | "PUBLIC_UNLISTED" | "PUBLIC_LISTED"
+  slug?: string
   savedAt: string
 }
 

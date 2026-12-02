@@ -61,7 +61,7 @@ export const EditorStudioWorkspaceControllerRootView = ({ props }: EditorStudioW
     openThumbnailFileInput, postCategory, postContent, postId, postSummary, postSummarySource, summaryIntent,
     postTags, postThumbnailFocusX, postThumbnailFocusY, postThumbnailUrl, postThumbnailZoom, postTitle, postVersion,
     postVisibility, postScheduledAt, setPostScheduledAt, postSeriesName, setPostSeriesName,
-    postSeriesOrder, setPostSeriesOrder, postCanonicalUrl, setPostCanonicalUrl, seriesCatalog,
+    postSeriesOrder, setPostSeriesOrder, postCanonicalUrl, setPostCanonicalUrl, postSlug, setPostSlug, seriesCatalog,
     adminTempDrafts, isTempDraftsLoading, isTempDraftDrawerOpen, handleOpenTempDraftDrawer,
     handleCloseTempDraftDrawer, handleSelectTempDraft, handleCreateNewTempDraft, handleDeleteAdminTempDraft,
     publishActionType, publishModalNotice, publishNotice, previewThumbFrameRef,
@@ -317,6 +317,8 @@ export const EditorStudioWorkspaceControllerRootView = ({ props }: EditorStudioW
         onPostSeriesOrderChange={setPostSeriesOrder}
         postCanonicalUrl={postCanonicalUrl}
         onPostCanonicalUrlChange={setPostCanonicalUrl}
+        postSlug={postSlug}
+        onPostSlugChange={setPostSlug}
         seriesCatalog={seriesCatalog}
         adminTempDrafts={adminTempDrafts}
         isTempDraftsLoading={isTempDraftsLoading}
@@ -341,20 +343,26 @@ export const EditorStudioWorkspaceControllerRootView = ({ props }: EditorStudioW
               postSummary={postSummary}
               thumbnailUrl={safePreviewThumbnail}
               postId={postId}
+              postSlug={postSlug}
               readinessSummary={publishReadinessSummary}
               previewMetaEditorPanel={previewMetaEditorPanel}
               publishingMetadataSection={
                 <EditorStudioPublishMetadataSection
+                  editorMode={editorMode}
+                  postId={postId}
                   postVisibility={postVisibility}
                   postScheduledAt={postScheduledAt}
                   postSeriesName={postSeriesName}
                   postSeriesOrder={postSeriesOrder}
                   postCanonicalUrl={postCanonicalUrl}
+                  postSlug={postSlug}
+                  hasValidationNotice={shouldShowPublishModalNotice && publishModalNotice.tone === "error"}
                   seriesCatalog={seriesCatalog}
                   onScheduledAtChange={setPostScheduledAt}
                   onSeriesNameChange={setPostSeriesName}
                   onSeriesOrderChange={setPostSeriesOrder}
                   onCanonicalUrlChange={setPostCanonicalUrl}
+                  onSlugChange={setPostSlug}
                 />
               }
               publishActionButtonDisabled={publishActionButtonDisabled}

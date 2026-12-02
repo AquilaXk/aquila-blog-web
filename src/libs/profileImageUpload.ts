@@ -197,6 +197,19 @@ const toPreparedFile = (
   }
 }
 
+// 임의·조정 가능 값: 8MB 이하 JPEG/PNG도 WebP 변환 시 원본 대비 10% 이상 절감되면 WebP로 우선 업로드한다.
+const WEBP_FIRST_MAX_SIZE_RATIO = 0.9
+
+export const shouldAdoptWebpFirstTranscode = (
+  originalBytes: number,
+  webpBytes: number
+): boolean =>
+  Number.isFinite(originalBytes) &&
+  originalBytes > 0 &&
+  Number.isFinite(webpBytes) &&
+  webpBytes > 0 &&
+  webpBytes <= Math.floor(originalBytes * WEBP_FIRST_MAX_SIZE_RATIO)
+
 const DIRECT_PASSTHROUGH_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -296,6 +309,25 @@ const optimizeImageByPolicy = async (
       policy
     )
   ) {
+    const canTryWebpFirst =
+      !looksLikeGif &&
+      (sourceMimeType === "image/jpeg" || sourceMimeType === "image/png") &&
+      policy.outputMimeTypes.includes("image/webp") &&
+      isCanvasEncodeSupported("image/webp")
+    if (canTryWebpFirst) {
+      const canvas = drawToCanvas(image, constrained.width, constrained.height)
+      const webpCandidates = await encodeCandidates(
+        canvas,
+        constrained.width,
+        constrained.height,
+        policy,
+        ["image/webp"]
+      )
+      const bestWebp = webpCandidates[0] ?? null
+      if (bestWebp && shouldAdoptWebpFirstTranscode(sourceFile.size, bestWebp.blob.size)) {
+        return toPreparedFile(bestWebp, sourceFile, originalWidth, originalHeight)
+      }
+    }
     return {
       file: sourceFile,
       optimized: false,

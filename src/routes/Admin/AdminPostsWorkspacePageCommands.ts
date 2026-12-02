@@ -67,8 +67,8 @@ const toEditorRoute = (query?: Record<string, string>) => {
   return search ? `${EDITOR_NEW_ROUTE_PATH}?${search}` : EDITOR_NEW_ROUTE_PATH
 }
 
-const buildCanonicalPostUrl = (postId: string | number) => {
-  const path = toCanonicalPostPath(postId)
+const buildCanonicalPostUrl = (postId: string | number, slug?: string | null) => {
+  const path = toCanonicalPostPath(postId, slug)
   if (typeof window === "undefined") return path
   return new URL(path, window.location.origin).toString()
 }

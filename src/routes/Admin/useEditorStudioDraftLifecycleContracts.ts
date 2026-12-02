@@ -63,6 +63,7 @@ export type EditorFingerprintPayload = {
   seriesName?: string
   seriesOrder?: number | null
   canonicalUrl?: string
+  slug?: string
 }
 
 export type UseEditorStudioDraftLifecycleParams = {
@@ -88,6 +89,7 @@ export type UseEditorStudioDraftLifecycleParams = {
   postSeriesName?: string
   postSeriesOrder?: number | null
   postCanonicalUrl?: string
+  postSlug?: string
   editorMode: EditorMode
   setEditorMode: StudioSetState<EditorMode>
   setIsTempDraftMode: StudioSetState<boolean>
@@ -110,6 +112,7 @@ export type UseEditorStudioDraftLifecycleParams = {
   setPostSeriesName?: StudioSetState<string>
   setPostSeriesOrder?: StudioSetState<number | null>
   setPostCanonicalUrl?: StudioSetState<string>
+  setPostSlug?: StudioSetState<string>
   setLocalDraftSavedAt: StudioSetState<string>
   setLoadingKey: StudioSetState<string>
   setResult: StudioSetState<string>

@@ -1,4 +1,3 @@
-import type { components } from "@shared/contracts"
 import { normalizeTagQuery } from "src/libs/query/normalize"
 import type { TPost } from "src/types"
 import { apiFetch } from "../client"
@@ -19,23 +18,20 @@ import {
   buildExplorePath,
   buildFeedCursorPath,
   buildFeedPath,
-  buildPostBacklinksPath,
   buildRelatedByAuthorPath,
-  buildSearchPath,
   getFreshServerSnapshot,
   isServerRuntime,
   PAGE_SIZE,
   POSTS_BOOTSTRAP_SSR_CACHE_MAX_ENTRIES,
   POSTS_BOOTSTRAP_SSR_CACHE_TTL_MS,
   POSTS_TAGS_API_PATH,
-  POSTS_WIKILINK_CATALOG_API_PATH,
   recordRuntimeEndpoint,
   setServerSnapshot,
   toValidPage,
   toValidPageSize,
 } from "./PostApiRequestModel"
 
-export { getPostDetailById, getPostDetailBySlug } from "./PostApiDetailRequests"
+export { getPostDetailById } from "./PostApiDetailRequests"
 
 let postsBootstrapSsrCache = new Map<string, { value: PostsBootstrapResult; cachedAt: number }>()
 let pendingPostsBootstrapPromises = new Map<string, Promise<PostsBootstrapResult>>()
@@ -86,7 +82,7 @@ const toPostsCursorPageResult = (
   }
 }
 
-const fetchPostsPageResult = async ({
+export const fetchPostsPageResult = async ({
   endpoint,
   page = 1,
   pageSize = PAGE_SIZE,
@@ -192,42 +188,6 @@ export const getPostsBootstrap = async ({
   return snapshotPromise
 }
 
-export const getFeedPosts = async ({
-  page = 1,
-  pageSize = PAGE_SIZE,
-  order = "desc",
-}: {
-  page?: number
-  pageSize?: number
-  order?: "asc" | "desc"
-} = {}): Promise<TPost[]> => {
-  const { posts } = await getFeedPostsPage({
-    order,
-    page,
-    pageSize,
-  })
-  return posts
-}
-
-export const getExplorePosts = async ({
-  kw = "",
-  tag = "",
-  order = "desc",
-  page = 1,
-  pageSize = PAGE_SIZE,
-  signal,
-}: ExplorePostsParams = {}): Promise<TPost[]> => {
-  const { posts } = await getExplorePostsPage({
-    kw,
-    tag,
-    order,
-    page,
-    pageSize,
-    signal,
-  })
-  return posts
-}
-
 export const getExplorePostsPage = async ({
   kw = "",
   tag = "",
@@ -304,21 +264,6 @@ export const getExplorePostsCursorPage = async ({
     signal,
   })
 
-export const getSearchPostsPage = async ({
-  kw = "",
-  order = "desc",
-  sortMode = "latest",
-  page = 1,
-  pageSize = PAGE_SIZE,
-  signal,
-}: ExplorePostsParams = {}): Promise<ExplorePostsPage> =>
-  fetchPostsPageResult({
-    endpoint: buildSearchPath({ kw, order, sortMode, page, pageSize }),
-    page,
-    pageSize,
-    signal,
-  })
-
 export const getTagCounts = async (): Promise<Record<string, number>> => {
   const rows = await apiFetch<ApiTagCountDto[]>(POSTS_TAGS_API_PATH)
   return toTagCountMap(rows)
@@ -389,73 +334,4 @@ export const getAdjacentPosts = async (
     previous: previousDto ? mapPostDto(previousDto) : null,
     next: nextDto ? mapPostDto(nextDto) : null,
   }
-}
-
-type PublicWikilinkCatalogResBody = components["schemas"]["PublicWikilinkCatalogResBody"]
-type PublicPostBacklinksResBody = components["schemas"]["PublicPostBacklinksResBody"]
-
-export type PublicWikilinkCatalogEntry = {
-  id: string
-  slug: string
-  title: string
-  createdAt?: string
-}
-
-export type PublicPostBacklinkEntry = {
-  id: string
-  slug: string
-  title: string
-  summary: string
-  createdAt?: string
-  modifiedAt?: string
-}
-
-export const getPublicWikilinkCatalogPosts = async (
-  signal?: AbortSignal
-): Promise<PublicWikilinkCatalogEntry[]> => {
-  recordRuntimeEndpoint(POSTS_WIKILINK_CATALOG_API_PATH, "page")
-  const response = await apiFetch<PublicWikilinkCatalogResBody>(POSTS_WIKILINK_CATALOG_API_PATH, { signal })
-  const items = Array.isArray(response?.items) ? response.items : []
-  const mapped: PublicWikilinkCatalogEntry[] = []
-  for (const item of items) {
-    const rawId = item?.id
-    const title = typeof item?.title === "string" ? item.title.trim() : ""
-    if (typeof rawId !== "number" || !Number.isInteger(rawId) || rawId <= 0 || !title) continue
-    const id = String(rawId)
-    mapped.push({
-      id,
-      slug: id,
-      title,
-      ...(typeof item.createdAt === "string" && item.createdAt.trim() ? { createdAt: item.createdAt.trim() } : {}),
-    })
-  }
-  return mapped
-}
-
-export const getPostBacklinks = async (
-  postId: string | number,
-  signal?: AbortSignal
-): Promise<PublicPostBacklinkEntry[]> => {
-  const normalizedId = String(postId).trim()
-  if (!normalizedId) return []
-  const endpoint = buildPostBacklinksPath(normalizedId)
-  recordRuntimeEndpoint(endpoint, "page")
-  const response = await apiFetch<PublicPostBacklinksResBody>(endpoint, { signal })
-  const items = Array.isArray(response?.items) ? response.items : []
-  const mapped: PublicPostBacklinkEntry[] = []
-  for (const item of items) {
-    const rawId = item?.id
-    const title = typeof item?.title === "string" ? item.title.trim() : ""
-    if (typeof rawId !== "number" || !Number.isInteger(rawId) || rawId <= 0 || !title) continue
-    const id = String(rawId)
-    mapped.push({
-      id,
-      slug: id,
-      title,
-      summary: typeof item.summary === "string" ? item.summary.trim() : "",
-      ...(typeof item.createdAt === "string" && item.createdAt.trim() ? { createdAt: item.createdAt.trim() } : {}),
-      ...(typeof item.modifiedAt === "string" && item.modifiedAt.trim() ? { modifiedAt: item.modifiedAt.trim() } : {}),
-    })
-  }
-  return mapped
 }

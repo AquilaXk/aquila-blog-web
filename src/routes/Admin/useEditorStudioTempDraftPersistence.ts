@@ -36,6 +36,8 @@ export type UseEditorStudioTempDraftPersistenceParams = {
   postSeriesName: string
   postSeriesOrder: number | null
   postCanonicalUrl: string
+  postSlug?: string
+  setPostSlug?: StudioSetState<string>
   tempDraftSaveInFlightRef: MutableRefObject<boolean>
   serverBaselineEditorFingerprintRef: MutableRefObject<string>
   lastLocalDraftFingerprintRef: MutableRefObject<string>
@@ -59,7 +61,10 @@ export type UseEditorStudioTempDraftPersistenceParams = {
   validateContentPreflight: (currentPostContent: string) => boolean
   reportValidationError: (message: string) => false
   reportSaveFailure: (error: unknown, action: "write" | "modify" | "publish-temp") => false
-  refreshPublicPostReadViews: (postId: string) => Promise<void>
+  refreshPublicPostReadViews: (
+    postId: string,
+    ...slugCandidates: Array<string | null | undefined>
+  ) => Promise<void>
   saveLocalDraft?: UseEditorStudioPersistenceParams["saveLocalDraft"]
   cancelPendingAutosave?: () => void
   signalLocalDraftBaselineReady: (signal?: LocalDraftBaselineReadySignal) => void
@@ -91,6 +96,8 @@ export const useEditorStudioTempDraftPersistence = ({
   postSeriesName,
   postSeriesOrder,
   postCanonicalUrl,
+  postSlug = "",
+  setPostSlug,
   tempDraftSaveInFlightRef,
   serverBaselineEditorFingerprintRef,
   lastLocalDraftFingerprintRef,
@@ -141,12 +148,17 @@ export const useEditorStudioTempDraftPersistence = ({
       })
       const canonicalSummary = applyCanonicalWriteResponse(response)
       if (!canonicalSummary) return false
-      const fingerprintPayload = buildSuccessfulWriteFingerprintPayload(
-        currentPostContent,
-        canonicalSummary,
-        effectiveTags,
-        effectiveCategory
-      )
+      const resolvedSlug = typeof response?.data?.slug === "string" ? response.data.slug.trim() : postSlug.trim()
+      const fingerprintPayload: EditorFingerprintPayload = {
+        ...buildSuccessfulWriteFingerprintPayload(
+          currentPostContent,
+          canonicalSummary,
+          effectiveTags,
+          effectiveCategory
+        ),
+        slug: resolvedSlug,
+      }
+      setPostSlug?.(resolvedSlug)
       setPostVersion(typeof response?.data?.version === "number" ? response.data.version : postVersion)
       setIsTempDraftMode(false)
       serverBaselineEditorFingerprintRef.current = buildEditorStateFingerprint(fingerprintPayload)
@@ -163,7 +175,11 @@ export const useEditorStudioTempDraftPersistence = ({
         setLocalDraftSavedAt("")
       }
       setPublishStatus(
-        await resolvePostSaveRefresh(() => refreshPublicPostReadViews(postId), adminT("editorSaveTempDone", language), language),
+        await resolvePostSaveRefresh(
+          () => refreshPublicPostReadViews(postId, resolvedSlug, postSlug),
+          adminT("editorSaveTempDone", language),
+          language
+        ),
         "page"
       )
       setResult(pretty(response))
@@ -176,10 +192,10 @@ export const useEditorStudioTempDraftPersistence = ({
   }, [
     applyCanonicalWriteResponse, buildEditorStateFingerprint, buildModifyPostRequestBody,
     buildSuccessfulWriteFingerprintPayload, dedupeStrings, editorMode, getCurrentPostContent,
-    language, lastLocalDraftFingerprintRef, postId, postVersion, pretty, refreshPublicPostReadViews,
+    language, lastLocalDraftFingerprintRef, postId, postSlug, postVersion, pretty, refreshPublicPostReadViews,
     reportSaveFailure, reportValidationError, resolveAuthoringMetadataForWrite,
     serverBaselineEditorFingerprintRef, signalLocalDraftBaselineReady, cancelPendingAutosave,
-    setIsTempDraftMode, setLastSaveError, setLoadingKey, setLocalDraftSavedAt,
+    setIsTempDraftMode, setLastSaveError, setLoadingKey, setLocalDraftSavedAt, setPostSlug,
     setPostVersion, setPublishStatus, setResult, validateContentPreflight,
   ])
 
@@ -222,7 +238,7 @@ export const useEditorStudioTempDraftPersistence = ({
         return await executeServerTempDraftSave({
           silent, isEn, normalizedPostId, postTitle, currentPostContent, composed, postVersion,
           effectiveTags, effectiveCategory, effectiveThumbnailUrl, postSummary, postSummarySource,
-          postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl,
+          postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug,
           getCurrentPostContent, applyCanonicalWriteResponse, buildSuccessfulWriteFingerprintPayload,
           buildEditorStateFingerprint, dedupeStrings, serverBaselineEditorFingerprintRef,
           lastLocalDraftFingerprintRef, cancelPendingAutosave, signalLocalDraftBaselineReady,
@@ -237,7 +253,7 @@ export const useEditorStudioTempDraftPersistence = ({
       applyCanonicalWriteResponse, buildEditorStateFingerprint, buildSuccessfulWriteFingerprintPayload,
       cancelPendingAutosave, composeEditorContent, customCategoryCatalog, dedupeStrings, editorMode,
       effectiveThumbnailUrl, getCurrentPostContent, isEn, lastLocalDraftFingerprintRef, loadingKey,
-      postCanonicalUrl, postCategory, postId, postScheduledAt, postSeriesName, postSeriesOrder,
+      postCanonicalUrl, postCategory, postId, postScheduledAt, postSeriesName, postSeriesOrder, postSlug,
       postSummary, postSummarySource, postTags, postTitle, postVersion,
       resolveAuthoringMetadataForWrite, saveLocalDraft, serverBaselineEditorFingerprintRef,
       setLastSaveError, setLoadingKey, setLocalDraftSavedAt, setPostVersion, setPublishStatus,

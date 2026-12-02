@@ -199,6 +199,16 @@ export type AdminEditorI18nKey =
   | "editorCanonicalUrlLabel"
   | "editorCanonicalUrlPlaceholder"
   | "editorCanonicalUrlInvalid"
+  | "editorSlugLabel"
+  | "editorSlugPlaceholder"
+  | "editorSlugHelpCreate"
+  | "editorSlugHelpEdit"
+  | "editorSlugPreviewLabel"
+  | "editorSlugErrorDotMd"
+  | "editorSlugErrorTooLong"
+  | "editorSlugErrorDigits"
+  | "editorSlugErrorReserved"
+  | "editorSlugErrorFormat"
   | "editorTempDraftsButton"
   | "editorTempDraftsTitle"
   | "editorTempDraftsCreateNew"
@@ -412,6 +422,16 @@ export const ADMIN_EDITOR_TRANSLATIONS: Record<SiteLanguage, Record<AdminEditorI
     editorCanonicalUrlLabel: "정본 URL (교차 게시 선택)",
     editorCanonicalUrlPlaceholder: "https://origin.example.com/posts/...",
     editorCanonicalUrlInvalid: "http:// 또는 https://로 시작하는 유효한 URL만 사용할 수 있습니다.",
+    editorSlugLabel: "URL 슬러그 (선택)",
+    editorSlugPlaceholder: "custom-url-slug",
+    editorSlugHelpCreate: "비워두면 제목 기준으로 자동 생성됩니다.",
+    editorSlugHelpEdit: "비워두면 기존 URL 슬러그가 유지되며, 바꾸면 이전 URL은 301 리다이렉트됩니다.",
+    editorSlugPreviewLabel: "공개 URL 미리보기",
+    editorSlugErrorDotMd: ".md로 끝나는 슬러그는 사용할 수 없습니다.",
+    editorSlugErrorTooLong: "URL 슬러그는 160자 이하로 입력해 주세요.",
+    editorSlugErrorDigits: "숫자로만 구성된 슬러그는 사용할 수 없습니다.",
+    editorSlugErrorReserved: "시스템 예약어와 겹치는 슬러그는 사용할 수 없습니다.",
+    editorSlugErrorFormat: "영문 소문자·숫자·한글·하이픈(-)을 조합해 유효한 슬러그를 입력해 주세요.",
     editorTempDraftsButton: "임시글",
     editorTempDraftsTitle: "서버 임시초안 목록",
     editorTempDraftsCreateNew: "새 임시초안",

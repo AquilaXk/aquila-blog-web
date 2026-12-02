@@ -213,7 +213,7 @@ export const PostDetailNavigationChrome = ({
         {previousPost || nextPost ? (
           <AdjacentNav aria-label={isEn ? "Previous and next posts" : "이전 및 다음 글"}>
             {previousPost ? (
-              <AdjacentCardLink href={toCanonicalPostPath(previousPost.id)}>
+              <AdjacentCardLink href={toCanonicalPostPath(previousPost.id, previousPost.slug)}>
                 <span className="navDirection">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                     <path d="m12 19-7-7 7-7" />
@@ -227,7 +227,7 @@ export const PostDetailNavigationChrome = ({
               <div aria-hidden="true" />
             )}
             {nextPost ? (
-              <AdjacentCardLink href={toCanonicalPostPath(nextPost.id)} className="isNext">
+              <AdjacentCardLink href={toCanonicalPostPath(nextPost.id, nextPost.slug)} className="isNext">
                 <span className="navDirection">
                   <span>{isEn ? "Next" : "다음 글"}</span>
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

@@ -53,7 +53,7 @@ const PostCard: React.FC<Props> = ({
   sortMode = "latest",
 }) => {
   const { language, t } = useLanguage()
-  const postPath = toCanonicalPostPath(data.id)
+  const postPath = toCanonicalPostPath(data.id, data.slug)
   const isEn = language === "en"
   const currentLang = isEn ? "en-US" : (CONFIG.lang || "ko-KR")
   const rawDate = data.createdAt || data.date?.start_date || data.createdTime || ""

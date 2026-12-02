@@ -207,7 +207,7 @@ export const PostDetailSeriesCard = ({
           return (
             <li key={item.id}>
               <SeriesItemLink
-                href={toCanonicalPostPath(item.id)}
+                href={toCanonicalPostPath(item.id, item.slug)}
                 $active={isActive}
                 aria-current={isActive ? "page" : undefined}
               >

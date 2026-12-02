@@ -32,13 +32,15 @@ export type CreatedEditorPostHandoffInput = {
   seriesName: string
   seriesOrder: number | null
   canonicalUrl: string
+  slug?: string
   serverBaselineFingerprint: string
   localDraftBaselineFingerprint: string
   publishNotice: PublishNotice
   resultText: string
 }
 
-export type CreatedEditorPostHandoff = CreatedEditorPostHandoffInput & {
+export type CreatedEditorPostHandoff = Omit<CreatedEditorPostHandoffInput, "slug"> & {
+  slug: string
   createdAt: number
 }
 
@@ -65,6 +67,7 @@ export const saveCreatedEditorPostHandoff = (
   pendingCreatedPostHandoffs.set(normalizedPostId, {
     ...input,
     postId: normalizedPostId,
+    slug: typeof input.slug === "string" ? input.slug.trim() : "",
     tags: [...input.tags],
     createdAt: Date.now(),
   })
@@ -184,6 +187,7 @@ export const hydrateCreatedEditorPostHandoff = (
     setPostSeriesName: StudioSetState<string>
     setPostSeriesOrder: StudioSetState<number | null>
     setPostCanonicalUrl: StudioSetState<string>
+    setPostSlug?: StudioSetState<string>
     setLocalDraftSavedAt: StudioSetState<string>
     setPublishStatus: (notice: PublishNotice, target?: "page" | "modal") => void
     setResult: StudioSetState<string>
@@ -214,6 +218,7 @@ export const hydrateCreatedEditorPostHandoff = (
     deps.setPostSeriesName(handoff.seriesName)
     deps.setPostSeriesOrder(handoff.seriesOrder)
     deps.setPostCanonicalUrl(handoff.canonicalUrl)
+    deps.setPostSlug?.(handoff.slug)
     deps.setLocalDraftSavedAt("")
     deps.serverBaselineEditorFingerprintRef.current = handoff.serverBaselineFingerprint
     deps.lastLocalDraftFingerprintRef.current = handoff.localDraftBaselineFingerprint

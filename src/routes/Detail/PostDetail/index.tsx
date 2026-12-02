@@ -86,9 +86,13 @@ export const INITIAL_RAIL_UI_STATE: RailUiState = {
 
 type PostDetailProps = {
   initialInternalLinkTargets?: Record<string, string>
+  initialImageMetadata?: Record<string, import("src/types").PostRenderedImageMetadata>
 }
 
-const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) => {
+const PostDetail: React.FC<PostDetailProps> = ({
+  initialInternalLinkTargets,
+  initialImageMetadata,
+}) => {
   const { language, t } = useLanguage()
   const { post: data } = usePostQuery()
   const postId = data?.id ?? ""
@@ -544,6 +548,7 @@ const PostDetail: React.FC<PostDetailProps> = ({ initialInternalLinkTargets }) =
                 content={renderedContent}
                 trustedContentHtml={data?.trustedContentHtml}
                 internalLinkTargets={initialInternalLinkTargets}
+                imageMetadata={initialImageMetadata}
                 forceScheme="light"
               />
             </RecoverableSurfaceBoundary>

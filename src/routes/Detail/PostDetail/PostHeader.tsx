@@ -11,7 +11,7 @@ import Link from "next/link"
 import { CONFIG } from "site.config"
 import { formatDateTime, isDefaultCategoryValue, splitCategoryDisplay } from "src/libs/utils"
 import { translations, useLanguage } from "src/libs/language"
-import { PostDetail } from "src/types"
+import { PostDetail, type PostRenderedImageMetadata } from "src/types"
 import type { PostHeaderThumbnailProps } from "./PostHeaderThumbnail"
 import { StyledWrapper } from "./PostHeader.styles"
 
@@ -36,6 +36,7 @@ type Props = {
   showReadingTime?: boolean
   readingMinutes?: number
   showThumbnail?: boolean
+  thumbnailMeta?: PostRenderedImageMetadata
 }
 
 const resolvePostAuthorMeta = (data: PostDetail, locale: string = CONFIG.lang) => {
@@ -424,7 +425,7 @@ const PostHeader: React.FC<Props> = (props) => {
       </div>
 
       {showThumbnail && vm.rawThumbnail ? (
-        <PostHeaderThumbnail rawThumbnail={vm.rawThumbnail} alt={data.title} />
+        <PostHeaderThumbnail rawThumbnail={vm.rawThumbnail} alt={data.title} imageMeta={props.thumbnailMeta} />
       ) : null}
     </StyledWrapper>
   )

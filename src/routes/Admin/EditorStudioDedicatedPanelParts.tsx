@@ -81,7 +81,7 @@ export const EditorStudioStatusBar = styled.footer<{ $sidebarsOpen?: boolean }>`
   @media (max-width: 820px) {
     right: 12px;
     left: auto;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(20px, calc(20px + env(safe-area-inset-bottom, 0px)));
     padding: 3px 9px;
     gap: 8px;
     min-height: 24px;

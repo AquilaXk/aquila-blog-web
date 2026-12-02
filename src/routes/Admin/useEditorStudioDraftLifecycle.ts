@@ -29,7 +29,7 @@ export const useEditorStudioDraftLifecycle = ({
   getCurrentPostContent, postId, postSummary, postSummarySource, summaryIntent,
   postTags, postThumbnailFocusX, postThumbnailFocusY, postThumbnailUrl, postThumbnailZoom,
   postTitle, postVersion, postVisibility, postScheduledAt = "", postSeriesName = "",
-  postSeriesOrder = null, postCanonicalUrl = "", pretty, readLocalDraft, removeLocalDraft,
+  postSeriesOrder = null, postCanonicalUrl = "", postSlug = "", pretty, readLocalDraft, removeLocalDraft,
   requestTempPostWithConflictRetry, resolveEditorMetaSnapshot, router,
   serverBaselineEditorFingerprintRef, setEditorMode, setIsNewEditorBootstrapPending,
   setIsTempDraftMode, setLoadingKey, setLocalDraftSavedAt,
@@ -37,7 +37,7 @@ export const useEditorStudioDraftLifecycle = ({
   setPostId, setPostSummary, setPostSummarySource, setSummaryIntent, setPostTags,
   setPostThumbnailFocusX, setPostThumbnailFocusY, setPostThumbnailUrl, setPostThumbnailZoom,
   setPostTitle, setPostVersion, setPostVisibility, setPostScheduledAt, setPostSeriesName,
-  setPostSeriesOrder, setPostCanonicalUrl, setPreviewThumbnailSourceUrl,
+  setPostSeriesOrder, setPostCanonicalUrl, setPostSlug, setPreviewThumbnailSourceUrl,
   setPublishStatus, setResult, syncEditorMeta, tempPostRequestRef, toEditorPostRoute,
   toVisibility,
 }: UseEditorStudioDraftLifecycleParams) => {
@@ -62,13 +62,13 @@ export const useEditorStudioDraftLifecycle = ({
     persistLocalDraft, postCategory, postContent, getCurrentPostContent, postId, postSummary,
     postSummarySource, summaryIntent, postTags, postThumbnailFocusX, postThumbnailFocusY,
     postThumbnailUrl, postThumbnailZoom, postTitle, postVersion, postVisibility,
-    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, readLocalDraft,
+    postScheduledAt, postSeriesName, postSeriesOrder, postCanonicalUrl, postSlug, readLocalDraft,
     removeLocalDraft, setEditorMode, setIsTempDraftMode, setLocalDraftSavedAt,
     setPostCategory, setPostContent, setPostId, setPostSummary,
     setPostSummarySource, setSummaryIntent, setPostTags, setPostThumbnailFocusX,
     setPostThumbnailFocusY, setPostThumbnailUrl, setPostThumbnailZoom, setPostTitle,
     setPostVersion, setPostVisibility, setPostScheduledAt, setPostSeriesName,
-    setPostSeriesOrder, setPostCanonicalUrl, setPreviewThumbnailSourceUrl, setPublishStatus,
+    setPostSeriesOrder, setPostCanonicalUrl, setPostSlug, setPreviewThumbnailSourceUrl, setPublishStatus,
   })
 
   const restoreLocalDraft = useCallback(() => {
@@ -107,6 +107,7 @@ export const useEditorStudioDraftLifecycle = ({
       setPostSeriesName?.("")
       setPostSeriesOrder?.(null)
       setPostCanonicalUrl?.("")
+      setPostSlug?.("")
     }
     setPublishStatus(
       {
@@ -121,7 +122,7 @@ export const useEditorStudioDraftLifecycle = ({
     lastWriteIdempotencyKeyRef, serverBaselineEditorFingerprintRef, setEditorMode,
     setIsTempDraftMode, setLoadingKey, setPostCanonicalUrl, setPostCategory,
     setPostContent, setPostId, setPostScheduledAt, setPostSeriesName, setPostSeriesOrder,
-    setPostSummary, setPostSummarySource, setSummaryIntent,
+    setPostSlug, setPostSummary, setPostSummarySource, setSummaryIntent,
     setPostTags, setPostThumbnailFocusX, setPostThumbnailFocusY, setPostThumbnailUrl,
     setPostThumbnailZoom, setPostTitle, setPostVersion, setPreviewThumbnailSourceUrl,
     setPublishStatus,
@@ -166,6 +167,9 @@ export const useEditorStudioDraftLifecycle = ({
         ? (syncEditorMeta("", { summary: "", summarySource: "NONE", intent: { kind: "auto" } }) ??
           buildEmptyEditorMetaSnapshot())
         : syncEditorMeta(post.content ?? "", canonicalSummary)
+      const resolvedSlug = shouldMaskTempPlaceholder
+        ? ""
+        : (typeof post.slug === "string" ? post.slug.trim() : "")
       return {
         shouldMaskTempPlaceholder,
         title,
@@ -174,6 +178,7 @@ export const useEditorStudioDraftLifecycle = ({
         seriesName: typeof post.seriesName === "string" ? post.seriesName : "",
         seriesOrder: typeof post.seriesOrder === "number" ? post.seriesOrder : null,
         canonicalUrl: typeof post.canonicalUrl === "string" ? post.canonicalUrl : "",
+        slug: resolvedSlug,
         fingerprintPayload: {
           title,
           content: snapshot.body,
@@ -191,6 +196,7 @@ export const useEditorStudioDraftLifecycle = ({
           seriesName: typeof post.seriesName === "string" ? post.seriesName : "",
           seriesOrder: typeof post.seriesOrder === "number" ? post.seriesOrder : null,
           canonicalUrl: typeof post.canonicalUrl === "string" ? post.canonicalUrl : "",
+          slug: resolvedSlug,
         } satisfies EditorFingerprintPayload,
       }
     },
@@ -212,6 +218,7 @@ export const useEditorStudioDraftLifecycle = ({
       setPostSeriesName?.(loadedPostState.seriesName)
       setPostSeriesOrder?.(loadedPostState.seriesOrder)
       setPostCanonicalUrl?.(loadedPostState.canonicalUrl)
+      setPostSlug?.(loadedPostState.slug)
       serverBaselineEditorFingerprintRef.current = buildEditorStateFingerprint(
         loadedPostState.fingerprintPayload
       )
@@ -223,7 +230,7 @@ export const useEditorStudioDraftLifecycle = ({
     [
       applyLoadedPostContext, buildEditorStateFingerprint, pretty, resolveLoadedPostState,
       serverBaselineEditorFingerprintRef, setPostCanonicalUrl, setPostScheduledAt,
-      setPostSeriesName, setPostSeriesOrder, setPostTitle, setPostVisibility, setResult,
+      setPostSeriesName, setPostSeriesOrder, setPostSlug, setPostTitle, setPostVisibility, setResult,
       signalLocalDraftBaselineReady,
     ]
   )

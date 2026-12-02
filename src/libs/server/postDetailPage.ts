@@ -2,6 +2,7 @@ import { dehydrate } from "@tanstack/react-query"
 import type { GetServerSidePropsResult } from "next"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { getPostDetailById } from "src/apis"
+import { resolvePostDetailOrRedirectBySlug } from "src/libs/server/postSlugLookup"
 import { apiFetch } from "src/apis/backend/client"
 import { queryKey } from "src/constants/queryKey"
 import type { AdminProfile } from "src/hooks/useAdminProfile"
@@ -16,8 +17,12 @@ import { getRequestIdForRequest } from "src/libs/server/requestId"
 import {
   resolveStaticAdminProfileSeed,
 } from "src/libs/server/adminProfile"
+import { decodeThumbHashBase64ToDataUrl } from "src/libs/server/thumbHash"
 import type { StaticAdminProfileSeedSource } from "src/libs/adminProfileSource"
 import { parseLanguagePreference, type SiteLanguage } from "src/libs/language"
+import { toCanonicalPostPath } from "src/libs/utils/postPath"
+import { isValidCanonicalPostSlug, isValidPublicPostId } from "src/libs/utils/postSlugPolicy"
+import type { PostImageMetadata, PostRenderedImageMetadata } from "src/types"
 
 export { resolveStaticAdminProfileSeed } from "src/libs/server/adminProfile"
 
@@ -25,6 +30,8 @@ type DetailPageProps = {
   dehydratedState: unknown
   initialAdminProfile: AdminProfile | null
   initialAdminProfileSource: StaticAdminProfileSeedSource
+  initialInternalLinkTargets?: Record<string, string>
+  initialImageMetadata?: Record<string, PostRenderedImageMetadata>
   initialLanguage?: SiteLanguage
 }
 
@@ -128,8 +135,33 @@ type DetailRequestLike =
       socket?: { remoteAddress?: string }
     }
 
+const MAX_POST_IMAGE_METADATA_ENTRIES = 128
+
+const buildInitialPostImageMetadata = (
+  imageMetadata?: Record<string, PostImageMetadata>
+): Record<string, PostRenderedImageMetadata> => {
+  if (!imageMetadata || typeof imageMetadata !== "object") return {}
+  const resolved: Record<string, PostRenderedImageMetadata> = {}
+  let count = 0
+  for (const [rawKey, entry] of Object.entries(imageMetadata)) {
+    const key = typeof rawKey === "string" ? rawKey.trim() : ""
+    if (!key || !entry || typeof entry !== "object") continue
+    const width =
+      typeof entry.width === "number" && Number.isFinite(entry.width) ? Math.trunc(entry.width) : 0
+    const height =
+      typeof entry.height === "number" && Number.isFinite(entry.height) ? Math.trunc(entry.height) : 0
+    if (width <= 0 || height <= 0) continue
+    const thumbHash = typeof entry.thumbHash === "string" ? entry.thumbHash.trim() : ""
+    const blurDataUrl = thumbHash ? decodeThumbHashBase64ToDataUrl(thumbHash) : null
+    resolved[key] = blurDataUrl ? { width, height, blurDataUrl } : { width, height }
+    count += 1
+    if (count >= MAX_POST_IMAGE_METADATA_ENTRIES) break
+  }
+  return resolved
+}
+
 export const buildCanonicalPostDetailServerProps = async (
-  postId: string,
+  routeParam: string,
   res: Pick<ServerResponse, "setHeader">,
   req?: DetailRequestLike,
 ): Promise<GetServerSidePropsResult<DetailPageProps>> => {
@@ -138,14 +170,55 @@ export const buildCanonicalPostDetailServerProps = async (
 
   const runProps = async (): Promise<GetServerSidePropsResult<DetailPageProps>> => {
     const queryClient = createQueryClient()
-    const numericPostId = Number(postId)
-    if (!IS_QA_CLIENT_FETCH_MODE && (!Number.isInteger(numericPostId) || numericPostId <= 0)) {
+    const trimmedParam = typeof routeParam === "string" ? routeParam.trim() : ""
+    const isNumericId = isValidPublicPostId(trimmedParam)
+    const normalizedSlugParam = isNumericId ? "" : trimmedParam.normalize("NFC")
+
+    if (!IS_QA_CLIENT_FETCH_MODE && !isNumericId && !isValidCanonicalPostSlug(normalizedSlugParam)) {
       return { notFound: true }
     }
-    const [postDetail, adminProfileSeed] = await Promise.all([
-      IS_QA_CLIENT_FETCH_MODE ? Promise.resolve(null) : getPostDetailById(postId),
+
+    const resolvePostPromise = async () => {
+      if (IS_QA_CLIENT_FETCH_MODE) {
+        return { kind: "found", post: null } as const
+      }
+      if (isNumericId) {
+        const post = await getPostDetailById(trimmedParam)
+        if (!post) return { kind: "not_found" } as const
+        const canonicalSlug = post.slug.trim().normalize("NFC")
+        if (post.published === true && !post.tempDraft && canonicalSlug) {
+          return { kind: "redirect", targetSlug: canonicalSlug } as const
+        }
+        return { kind: "found", post } as const
+      }
+      return await resolvePostDetailOrRedirectBySlug(normalizedSlugParam)
+    }
+
+    const [resolution, adminProfileSeed] = await Promise.all([
+      resolvePostPromise(),
       resolveStaticAdminProfileSeed(fetchPublicAdminProfile),
     ])
+
+    let postDetail: Awaited<ReturnType<typeof getPostDetailById>> = null
+    switch (resolution.kind) {
+      case "not_found":
+        return { notFound: true }
+      case "redirect":
+        return {
+          redirect: {
+            destination: toCanonicalPostPath("", resolution.targetSlug),
+            statusCode: 301,
+          },
+        }
+      case "found":
+        postDetail = resolution.post
+        break
+      default: {
+        const _exhaustive: never = resolution
+        return _exhaustive
+      }
+    }
+
     if (!IS_QA_CLIENT_FETCH_MODE && !postDetail) return { notFound: true }
     const initialAdminProfile = adminProfileSeed.profile
     const initialAdminProfileSource = adminProfileSeed.source
@@ -155,7 +228,10 @@ export const buildCanonicalPostDetailServerProps = async (
       (async (): Promise<Record<string, string>> => {
         if (!postDetail?.content?.includes("[[")) return {}
         try {
-          const { getFeedPostsPage, getPublicWikilinkCatalogPosts } = await import("src/apis/backend/posts")
+          const { getFeedPostsPage } = await import("src/apis/backend/posts")
+          const { getPublicWikilinkCatalogPosts } = await import(
+            "src/apis/backend/posts/PostApiWikilinkRequests"
+          )
           const { buildPostInternalLinkTargets } = await import("src/libs/markdown/internalWikilinkResolver")
           try {
             const catalogEntries = await getPublicWikilinkCatalogPosts()
@@ -183,7 +259,18 @@ export const buildCanonicalPostDetailServerProps = async (
     ])
 
     if (postDetail) {
-      queryClient.setQueryData(queryKey.post(postDetail.id), postDetail)
+      if (trimmedParam) {
+        queryClient.setQueryData(queryKey.post(trimmedParam), postDetail)
+      }
+      if (normalizedSlugParam && normalizedSlugParam !== trimmedParam) {
+        queryClient.setQueryData(queryKey.post(normalizedSlugParam), postDetail)
+      }
+      if (postDetail.id && postDetail.id !== trimmedParam) {
+        queryClient.setQueryData(queryKey.post(postDetail.id), postDetail)
+      }
+      if (postDetail.slug?.trim() && postDetail.slug.trim() !== trimmedParam) {
+        queryClient.setQueryData(queryKey.post(postDetail.slug.trim()), postDetail)
+      }
       if (initialSeries && postDetail.seriesName?.trim()) {
         queryClient.setQueryData(
           queryKey.postSeries(postDetail.id, postDetail.seriesName),
@@ -191,6 +278,7 @@ export const buildCanonicalPostDetailServerProps = async (
         )
       }
     }
+    const initialImageMetadata = buildInitialPostImageMetadata(postDetail?.imageMetadata)
     const rawCookie = req?.headers?.cookie
     const cookieHeader = Array.isArray(rawCookie) ? rawCookie.join("; ") : rawCookie
     const initialLanguage = parseLanguagePreference(cookieHeader) ?? undefined
@@ -200,6 +288,7 @@ export const buildCanonicalPostDetailServerProps = async (
         initialAdminProfile,
         initialAdminProfileSource,
         ...(Object.keys(initialInternalLinkTargets).length > 0 ? { initialInternalLinkTargets } : {}),
+        ...(Object.keys(initialImageMetadata).length > 0 ? { initialImageMetadata } : {}),
         ...(initialLanguage ? { initialLanguage } : {}),
       },
     }

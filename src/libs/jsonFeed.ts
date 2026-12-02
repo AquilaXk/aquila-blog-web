@@ -83,7 +83,7 @@ export const buildJsonFeedObject = (
   const items: JsonFeedItem[] = []
   for (const post of posts) {
     if (!post?.id || !isRssVisiblePost(post)) continue
-    const canonicalUrl = `${siteUrl}${toCanonicalPostPath(post.id)}`
+    const canonicalUrl = `${siteUrl}${toCanonicalPostPath(post.id, post.slug)}`
     const postTitle = stripControlChars(post.title ?? "", { preserveNewlines: false }).trim() || post.id
     const postSummary = stripControlChars(post.summary ?? "", { preserveNewlines: true }).trim()
     const publishedDate = getRssPostDate(post).toISOString()

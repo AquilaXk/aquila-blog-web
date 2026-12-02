@@ -19,6 +19,9 @@ type UploadPostImageResponse = {
   data?: {
     url?: string
     markdown?: string
+    width?: number
+    height?: number
+    thumbHash?: string | null
   }
 }
 
@@ -28,6 +31,7 @@ type UploadPostImageResult = {
     summary: string
     width: number
     height: number
+    thumbHash?: string | null
   }
 }
 
@@ -120,13 +124,29 @@ export const useEditorStudioPersistenceUploads = ({
     }
 
     const response = await uploadWithConflictRetry(requestUpload)
+    const payload = (await response.json()) as UploadPostImageResponse
+    const rawServerWidth = payload?.data?.width
+    const rawServerHeight = payload?.data?.height
+    const serverWidth =
+      typeof rawServerWidth === "number" && Number.isFinite(rawServerWidth) && rawServerWidth > 0
+        ? Math.trunc(rawServerWidth)
+        : prepared.width
+    const serverHeight =
+      typeof rawServerHeight === "number" && Number.isFinite(rawServerHeight) && rawServerHeight > 0
+        ? Math.trunc(rawServerHeight)
+        : prepared.height
+    const serverThumbHash =
+      typeof payload?.data?.thumbHash === "string" && payload.data.thumbHash.trim()
+        ? payload.data.thumbHash.trim()
+        : null
 
     return {
-      uploaded: (await response.json()) as UploadPostImageResponse,
+      uploaded: payload,
       prepared: {
         summary: buildImageOptimizationSummary(prepared),
-        width: prepared.width,
-        height: prepared.height,
+        width: serverWidth,
+        height: serverHeight,
+        thumbHash: serverThumbHash,
       },
     }
   }, [uploadWithConflictRetry])

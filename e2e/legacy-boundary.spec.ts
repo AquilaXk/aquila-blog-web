@@ -46,9 +46,10 @@ test.describe("frontend legacy boundary", () => {
   test("canonical post query hook does not own legacy slug fallback", () => {
     const postQueryHook = readFrontText("src/hooks/usePostQuery.ts")
 
-    expect(postQueryHook).toContain("extractCanonicalPostIdFromAsPath")
-    expect(postQueryHook).toContain('pathname.match(/^\\/posts\\/(\\d+)(?:\\/)?$/)')
+    expect(postQueryHook).toContain("extractPostRouteParamFromAsPath")
+    expect(postQueryHook).toContain('pathname.match(/^\\/posts\\/([^/?#]+)(?:\\/)?$/)')
     expect(postQueryHook).not.toContain("extractPostIdFromLegacySlug")
+    expect(postQueryHook).not.toContain("extractPostIdFromSlug")
     expect(postQueryHook).not.toContain("router.query.slug")
   })
 

@@ -220,6 +220,7 @@ const parseLocalDraftPayload = (
           ? parsed.seriesOrder
           : null,
       canonicalUrl: typeof parsed.canonicalUrl === "string" ? parsed.canonicalUrl : "",
+      slug: typeof parsed.slug === "string" ? parsed.slug : "",
       savedAt,
       source,
       postVersion,

@@ -194,7 +194,7 @@ export const buildSitemapFields = (
     toStableIsoTimestamp(fallbackSiteLastmod) ?? "1970-01-01T00:00:00.000Z"
 
   const postFields = posts.map((post) => ({
-    loc: `${normalizedSiteUrl}${toCanonicalPostPath(post.id)}`,
+    loc: `${normalizedSiteUrl}${toCanonicalPostPath(post.id, post.slug)}`,
     lastmod: getSitemapPostLastmod(post),
     priority: 0.7,
     changefreq: "daily" as const,

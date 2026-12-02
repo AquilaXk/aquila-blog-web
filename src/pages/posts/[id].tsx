@@ -1,6 +1,6 @@
 import type { GetServerSideProps } from "next"
 import dynamic from "next/dynamic"
-import { NextPageWithLayout } from "../../types"
+import { NextPageWithLayout, type PostRenderedImageMetadata } from "../../types"
 import styled from "@emotion/styled"
 import MetaConfig from "src/components/MetaConfig"
 
@@ -39,9 +39,13 @@ export const getServerSideProps: GetServerSideProps = withSsrMetrics<PostDetailR
 
 type CanonicalPostPageProps = {
   initialInternalLinkTargets?: Record<string, string>
+  initialImageMetadata?: Record<string, PostRenderedImageMetadata>
 }
 
-const CanonicalPostPage: NextPageWithLayout<CanonicalPostPageProps> = ({ initialInternalLinkTargets }) => {
+const CanonicalPostPage: NextPageWithLayout<CanonicalPostPageProps> = ({
+  initialInternalLinkTargets,
+  initialImageMetadata,
+}) => {
   const { language } = useLanguage()
   const { post, isNotFound, isError, isPending, refetch } = usePostQuery()
   const renderState = resolvePostDetailRenderState({
@@ -72,7 +76,10 @@ const CanonicalPostPage: NextPageWithLayout<CanonicalPostPageProps> = ({ initial
     <>
       <MetaConfig {...meta} />
       <DetailShell data-type={post.type?.[0] ?? "Post"}>
-        <PostDetail initialInternalLinkTargets={initialInternalLinkTargets} />
+        <PostDetail
+          initialInternalLinkTargets={initialInternalLinkTargets}
+          initialImageMetadata={initialImageMetadata}
+        />
       </DetailShell>
     </>
   )

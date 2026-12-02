@@ -268,13 +268,13 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
   )
 
   const performDeletePost = useCallback(
-    async (row: Pick<AdminPostListItem, "id" | "title" | "published" | "listed" | "tempDraft">) => {
+    async (row: Pick<AdminPostListItem, "id" | "slug" | "title" | "published" | "listed" | "tempDraft">) => {
       try {
         setMutationPending({ rowId: row.id, kind: "delete" })
         setToast(null)
         await apiFetch(`/post/api/v1/posts/${row.id}`, { method: "DELETE" })
         await invalidatePublicPostReadCaches(queryClient, row.id)
-        await revalidateSavedPost(row.id).catch(() => undefined)
+        await revalidateSavedPost(row.id, row.slug).catch(() => undefined)
         await refreshWorkspaceLists()
         showToast({
           tone: "success",
@@ -297,13 +297,13 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
   )
 
   const performRestorePost = useCallback(
-    async (row: Pick<AdminPostListItem, "id" | "title" | "published" | "listed" | "tempDraft">) => {
+    async (row: Pick<AdminPostListItem, "id" | "slug" | "title" | "published" | "listed" | "tempDraft">) => {
       try {
         setMutationPending({ rowId: row.id, kind: "restore" })
         setToast(null)
         await apiFetch<PostWriteResult>(`/post/api/v1/adm/posts/${row.id}/restore`, { method: "POST" })
         await invalidatePublicPostReadCaches(queryClient, row.id)
-        await revalidateSavedPost(row.id).catch(() => undefined)
+        await revalidateSavedPost(row.id, row.slug).catch(() => undefined)
         await refreshWorkspaceLists()
         showToast({
           tone: "success",
@@ -320,13 +320,13 @@ export const AdminPostWorkspacePage: NextPage<AdminPostsWorkspacePageProps> = ({
   )
 
   const performHardDeletePost = useCallback(
-    async (row: Pick<AdminPostListItem, "id" | "title" | "published" | "listed" | "tempDraft">) => {
+    async (row: Pick<AdminPostListItem, "id" | "slug" | "title" | "published" | "listed" | "tempDraft">) => {
       try {
         setMutationPending({ rowId: row.id, kind: "hardDelete" })
         setToast(null)
         await apiFetch(`/post/api/v1/adm/posts/${row.id}/hard`, { method: "DELETE" })
         await invalidatePublicPostReadCaches(queryClient, row.id)
-        await revalidateSavedPost(row.id).catch(() => undefined)
+        await revalidateSavedPost(row.id, row.slug).catch(() => undefined)
         await refreshWorkspaceLists()
         showToast({
           tone: "success",

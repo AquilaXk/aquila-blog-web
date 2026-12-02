@@ -62,6 +62,7 @@ export type LocalDraftPayload = {
   seriesName?: string
   seriesOrder?: number | null
   canonicalUrl?: string
+  slug?: string
   savedAt: string
   source: LocalDraftSource
   postVersion?: number | null
@@ -339,6 +340,7 @@ export const buildEditorStateFingerprint = ({
   seriesName = "",
   seriesOrder = null,
   canonicalUrl = "",
+  slug = "",
 }: LocalDraftFingerprintPayload) =>
   JSON.stringify({
     title,
@@ -357,6 +359,7 @@ export const buildEditorStateFingerprint = ({
     ...(seriesName ? { seriesName } : {}),
     ...(seriesOrder !== null && seriesOrder !== undefined ? { seriesOrder } : {}),
     ...(canonicalUrl ? { canonicalUrl } : {}),
+    ...(slug ? { slug } : {}),
   })
 
 export const parseEditorMeta = (

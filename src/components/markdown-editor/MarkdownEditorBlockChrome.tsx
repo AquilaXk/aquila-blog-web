@@ -86,7 +86,7 @@ const GutterHandleButtonBase = styled.button<{ $top: number; $left: number; $dim
   @media (pointer: coarse), (max-width: 820px) {
     position: fixed;
     top: auto;
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
     width: 44px;
     height: 44px;
     min-width: 44px;

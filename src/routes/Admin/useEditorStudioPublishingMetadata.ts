@@ -61,6 +61,7 @@ export const useEditorStudioPublishingMetadata = ({
   const [postSeriesName, setPostSeriesName] = useState("")
   const [postSeriesOrder, setPostSeriesOrder] = useState<number | null>(null)
   const [postCanonicalUrl, setPostCanonicalUrl] = useState("")
+  const [postSlug, setPostSlug] = useState("")
   const [seriesCatalog, setSeriesCatalog] = useState<string[]>([])
   const [adminTempDrafts, setAdminTempDrafts] = useState<ApiPostDto[]>([])
   const [isTempDraftsLoading, setIsTempDraftsLoading] = useState(false)
@@ -181,6 +182,8 @@ export const useEditorStudioPublishingMetadata = ({
     setPostSeriesOrder,
     postCanonicalUrl,
     setPostCanonicalUrl,
+    postSlug,
+    setPostSlug,
     seriesCatalog,
     refreshAdminSeriesCatalog,
     adminTempDrafts,

@@ -96,7 +96,7 @@ const RelatedPostsSectionComponent = ({
           ? renderSkeletonItems("related")
           : relatedPosts.map((post) => (
               <li key={post.id}>
-                <Link href={toCanonicalPostPath(post.id)}>
+                <Link href={toCanonicalPostPath(post.id, post.slug)}>
                   <span className="relatedItemCopy">
                     <strong>{post.title}</strong>
                     <span className="relatedMeta">{formatRelatedPostMeta(post, locale)}</span>
