@@ -1,12 +1,12 @@
 {
   "version": 1,
   "sourceRepository": "AquilaXk/aquila-blog",
-  "sourceCommit": "880d15d9fe84a5299ab05590438c1d7962c662c5",
+  "sourceCommit": "a5b7ec41d0e2309bedf2b3ec51a22be2b3d9a61a",
   "contract": "aquila-public-api",
   "artifacts": {
     "openapi": {
       "path": "openapi.json",
-      "sha256": "3c7cad7e0e24d9840220941ba1c0429fcfd4a3a6d614c580e684881bb96130fb"
+      "sha256": "e5846b6f8b73434a4cac15aaf3cb56f86cbb11a9f6932a32a52021d8682217e5"
     },
     "errorCodes": {
       "path": "error-codes.json",

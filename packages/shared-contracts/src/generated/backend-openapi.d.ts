@@ -849,6 +849,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/post/api/v1/posts/slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/post/api/v1/posts/sitemap": {
         parameters: {
             query?: never;
@@ -1474,6 +1490,7 @@ export interface components {
             /** Format: int32 */
             seriesOrder?: number | null;
             canonicalUrl?: string | null;
+            slug?: string | null;
         };
         PostWriteResultDto: {
             /** Format: int64 */
@@ -1494,6 +1511,7 @@ export interface components {
             /** Format: int32 */
             seriesOrder?: number | null;
             canonicalUrl?: string | null;
+            slug?: string | null;
         };
         RsDataPostWriteResultDto: {
             resultCode?: string;
@@ -1557,6 +1575,8 @@ export interface components {
             seriesOrder?: number | null;
             /** @description 교차 게시 정본 URL */
             canonicalUrl?: string | null;
+            /** @description URL 슬러그 */
+            slug?: string | null;
         };
         ProfileCardLinkItemRequest: {
             icon?: string;
@@ -1791,6 +1811,7 @@ export interface components {
             /** Format: int32 */
             seriesOrder?: number | null;
             canonicalUrl?: string | null;
+            slug?: string | null;
         };
         PostDto: {
             /** Format: int64 */
@@ -1802,7 +1823,6 @@ export interface components {
             /** Format: int64 */
             authorId?: number;
             authorName?: string;
-            authorUsername?: string;
             authorProfileImgUrl?: string;
             title?: string;
             thumbnail?: string | null;
@@ -1828,6 +1848,7 @@ export interface components {
             /** Format: int32 */
             seriesOrder?: number | null;
             canonicalUrl?: string | null;
+            slug?: string | null;
         };
         RsDataPostDto: {
             resultCode?: string;
@@ -1853,9 +1874,7 @@ export interface components {
             /** Format: int64 */
             authorId?: number;
             authorName?: string;
-            authorUsername?: string;
             authorProfileImageUrl?: string;
-            authorProfileImageDirectUrl?: string;
             title?: string;
             content?: string;
             contentHtml?: string | null;
@@ -1893,6 +1912,7 @@ export interface components {
             wordCount?: number;
             /** Format: int32 */
             readingMinutes?: number;
+            slug?: string | null;
         };
         RsDataPostWithContentDto: {
             resultCode?: string;
@@ -2356,6 +2376,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             publishedAt?: string | null;
+            slug?: string | null;
         };
         PublicPostBacklinkItemDto: {
             /** Format: int64 */
@@ -2366,6 +2387,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             modifiedAt?: string;
+            slug?: string | null;
         };
         PublicPostBacklinksResBody: {
             items?: components["schemas"]["PublicPostBacklinkItemDto"][];
@@ -2386,7 +2408,6 @@ export interface components {
             /** Format: int64 */
             authorId?: number;
             authorName?: string;
-            authorUsername?: string;
             authorProfileImgUrl?: string;
             title?: string;
             thumbnail?: string | null;
@@ -2402,6 +2423,7 @@ export interface components {
             /** Format: int32 */
             hitCount?: number;
             highlightSnippet?: string | null;
+            slug?: string | null;
         };
         PublicWikilinkCatalogItemDto: {
             /** Format: int64 */
@@ -2409,6 +2431,7 @@ export interface components {
             title?: string;
             /** Format: date-time */
             createdAt?: string;
+            slug?: string | null;
         };
         PublicWikilinkCatalogResBody: {
             items?: components["schemas"]["PublicWikilinkCatalogItemDto"][];
@@ -2427,6 +2450,7 @@ export interface components {
             modifiedAt?: string;
             /** Format: date-time */
             publishedAt?: string | null;
+            slug?: string | null;
         };
         PublicSitemapPostsResBody: {
             items?: components["schemas"]["PublicSitemapPostItemDto"][];
@@ -2455,6 +2479,7 @@ export interface components {
             modifiedAt?: string;
             /** Format: date-time */
             publishedAt?: string | null;
+            slug?: string | null;
         };
         PublicSeriesArchiveListResBody: {
             series?: components["schemas"]["PublicSeriesArchiveGroupDto"][];
@@ -4182,6 +4207,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TagCountDto"][];
+                };
+            };
+        };
+    };
+    getItemBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostWithContentDto"];
                 };
             };
         };
