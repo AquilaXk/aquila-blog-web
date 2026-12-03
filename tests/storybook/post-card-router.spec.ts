@@ -12,7 +12,7 @@ test("PostCard routes its regular story through the Storybook router adapter", a
       (window as typeof window & { __AQUILA_STORYBOOK_ROUTER_PATH__?: string })
         .__AQUILA_STORYBOOK_ROUTER_PATH__
     )
-  ).toBe("/posts/503")
+  ).toBe("/posts/kotlin-hexagonal-503")
 
   await card.locator("a.tagLink").first().click()
 
